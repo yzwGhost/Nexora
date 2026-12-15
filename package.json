@@ -8,10 +8,14 @@
     "start": "next start --hostname 127.0.0.1",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
-    "test": "node --test tests/brand-assets.test.mjs tests/app-shell.test.mjs",
-    "test:e2e": "playwright test"
+    "test": "node --test tests/brand-assets.test.mjs tests/app-shell.test.mjs tests/database-layer.test.mjs tests/database-migration.test.mjs tests/remote-database.test.mjs",
+    "test:e2e": "playwright test",
+    "db:generate": "drizzle-kit generate",
+    "db:migrate": "drizzle-kit migrate"
   },
   "dependencies": {
+    "@libsql/client": "^0.18.0",
+    "drizzle-orm": "^0.45.4",
     "next": "latest",
     "react": "latest",
     "react-dom": "latest"
@@ -21,6 +25,8 @@
     "@types/node": "latest",
     "@types/react": "latest",
     "@types/react-dom": "latest",
+    "dotenv": "^18.0.10",
+    "drizzle-kit": "^0.31.11",
     "eslint": "^9.39.0",
     "eslint-config-next": "latest",
     "typescript": "^5.9.3"

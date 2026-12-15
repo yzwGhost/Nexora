@@ -2,7 +2,7 @@
 
 Nexora 是一个仅 Web 端的个人数字工作空间，用于管理 Markdown、PDF 和图片。
 
-当前仓库已完成 **T01：设计系统与应用外壳**，下一阶段为 Turso 与 Drizzle 数据层接入。完整路线图见 [开发计划](docs/DEVELOPMENT-PLAN.md)，视觉规范见 [UI 配色规范](docs/engineering/UI-COLOR-SPEC.md)。
+当前仓库已完成 **T02：Turso 与 Drizzle 数据层实现**；第二台电脑的同构迁移验收完成后，将进入单账号认证。完整路线图见 [开发计划](docs/DEVELOPMENT-PLAN.md)，视觉规范见 [UI 配色规范](docs/engineering/UI-COLOR-SPEC.md)。
 
 ## 本地运行
 
@@ -17,6 +17,16 @@ Nexora 是一个仅 Web 端的个人数字工作空间，用于管理 Markdown�
 ## 两台电脑共享数据
 
 两台电脑都 clone 本仓库并配置自己的 `.env.local`。两边必须使用同一套 Turso 数据库与七牛云 Kodo Bucket 凭证；Git 仅同步代码，不同步文件数据。
+
+## 数据库迁移
+
+首次克隆或拉取包含新 migration 的提交后，在配置好 `TURSO_DATABASE_URL` 与 `TURSO_AUTH_TOKEN` 的 `.env.local` 中执行：
+
+```bash
+pnpm db:migrate
+```
+
+迁移可重复执行。仅当 Schema 有变更时，使用 `pnpm db:generate` 生成新的 SQL migration 并将其提交到 Git；不要手动修改远程表结构。
 
 ## 当前质量命令
 

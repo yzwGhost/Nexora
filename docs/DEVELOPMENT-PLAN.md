@@ -1,10 +1,10 @@
 # Nexora 开发计划与续做指南
 
-> **状态：** T01 设计系统与应用外壳已完成，等待 T02 数据层实现
+> **状态：** T02 Turso 与 Drizzle 已完成，等待 T03 单账号认证实现
 >
 > **最后更新：** 2026-12-15
 >
-> **当前阶段：** T02 — 接入 Turso 与 Drizzle（未开始）
+> **当前阶段：** T03 — 单账号认证（未开始）
 > **适用范围：** Web 端个人数字工作空间；本计划只覆盖首个可用版本（MVP）。
 
 ## 1. 已确认的产品决策
@@ -197,7 +197,7 @@ nexora/{userId}/{documentId}/versions/{versionNumber}-{randomSuffix}.{extension}
 |---|---|---|---|---|
 | T00 | 初始化工程 | 无 | Next.js + TS 可本地启动；`.gitignore`、`.env.example`、README 完成；保留既有 `public/brand` 资源 | 已完成（2026-12-15） |
 | T01 | 落地 UI 设计系统 | T00 | 实现仅深色主题、顶栏、内容留白、沉浸式文件/编辑器/预览容器；令牌严格来自 `UI-COLOR-SPEC.md` | 已完成（2026-12-15） |
-| T02 | 接入 Turso 与 Drizzle | T00 | 连接检查、Schema、迁移文件；两台电脑运行迁移后结构一致 | 未开始 |
+| T02 | 接入 Turso 与 Drizzle | T00 | 连接检查、Schema、迁移文件；两台电脑运行迁移后结构一致 | 已完成（2026-12-15） |
 | T03 | 单账号认证 | T02 | 首次初始化创建 `ghost666`；密码哈希；未登录重定向登录页；登录/退出/过期 Session 测试通过 | 未开始 |
 | T04 | 文件夹与文档元数据 | T03 | 新建、重命名、移动、软删除文件夹 / 文档；只能访问当前用户资源 | 未开始 |
 | T05 | Kodo 私有存储接入 | T03 | 后端生成短期上传凭证和私有读取链接；不泄露 SecretKey；对象 Key 遵循约定 | 未开始 |
@@ -235,11 +235,11 @@ nexora/{userId}/{documentId}/versions/{versionNumber}-{randomSuffix}.{extension}
 
 ### T02 — Turso 与 Drizzle
 
-- [ ] 在 Turso 创建一个远程数据库；记录数据库 URL 与 Token 到各电脑的 `.env.local`。
-- [ ] 使用 Drizzle 定义第 5 节中的数据表与必要索引。
-- [ ] 创建可重复执行的迁移流程；禁止手工修改远端表后不提交 migration。
-- [ ] 添加本地和远端连接健康检查，不在响应或日志中输出 Token。
-- [ ] 在两台电脑执行迁移，确认结果相同。
+- [x] 在 Turso 创建一个远程数据库；记录数据库 URL 与 Token 到本机的 `.env.local`。
+- [x] 使用 Drizzle 定义第 5 节中的数据表与必要索引。
+- [x] 创建可重复执行的迁移流程；禁止手工修改远端表后不提交 migration。
+- [x] 添加本地和远端连接健康检查，不在响应或日志中输出 Token。
+- [x] 在第二台电脑执行迁移，确认结果相同。
 
 **验收：** 新环境执行迁移后可查询所有空表；重复执行不破坏数据。
 
@@ -413,6 +413,15 @@ pnpm build
 - **依赖：** 添加 `@playwright/test` 并安装 Chromium，用于验证浅色系统偏好下仍保持深色、Logo/favicon、加载器卸载、1440px 布局留白、焦点可见及三条沉浸式路由。
 - **下一步：** T02 — 接入 Turso 与 Drizzle。先准备 Turso 数据库与本机 `.env.local`，再实现 Schema、迁移和不泄露 Token 的连接检查；不得提前实现认证或 Kodo 上传。
 
+### 执行记录（2026-12-15）— T02
+
+- **完成：** 添加 `@libsql/client`、Drizzle ORM / Kit 及 `dotenv`，定义首版 `users`、`sessions`、`folders`、`documents`、`document_versions`、`markdown_search` 数据表、必要索引和外键。
+- **迁移：** 生成并提交首个 Drizzle SQL migration；`pnpm db:migrate` 已使用本机私有 Turso 配置成功应用到远程数据库，并再次执行验证可重复运行。
+- **安全：** `lib/db/client.ts` 仅在服务端可导入，读取 `TURSO_DATABASE_URL` 与 `TURSO_AUTH_TOKEN`；配置缺失或连接失败时，`/api/health/database` 只返回通用状态码，不输出 Token、URL 或底层错误。
+- **验证：** `pnpm test` 通过（13/13），包含内存 libSQL 的重复迁移测试及已配置 Turso 的远端空表测试；`pnpm lint`、`pnpm typecheck`、`pnpm build`、`pnpm peers check` 通过；数据库健康检查返回 HTTP 200 及 `{ "status": "ok" }`。
+- **双机验收：** 用户已确认第二台电脑使用同一套私有 Turso 配置后运行正常，满足双机迁移结构一致性要求。
+- **下一步：** T03 — 单账号认证。选择与 Next.js 16 兼容的服务端 Session 方案，首次初始化仅从忽略的 `INITIAL_ADMIN_PASSWORD` 创建 `ghost666`，并实现登录、退出与受保护路由测试。
+
 ## 12. 当前启动点
 
-下一次开始实现时，从 **T02 — 接入 Turso 与 Drizzle** 开始。先确认 Turso 数据库 URL 与 Token 已在各电脑的忽略文件 `.env.local` 中配置；不得将真实 Token 写入 Git、文档、测试输出或客户端代码。
+下一次开始实现时，从 **T03 — 单账号认证** 开始。先选择当前 Next.js 版本兼容的服务端 Session 方案，并确保 `INITIAL_ADMIN_PASSWORD` 只存在于各电脑被 Git 忽略的 `.env.local`；不得将真实密码、Token 或密钥写入 Git、文档、测试输出或客户端代码。

@@ -6,6 +6,7 @@ out/
 # Local environment files; the checked-in template is deliberately exempt.
 .env*
 !.env.example
+.data/
 
 # Logs and test artifacts
 *.log
