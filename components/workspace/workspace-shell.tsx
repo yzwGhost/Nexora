@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 
 type WorkspaceView = "overview" | "files" | "editor" | "preview";
@@ -16,7 +17,9 @@ const navigation: ReadonlyArray<{ href: string; label: string; view: WorkspaceVi
 export function WorkspaceShell({
   activeView,
   children,
-}: Readonly<{ activeView: WorkspaceView; children: ReactNode }>) {
+  username,
+}: Readonly<{ activeView: WorkspaceView; children: ReactNode; username: string }>) {
+  const router = useRouter();
   const [isLoading, setIsLoading] = useState(true);
   const [isAccountMenuOpen, setIsAccountMenuOpen] = useState(false);
   const isFlush = activeView !== "overview";
@@ -32,6 +35,12 @@ export function WorkspaceShell({
     window.addEventListener("load", finishLoading, { once: true });
     return () => window.removeEventListener("load", finishLoading);
   }, []);
+
+  async function handleLogout() {
+    await fetch("/api/auth/logout", { method: "POST" });
+    router.replace("/login");
+    router.refresh();
+  }
 
   return (
     <div className={`workspace-shell${isFlush ? " is-flush" : ""}`}>
@@ -75,14 +84,14 @@ export function WorkspaceShell({
               onClick={() => setIsAccountMenuOpen((isOpen) => !isOpen)}
               type="button"
             >
-              <span aria-hidden="true" className="avatar">
-                G
+                <span aria-hidden="true" className="avatar">
+                  {username.slice(0, 1).toUpperCase()}
               </span>
             </button>
             {isAccountMenuOpen ? (
               <div className="avatar-popover" role="menu">
                 <div className="account-name">
-                  ghost666
+                  {username}
                   <span>个人工作空间</span>
                 </div>
                 <div className="account-storage">
@@ -93,8 +102,8 @@ export function WorkspaceShell({
                 <button disabled role="menuitem" type="button">
                   设置（即将推出）
                 </button>
-                <button disabled role="menuitem" type="button">
-                  退出登录（认证待接入）
+                <button onClick={handleLogout} role="menuitem" type="button">
+                  退出登录
                 </button>
               </div>
             ) : null}

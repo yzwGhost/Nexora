@@ -2,7 +2,7 @@
 
 Nexora 是一个仅 Web 端的个人数字工作空间，用于管理 Markdown、PDF 和图片。
 
-当前仓库已完成 **T02：Turso 与 Drizzle 数据层实现**；第二台电脑的同构迁移验收完成后，将进入单账号认证。完整路线图见 [开发计划](docs/DEVELOPMENT-PLAN.md)，视觉规范见 [UI 配色规范](docs/engineering/UI-COLOR-SPEC.md)。
+当前仓库已完成 **T03：单账号认证**，当前进入 T04 文件夹与文档元数据。快速查看当前执行位置请见 [开发进度](docs/PROGRESS.md)；完整路线图见 [开发计划](docs/DEVELOPMENT-PLAN.md)，视觉规范见 [UI 配色规范](docs/engineering/UI-COLOR-SPEC.md)。
 
 ## 本地运行
 

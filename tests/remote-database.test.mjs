@@ -11,7 +11,7 @@ const authToken = process.env.TURSO_AUTH_TOKEN;
 const expectedTables = ["users", "sessions", "folders", "documents", "document_versions", "markdown_search"];
 
 test(
-  "configured Turso database has the initial empty schema",
+  "configured Turso database has the expected migrated schema",
   { skip: !url || !authToken },
   async () => {
     const client = createClient({ authToken, url });
@@ -21,8 +21,6 @@ test(
       const actualTables = tableRows.rows.map((row) => String(row.name));
       for (const table of expectedTables) {
         assert.ok(actualTables.includes(table), `expected ${table} to exist`);
-        const result = await client.execute(`select count(*) as count from ${table}`);
-        assert.equal(Number(result.rows[0].count), 0, `expected ${table} to be empty`);
       }
 
       const migrationResult = await client.execute("select count(*) as count from __drizzle_migrations");
