@@ -1,8 +1,8 @@
 # Nexora V1.0 — Dark Mode 配色与 Design Tokens 工程规范
 
-> 文档版本：1.0 · 2026-12-15  
-> 状态：配色实施补充规范；适用于 Codex、Qwen Code、OpenCode  
-> 建议保存路径：`docs/engineering/UI-COLOR-SPEC.md`  
+> 文档版本：1.0 · 2026-12-15
+> 状态：配色实施补充规范；适用于 Codex、Qwen Code、OpenCode
+> 建议保存路径：`docs/engineering/UI-COLOR-SPEC.md`
 > 对应任务：T05（全局深色设计系统）、T06（头像菜单），以及后续文件、编辑器、素材库和知识库任务。
 
 ## 1. 目标与约束
