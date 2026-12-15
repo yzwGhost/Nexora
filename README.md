@@ -2,7 +2,7 @@
 
 Nexora 是一个仅 Web 端的个人数字工作空间，用于管理 Markdown、PDF 和图片。
 
-当前仓库处于 **T00：工程初始化** 阶段。完整路线图见 [开发计划](docs/DEVELOPMENT-PLAN.md)，视觉规范见 [UI 配色规范](docs/engineering/UI-COLOR-SPEC.md)。
+当前仓库已完成 **T01：设计系统与应用外壳**，下一阶段为 Turso 与 Drizzle 数据层接入。完整路线图见 [开发计划](docs/DEVELOPMENT-PLAN.md)，视觉规范见 [UI 配色规范](docs/engineering/UI-COLOR-SPEC.md)。
 
 ## 本地运行
 
@@ -25,6 +25,20 @@ pnpm lint
 pnpm typecheck
 pnpm test
 pnpm build
+```
+
+## 浏览器验收
+
+首次运行浏览器验收时安装 Chromium：
+
+```bash
+pnpm exec playwright install chromium
+```
+
+在一个终端运行 `pnpm dev` 后，在另一个终端运行：
+
+```bash
+pnpm test:e2e
 ```
 
 > 不要将 `INITIAL_ADMIN_PASSWORD`、Turso Token、七牛云密钥或 `NEXTAUTH_SECRET` 提交到 Git。

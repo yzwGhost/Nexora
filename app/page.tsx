@@ -1,3 +1,10 @@
+import { OverviewView } from "@/components/workspace/overview-view";
+import { WorkspaceShell } from "@/components/workspace/workspace-shell";
+
 export default function Home() {
-  return <main>Nexora 工程初始化完成。</main>;
+  return (
+    <WorkspaceShell activeView="overview">
+      <OverviewView />
+    </WorkspaceShell>
+  );
 }

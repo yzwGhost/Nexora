@@ -1,0 +1,65 @@
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import path from "node:path";
+import test from "node:test";
+
+const root = path.resolve(import.meta.dirname, "..");
+const readSource = (relativePath) => readFile(path.join(root, relativePath), "utf8");
+
+test("defines the approved Nexora dark design tokens", async () => {
+  const css = await readSource("app/globals.css");
+
+  for (const token of [
+    "--primary: #FAB283",
+    "--background: #0A0A0A",
+    "--surface: #141414",
+    "--text-primary: #EEEEEE",
+    "--border-focus: #FAB283",
+    "--file-markdown: #9D7CD8",
+    "--syntax-keyword: #9D7CD8",
+  ]) {
+    assert.match(css, new RegExp(token.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
+  }
+
+  assert.match(css, /color-scheme:\s*dark/);
+  assert.doesNotMatch(css, /prefers-color-scheme:\s*light/);
+});
+
+test("renders the approved brand navigation and keyboard-visible focus treatment", async () => {
+  const shell = await readSource("components/workspace/workspace-shell.tsx");
+  const css = await readSource("app/globals.css");
+
+  assert.match(shell, /nexora-logo-dark\.svg/);
+  assert.match(shell, /aria-label="主导航"/);
+  assert.match(shell, /概览/);
+  assert.match(shell, /文件/);
+  assert.match(shell, /编辑器/);
+  assert.match(shell, /预览/);
+  assert.match(css, /\.topbar[\s\S]*height:\s*56px/);
+  assert.match(css, /\.topbar[\s\S]*padding:\s*0 24px/);
+  assert.match(css, /:focus-visible[\s\S]*outline:\s*2px solid var\(--border-focus\)/);
+});
+
+test("uses an accessible loader that unmounts without a fixed delay", async () => {
+  const shell = await readSource("components/workspace/workspace-shell.tsx");
+
+  assert.match(shell, /role="status"/);
+  assert.match(shell, /aria-live="polite"/);
+  assert.match(shell, /nexora-loader\.svg/);
+  assert.match(shell, /window\.addEventListener\("load"/);
+  assert.match(shell, /setIsLoading\(false\)/);
+  assert.doesNotMatch(shell, /setTimeout\(/);
+});
+
+test("keeps the files, editor, and preview screens flush below the top bar", async () => {
+  const css = await readSource("app/globals.css");
+  const filesPage = await readSource("app/files/page.tsx");
+  const editorPage = await readSource("app/editor/page.tsx");
+  const previewPage = await readSource("app/preview/page.tsx");
+
+  assert.match(css, /\.workspace-shell\.is-flush[\s\S]*padding-block:\s*0/);
+  assert.match(css, /\.workspace-view--flush[\s\S]*min-height:\s*calc\(100vh - 56px\)/);
+  assert.match(filesPage, /WorkspaceShell activeView="files"/);
+  assert.match(editorPage, /WorkspaceShell activeView="editor"/);
+  assert.match(previewPage, /WorkspaceShell activeView="preview"/);
+});

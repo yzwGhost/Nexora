@@ -1,8 +1,10 @@
 # Nexora 开发计划与续做指南
 
-> **状态：** T00 工程初始化已完成，等待 T01 设计系统实现  
-> **最后更新：** 2026-12-15  
-> **当前阶段：** T01 — 落地 UI 设计系统（未开始）  
+> **状态：** T01 设计系统与应用外壳已完成，等待 T02 数据层实现
+>
+> **最后更新：** 2026-12-15
+>
+> **当前阶段：** T02 — 接入 Turso 与 Drizzle（未开始）
 > **适用范围：** Web 端个人数字工作空间；本计划只覆盖首个可用版本（MVP）。
 
 ## 1. 已确认的产品决策
@@ -194,7 +196,7 @@ nexora/{userId}/{documentId}/versions/{versionNumber}-{randomSuffix}.{extension}
 | ID | 工作项 | 前置 | 交付与验收 | 状态 |
 |---|---|---|---|---|
 | T00 | 初始化工程 | 无 | Next.js + TS 可本地启动；`.gitignore`、`.env.example`、README 完成；保留既有 `public/brand` 资源 | 已完成（2026-12-15） |
-| T01 | 落地 UI 设计系统 | T00 | 实现仅深色主题、顶栏、内容留白、沉浸式文件/编辑器/预览容器；令牌严格来自 `UI-COLOR-SPEC.md` | 未开始 |
+| T01 | 落地 UI 设计系统 | T00 | 实现仅深色主题、顶栏、内容留白、沉浸式文件/编辑器/预览容器；令牌严格来自 `UI-COLOR-SPEC.md` | 已完成（2026-12-15） |
 | T02 | 接入 Turso 与 Drizzle | T00 | 连接检查、Schema、迁移文件；两台电脑运行迁移后结构一致 | 未开始 |
 | T03 | 单账号认证 | T02 | 首次初始化创建 `ghost666`；密码哈希；未登录重定向登录页；登录/退出/过期 Session 测试通过 | 未开始 |
 | T04 | 文件夹与文档元数据 | T03 | 新建、重命名、移动、软删除文件夹 / 文档；只能访问当前用户资源 | 未开始 |
@@ -221,13 +223,13 @@ nexora/{userId}/{documentId}/versions/{versionNumber}-{randomSuffix}.{extension}
 
 ### T01 — 设计系统与应用外壳
 
-- [ ] 将 [UI-COLOR-SPEC.md](engineering/UI-COLOR-SPEC.md) 的所有原始令牌集中定义在全局样式中。
-- [ ] 仅使用深色模式，`color-scheme: dark`；不提供主题切换器。
-- [ ] 顶栏：全宽、高 56px、内边距 24px，使用 `nexora-logo-dark.svg`。
-- [ ] 桌面主内容区域：左右约 150–200px 留白。
-- [ ] 文件、编辑器、预览页：顶栏下无上下留白并延伸至视口底部。
-- [ ] 加载器：使用 `nexora-loader.svg`，真实加载完成立即卸载，遵循 `prefers-reduced-motion`。
-- [ ] 将静态设计原型逐项映射为可复用组件，避免直接复制整页 HTML。
+- [x] 将 [UI-COLOR-SPEC.md](engineering/UI-COLOR-SPEC.md) 的所有原始令牌集中定义在全局样式中。
+- [x] 仅使用深色模式，`color-scheme: dark`；不提供主题切换器。
+- [x] 顶栏：全宽、高 56px、内边距 24px，使用 `nexora-logo-dark.svg`。
+- [x] 桌面主内容区域：左右约 150–200px 留白。
+- [x] 文件、编辑器、预览页：顶栏下无上下留白并延伸至视口底部。
+- [x] 加载器：使用 `nexora-loader.svg`，真实加载完成立即卸载，遵循 `prefers-reduced-motion`。
+- [x] 将静态设计原型逐项映射为可复用组件，避免直接复制整页 HTML。
 
 **验收：** 用 Playwright 在浅色系统偏好下检查仍为 Dark Mode；检查顶栏与 1440px 视口留白；检查 Logo、favicon、加载器和键盘焦点。
 
@@ -401,6 +403,16 @@ pnpm build
 - **依赖修复：** 初始安装的 TypeScript 7.0 与 `eslint-config-next` 的 `typescript-eslint` 不兼容，已固定为 TypeScript 5.9.3；初始 ESLint 10 与 Next 依赖的 ESLint 插件 peer 范围不兼容，已固定为 ESLint 9.39.5。`pnpm peers check` 无问题，随后重跑全部质量门禁并通过。
 - **下一步：** T01 — 落地 UI 设计系统。先阅读 `AGENTS.md`、本计划、配色规范和已批准设计原型，再以测试驱动方式建立深色应用壳。
 
+### 执行记录（2026-12-15）— T01
+
+- **完成：** 将批准的静态设计原型拆分为可复用的 Next.js 应用壳和概览、文件、编辑器、预览四个静态路由；本阶段没有接入认证、数据库、对象存储或业务数据。
+- **设计系统：** 在 `app/globals.css` 集中定义 `UI-COLOR-SPEC.md` 的全量原始令牌及无障碍别名；锁定 `color-scheme: dark`，不提供浅色主题或切换器。
+- **应用壳：** 完成 56px 全宽顶栏、24px 内边距、品牌 Logo、可见键盘焦点、账户菜单、1440px 下 172px 左右内容留白，以及文件 / 编辑器 / 预览的顶栏下沉浸式容器。
+- **加载与状态：** 使用批准的 `nexora-loader.svg`，由浏览器 `load` 事件驱动立即卸载，无固定延迟；加载器 SVG 原生支持 `prefers-reduced-motion`。静态页面只显示明确的“待接入”空状态，不伪造同步或存储业务状态。
+- **测试：** 新增 T01 Node 验收测试与 Playwright Chromium 浏览器测试；`pnpm test` 通过（8/8）、`pnpm test:e2e` 通过（3/3）、`pnpm lint`、`pnpm typecheck`、`pnpm build` 全部通过。
+- **依赖：** 添加 `@playwright/test` 并安装 Chromium，用于验证浅色系统偏好下仍保持深色、Logo/favicon、加载器卸载、1440px 布局留白、焦点可见及三条沉浸式路由。
+- **下一步：** T02 — 接入 Turso 与 Drizzle。先准备 Turso 数据库与本机 `.env.local`，再实现 Schema、迁移和不泄露 Token 的连接检查；不得提前实现认证或 Kodo 上传。
+
 ## 12. 当前启动点
 
-下一次开始实现时，从 **T01 — 落地 UI 设计系统** 开始。不得在 T01 中接入 Turso、Kodo、认证或业务数据；这些内容必须等 T02 / T03 / T05 的前置任务完成后再实现。
+下一次开始实现时，从 **T02 — 接入 Turso 与 Drizzle** 开始。先确认 Turso 数据库 URL 与 Token 已在各电脑的忽略文件 `.env.local` 中配置；不得将真实 Token 写入 Git、文档、测试输出或客户端代码。
