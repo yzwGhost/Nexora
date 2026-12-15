@@ -3,9 +3,9 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "next dev --hostname 127.0.0.1",
+    "dev": "next dev --hostname 127.0.0.1 --port 5173",
     "build": "next build",
-    "start": "next start --hostname 127.0.0.1",
+    "start": "next start --hostname 127.0.0.1 --port 5173",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "test": "node --test tests/brand-assets.test.mjs tests/app-shell.test.mjs tests/database-layer.test.mjs tests/database-migration.test.mjs tests/remote-database.test.mjs",

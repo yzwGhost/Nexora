@@ -328,7 +328,7 @@ nexora/{userId}/{documentId}/versions/{versionNumber}-{randomSuffix}.{extension}
 ```bash
 # 应用
 NEXTAUTH_SECRET=
-NEXTAUTH_URL=http://127.0.0.1:3000
+NEXTAUTH_URL=http://127.0.0.1:5173
 
 # 首次初始化；仅本机 .env.local 使用，禁止提交
 INITIAL_ADMIN_USERNAME=ghost666
@@ -399,7 +399,7 @@ pnpm build
 - **完成：** 初始化 Next.js 16.5.1 + React 19 + TypeScript 5.9 工程；默认开发与生产启动脚本均绑定 `127.0.0.1`。
 - **新增：** `package.json`、`pnpm-lock.yaml`、`.gitignore`、`.env.example`、`README.md`、`app/`、TypeScript 与 ESLint 配置；保留了既有 `docs/`、`assets/` 与 `public/brand/` 品牌资源。
 - **安全：** `.env*` 默认忽略，`.env.example` 通过例外规则保留；模板中不含密码、Turso Token、Kodo 密钥或会话密钥。
-- **验证：** `pnpm lint` 通过；`pnpm typecheck` 通过；`pnpm test` 通过（4/4）；`pnpm build` 通过；`http://127.0.0.1:3000/` 与 `/favicon.svg` 均返回 HTTP 200。
+- **验证：** `pnpm lint` 通过；`pnpm typecheck` 通过；`pnpm test` 通过（4/4）；`pnpm build` 通过；当前本地服务端口为 `5173`，访问地址为 `http://127.0.0.1:5173/`。
 - **依赖修复：** 初始安装的 TypeScript 7.0 与 `eslint-config-next` 的 `typescript-eslint` 不兼容，已固定为 TypeScript 5.9.3；初始 ESLint 10 与 Next 依赖的 ESLint 插件 peer 范围不兼容，已固定为 ESLint 9.39.5。`pnpm peers check` 无问题，随后重跑全部质量门禁并通过。
 - **下一步：** T01 — 落地 UI 设计系统。先阅读 `AGENTS.md`、本计划、配色规范和已批准设计原型，再以测试驱动方式建立深色应用壳。
 
