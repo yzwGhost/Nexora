@@ -3,7 +3,7 @@
 > **用途：** 本文件是项目执行进度的单一、快速查看入口。每完成、暂停或恢复一个任务时都应同步更新；详细需求、边界与验收标准以 [DEVELOPMENT-PLAN.md](DEVELOPMENT-PLAN.md) 为准。
 >
 > **最后更新：** 2026-12-15
-> **当前阶段：** T04 — 文件夹与文档元数据（未开始）
+> **当前阶段：** T05 — Kodo 私有存储接入（未开始）
 > **当前分支：** `main`
 > **最新远程提交：** `a42c6dc 调整本地服务端口为5173`
 
@@ -15,32 +15,33 @@
 | T01 设计系统与应用外壳 | 已完成 | 仅深色模式、应用壳、概览/文件/编辑器/预览静态路由及浏览器验收。 |
 | T02 Turso 与 Drizzle | 已完成 | Schema、首个 migration、Turso 服务端连接层、健康检查；两台电脑迁移验收已确认。 |
 | T03 单账号认证 | 已完成 | bcrypt、首次管理员初始化、HMAC 保护的不透明 Session、登录/退出 API、受保护路由和浏览器验收（4/4）均已完成。 |
-| T04 文件夹与文档元数据 | 未开始 | 下一个实施任务。 |
-| T05–T10 | 未开始 | 必须按 [开发计划](DEVELOPMENT-PLAN.md) 中的前置顺序执行。 |
+| T04 文件夹与文档元数据 | 已完成 | 用户隔离的文件夹/文档元数据服务、树形目录、面包屑、唯一性校验、非法移动防护、软删除、API 与文件库界面均已完成。 |
+| T05 Kodo 私有存储接入 | 未开始 | 下一个实施任务。 |
+| T06–T10 | 未开始 | 必须按 [开发计划](DEVELOPMENT-PLAN.md) 中的前置顺序执行。 |
 
-## 下一个任务：T04 — 文件夹与文档元数据
+## 下一个任务：T05 — Kodo 私有存储接入
 
 在开始前先阅读：
 
 1. [AGENTS.md](../AGENTS.md)
-2. [DEVELOPMENT-PLAN.md](DEVELOPMENT-PLAN.md) 中 T04 清单和数据/安全约束
+2. [DEVELOPMENT-PLAN.md](DEVELOPMENT-PLAN.md) 中 T05 清单、对象 Key 约定和数据/安全约束
 3. [README.md](../README.md)
 
 ### 实施边界
 
-- 先实现文件夹与文档的根目录、嵌套目录、唯一名称、重命名、移动和软删除。
-- 所有查询和变更必须按当前认证用户的 `user_id` 限定。
-- 移动文件夹时阻止移入自身或子代。
-- 不提前实现 T05 的 Kodo、上传或 Markdown 编辑业务。
+- 仅在服务端读取 Kodo 凭据，浏览器和日志不得出现 SecretKey。
+- 为每个对象使用计划中的 `nexora/{userId}/{documentId}/versions/...` Key 约定，禁止原始文件名充当对象 Key。
+- 后端只生成受控、短期的上传凭证和私有读取链接。
+- 不提前实现 T06 的文件上传界面或 Markdown 编辑业务。
 - 写 Next.js 代码前，依照 `AGENTS.md` 阅读当前安装版本的 Next.js 文档。
 - 按 RED → GREEN → REFACTOR → 完整验证流程执行；除非用户明确要求，不自动提交或推送。
 
-### T03 已完成的实现与验证
+### T04 已完成的实现与验证
 
-- 采用自维护、数据库持久化的 256-bit 不透明 Session；数据库仅保存由 `NEXTAUTH_SECRET` HMAC 后的 Token。
-- 新增 bcrypt（cost 12）密码哈希、首次 `ghost666` 初始化、登录/退出/Session API、登录页和四个受保护工作区页面。
-- 已通过：`pnpm lint`、`pnpm typecheck`、`pnpm test`（16/16）、`pnpm test:e2e`（4/4）、`pnpm build`。
-- 浏览器验收已覆盖有效凭证登录、统一错误提示、`HttpOnly` Cookie、退出失效及数据库过期 Session 拒绝；不在 Git、文档或聊天中提供真实密码或密钥。
+- 实现按当前用户隔离的文件夹/文档元数据操作、树形目录、面包屑、同级唯一名称、无效移动防护和子树软删除。
+- 文件库已接入真实目录导航、当前目录内容、创建、重命名及移入回收站。
+- 已通过：`pnpm lint`、`pnpm typecheck`、`pnpm test`（19/19）、`pnpm test:e2e`（5/5）、`pnpm build`。
+- 浏览器验收覆盖了重复名称拒绝、非法文件夹移动、面包屑与软删除；不在 Git、文档或聊天中提供真实密码、Token 或密钥。
 
 ### 开始命令
 
@@ -79,13 +80,13 @@ TURSO_AUTH_TOKEN=
 
 ## 已验证的质量门禁
 
-T03 完成时已实际通过：
+T04 完成时已实际通过：
 
 ```text
 pnpm lint
 pnpm typecheck
-pnpm test       # 16/16
-pnpm test:e2e   # 4/4
+pnpm test       # 19/19
+pnpm test:e2e   # 5/5
 pnpm build
 pnpm peers check
 ```
