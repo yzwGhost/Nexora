@@ -3,7 +3,7 @@
 > **用途：** 本文件是项目执行进度的单一、快速查看入口。每完成、暂停或恢复一个任务时都应同步更新；详细需求、边界与验收标准以 [DEVELOPMENT-PLAN.md](DEVELOPMENT-PLAN.md) 为准。
 >
 > **最后更新：** 2026-12-15
-> **当前阶段：** T05 — Kodo 私有存储接入（未开始）
+> **当前阶段：** T05 — Kodo 私有存储接入（进行中）
 > **当前分支：** `main`
 > **最新远程提交：** `a42c6dc 调整本地服务端口为5173`
 
@@ -16,10 +16,10 @@
 | T02 Turso 与 Drizzle | 已完成 | Schema、首个 migration、Turso 服务端连接层、健康检查；两台电脑迁移验收已确认。 |
 | T03 单账号认证 | 已完成 | bcrypt、首次管理员初始化、HMAC 保护的不透明 Session、登录/退出 API、受保护路由和浏览器验收（4/4）均已完成。 |
 | T04 文件夹与文档元数据 | 已完成 | 用户隔离的文件夹/文档元数据服务、树形目录、面包屑、唯一性校验、非法移动防护、软删除、API 与文件库界面均已完成。 |
-| T05 Kodo 私有存储接入 | 未开始 | 下一个实施任务。 |
+| T05 Kodo 私有存储接入 | 进行中 | 服务端 Kodo 签名模块、对象 Key 约定和受保护 API 已实现；等待私有配置后的实时签名验收。 |
 | T06–T10 | 未开始 | 必须按 [开发计划](DEVELOPMENT-PLAN.md) 中的前置顺序执行。 |
 
-## 下一个任务：T05 — Kodo 私有存储接入
+## 当前任务：T05 — Kodo 私有存储接入
 
 在开始前先阅读：
 
@@ -36,12 +36,18 @@
 - 写 Next.js 代码前，依照 `AGENTS.md` 阅读当前安装版本的 Next.js 文档。
 - 按 RED → GREEN → REFACTOR → 完整验证流程执行；除非用户明确要求，不自动提交或推送。
 
-### T04 已完成的实现与验证
+### T05 当前实现与验证
 
-- 实现按当前用户隔离的文件夹/文档元数据操作、树形目录、面包屑、同级唯一名称、无效移动防护和子树软删除。
-- 文件库已接入真实目录导航、当前目录内容、创建、重命名及移入回收站。
-- 已通过：`pnpm lint`、`pnpm typecheck`、`pnpm test`（19/19）、`pnpm test:e2e`（5/5）、`pnpm build`。
-- 浏览器验收覆盖了重复名称拒绝、非法文件夹移动、面包屑与软删除；不在 Git、文档或聊天中提供真实密码、Token 或密钥。
+- 已实现仅服务端加载的 Kodo SDK 包装、受限文件 MIME/大小策略、用户和文档版本范围内的对象 Key、短期上传凭证与短期私有读取链接。
+- 上传凭证与私有读取 API 均要求当前认证用户，匿名请求已浏览器验收为 401；响应不包含 SecretKey。
+- 已通过：`pnpm lint`、`pnpm typecheck`、`pnpm test`（22/22）、`pnpm build`；Kodo SDK 使用占位凭据的本地签名 API 验证成功。
+- 待验收：填写每台电脑忽略的 `.env.local` 中 Kodo 私有 Bucket 配置后，运行条件化浏览器测试以验证真实短期上传凭证；不得提交或传递 AccessKey、SecretKey、Bucket 域名或 Token。
+
+### 当前阻塞与恢复条件
+
+- 当前停在 **T05 实时 Kodo 签名验收**：实现、静态/单元验收、生产构建和匿名 API 浏览器验收均已完成。
+- 仍需在各电脑忽略的 `.env.local` 配齐私有 Bucket 的 `QINIU_ACCESS_KEY`、`QINIU_SECRET_KEY`、`QINIU_BUCKET`、`QINIU_ZONE`、`QINIU_UPLOAD_HOST` 与 `QINIU_PRIVATE_DOMAIN`，并确认 Bucket 为私有。
+- 配置完成后执行 `pnpm test:e2e -- tests/e2e/kodo-storage.spec.ts`；条件化测试会真实签发短期上传凭证且不会输出私有配置值。
 
 ### 开始命令
 
