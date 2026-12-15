@@ -1,0 +1,21 @@
+# Dependencies and build output
+node_modules/
+.next/
+out/
+
+# Local environment files; the checked-in template is deliberately exempt.
+.env*
+!.env.example
+
+# Logs and test artifacts
+*.log
+coverage/
+playwright-report/
+test-results/
+*.tsbuildinfo
+
+# Local editor and OS files
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

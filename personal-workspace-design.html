@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0A0A0A" />
+  <link rel="icon" href="./public/favicon.svg" type="image/svg+xml" />
+  <link rel="icon" href="./public/favicon-32.png" sizes="32x32" type="image/png" />
+  <link rel="apple-touch-icon" href="./public/apple-touch-icon.png" />
+  <link rel="manifest" href="./public/site.webmanifest" />
+  <title>Nexora · 个人工作空间</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      /* Nexora V1.0 — docs/engineering/UI-COLOR-SPEC.md */
+      --primary: #FAB283; --primary-hover: #FFC49E; --primary-active: #E49B70; --primary-subtle: #2B211B; --primary-foreground: #141414;
+      --background: #0A0A0A; --surface: #141414; --surface-elevated: #191919; --surface-hover: #1C1C1C; --surface-active: #242424; --surface-overlay: #292929;
+      --text-primary: #EEEEEE; --text-secondary: #A0A0A0; --text-muted: #808080; --text-disabled: #555555; --text-inverse: #141414; --text-link: #FAB283;
+      --border-subtle: #202020; --border-default: #2C2C2C; --border-strong: #404040; --border-focus: #FAB283;
+      --success: #7FD88F; --success-background: #182A1E; --warning: #F5A742; --warning-background: #302518; --error: #E06C75; --error-background: #301C20; --info: #56B6C2; --info-background: #17292D; --accent: #9D7CD8; --accent-background: #261E35; --neutral: #A0A0A0; --neutral-background: #222222;
+      --file-folder: #FAB283; --file-markdown: #9D7CD8; --file-image: #7FD88F; --file-pdf: #E06C75; --file-word: #7AA2F7; --file-excel: #73B89A; --file-video: #C099FF; --file-audio: #56B6C2; --file-archive: #E5C07B; --file-code: #61AFEF; --file-json: #D8C084; --file-unknown: #808080;
+      --syntax-keyword: #9D7CD8; --syntax-string: #7FD88F; --syntax-function: #FAB283; --syntax-number: #D19A66; --syntax-property: #56B6C2; --syntax-boolean: #E5C07B; --syntax-comment: #808080; --syntax-variable: #EEEEEE; --syntax-operator: #A0A0A0;
+      --selection-background: #2B211B; --selection-foreground: #FAB283; --scrollbar-track: transparent; --scrollbar-thumb: #333333; --scrollbar-thumb-hover: #484848; --overlay: rgba(0, 0, 0, 0.65);
+      --text-muted-on-elevated: var(--text-secondary); --border-control: var(--text-muted); --border-control-on-elevated: var(--text-secondary);
+      --mono: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+      --sans: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    * { box-sizing: border-box; }
+    html { background: var(--background); color: var(--text-primary); }
+    body { margin: 0; min-width: 1120px; background: var(--background); color: var(--text-primary); font-family: var(--sans); font-size: 14px; }
+    ::selection { background: var(--selection-background); color: var(--selection-foreground); }
+    :focus-visible { outline: 2px solid var(--border-focus); outline-offset: 2px; }
+    button { font: inherit; color: inherit; cursor: pointer; }
+    .topbar { height: 56px; width: 100%; display: flex; align-items: center; padding: 0 24px; border-bottom: 1px solid var(--border-default); background: var(--surface); position: sticky; top: 0; z-index: 10; }
+    .brand { display: flex; align-items: center; min-width: 227px; }
+    .brand-logo { display: block; width: auto; height: 32px; }
+    .app-loader { position: fixed; inset: 0; z-index: 100; display: grid; place-content: center; justify-items: center; gap: 15px; background: var(--background); color: var(--text-secondary); font-size: 14px; }
+    .app-loader img { display: block; width: 96px; height: 96px; }
+    .topnav { height: 100%; display: flex; align-items: center; gap: 4px; }
+    .nav-item { border: 0; background: none; height: 100%; padding: 0 13px; color: var(--text-secondary); border-bottom: 2px solid transparent; }
+    .nav-item:hover { color: var(--text-primary); background: var(--surface-hover); }.nav-item.active { color: var(--primary); border-bottom-color: var(--primary); }
+    .top-actions { margin-left: auto; display: flex; align-items: center; gap: 10px; }
+    .shortcut { color: var(--text-muted); font: 12px var(--mono); padding: 6px 8px; border: 1px solid var(--border-default); border-radius: 5px; }
+    .account { position: relative; }.avatar-button { width: 32px; height: 32px; padding: 0; border: 0; border-radius: 50%; background: var(--primary-subtle); outline: 0; }.avatar { display:block; width: 29px; height: 29px; border-radius: 50%; background: var(--primary-subtle); border: 2px solid var(--primary); }
+    .avatar-popover { display:none; position:absolute; right:0; top:41px; width:238px; padding:10px; background:var(--surface-elevated); border:1px solid var(--border-default); border-radius:8px; box-shadow:0 12px 28px var(--overlay); }.account.open .avatar-popover{display:block}.account-name{padding:8px 8px 12px;color:var(--text-primary);font-weight:620;border-bottom:1px solid var(--border-subtle)}.account-name small{display:block;color:var(--text-secondary);font-weight:400;margin-top:3px}.account-storage{padding:12px 8px 8px;color:var(--text-secondary);font-size:12px}.account-storage strong{color:var(--text-primary);font-weight:600;float:right}.account-storage .storage-bar{margin:8px 0 0}.menu-action{width:100%;border:0;background:transparent;color:var(--text-secondary);text-align:left;border-radius:5px;padding:8px}.menu-action:hover{background:var(--surface-hover);color:var(--text-primary)}
+    .shell { max-width: 1096px; margin: 0 auto; padding: 42px 0 64px; }
+    .shell.is-flush { padding-top: 0; padding-bottom: 0; }
+    .view.flush > .panel { min-height: calc(100vh - 56px); border-radius: 0; border-top: 0; border-bottom: 0; }
+    /* 在 1440px 视口下，两侧约 172px 留白；导航栏始终全宽。 */
+    .view { display: none; animation: appear .22s ease; }
+    .view.active { display: block; }
+    @keyframes appear { from { opacity: .45; transform: translateY(4px) } to { opacity: 1; transform: none } }
+    .page-head { display: flex; align-items: end; justify-content: space-between; margin-bottom: 29px; }
+    .eyebrow { color: var(--primary); font: 12px var(--mono); letter-spacing: .06em; text-transform: uppercase; }
+    h1 { margin: 7px 0 0; font-size: 31px; line-height: 1.1; letter-spacing: -.045em; font-weight: 690; }
+    .subline { margin: 8px 0 0; color: var(--text-secondary); }
+    .button { border: 1px solid var(--border-default); background: var(--surface); border-radius: 7px; padding: 9px 12px; font-weight: 600; transition: .18s; }
+    .button:hover { background: var(--surface-hover); border-color: var(--border-strong); }.button:active { background: var(--surface-active); }
+    .button.primary { color: var(--primary-foreground); background: var(--primary); border-color: var(--primary); }
+    .button.primary:hover { background: var(--primary-hover); }.button.primary:active { background: var(--primary-active); }
+    .button .plus { font-size: 17px; vertical-align: -1px; margin-right: 4px; }
+    .summary-grid { display: grid; grid-template-columns: 1.45fr 1fr 1fr; gap: 14px; margin-bottom: 34px; }
+    .panel { background: var(--surface); border: 1px solid var(--border-default); border-radius: 10px; }
+    .metric { min-height: 138px; padding: 18px; }
+    .metric-title { color: var(--text-secondary); font-size: 13px; display: flex; justify-content: space-between; }
+    .metric-value { margin-top: 20px; font-size: 27px; font-weight: 680; letter-spacing: -.04em; }
+    .metric-sub { color: var(--text-muted); margin-top: 5px; font-size: 12px; }
+    .storage-bar { height: 6px; overflow: hidden; background: var(--surface-overlay); border-radius: 99px; margin: 17px 0 7px; }
+    .storage-bar > span { display: block; width: 39%; height: 100%; border-radius: inherit; background: var(--primary); }
+    .two-col { display: grid; grid-template-columns: 1.37fr 1fr; gap: 22px; }
+    .section-title { padding: 17px 18px 14px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--border-subtle); font-weight: 630; }
+    .section-title small { color: var(--text-secondary); font-weight: 500; }
+    .link-btn { border: 0; padding: 0; background: none; color: var(--text-link); font-size: 12px; }
+    .file-list { padding: 4px 9px 9px; }
+    .file-row { display: grid; grid-template-columns: 29px minmax(0,1fr) 116px 80px; align-items: center; gap: 9px; min-height: 52px; padding: 0 8px; border-radius: 7px; color: var(--text-secondary); }
+    .file-row:hover { background: var(--surface-hover); }
+    .file-name { color: var(--text-primary); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-weight: 540; }
+    .file-meta { font-size: 12px; color: var(--text-muted); }
+    .type-icon { width: 26px; height: 26px; display: grid; place-items: center; border-radius: 6px; font: 700 10px var(--mono); }
+    .md { background: var(--accent-background); color: var(--file-markdown); }.pdf { background: var(--error-background); color: var(--file-pdf); }.image { background: var(--success-background); color: var(--file-image); }.folder { background: var(--primary-subtle); color: var(--file-folder); font-size: 15px; }
+    .activity { padding: 5px 18px 15px; }
+    .activity-item { padding: 14px 0; border-bottom: 1px solid var(--border-subtle); display: grid; grid-template-columns: 27px 1fr; gap: 10px; }.activity-item:last-child{border:0}
+    .activity-dot { width: 22px; height: 22px; border-radius: 50%; background: var(--success-background); display: grid; place-items: center; color: var(--success); font-size: 11px; }
+    .activity p { margin: 0; color: var(--text-secondary); font-size: 12px; line-height: 1.5; }.activity p b { color: var(--text-primary); font-weight: 610; }.activity time { display:block;color:var(--text-muted);font-size:11px;margin-top:3px; }
+    /* Files */
+    .browser { display: grid; grid-template-columns: 205px 1fr; min-height: 620px; overflow: hidden; }
+    .sidebar { padding: 12px; border-right: 1px solid var(--border-subtle); }
+    .side-label { padding: 11px 9px 7px; color: var(--text-muted); font: 11px var(--mono); text-transform: uppercase; letter-spacing: .08em; }
+    .side-row { padding: 8px 9px; border-radius: 6px; color: var(--text-secondary); display:flex; justify-content:space-between; }.side-row.active { color:var(--primary); background:var(--primary-subtle); }.side-row:hover { color:var(--text-primary); background:var(--surface-hover); }.count { color:var(--text-muted); font-size:12px; }
+    .browser-main { min-width:0; }.toolbar { height: 58px; padding: 0 17px; display:flex; align-items:center; gap:10px; border-bottom:1px solid var(--border-subtle); }.crumb { color:var(--text-secondary); font-size:13px; }.crumb b{color:var(--text-primary)}.search { margin-left:auto; width:196px; padding:8px 10px; background:var(--surface); color:var(--text-primary); border:1px solid var(--border-control); border-radius:6px; outline:0; font:12px var(--sans); }.search::placeholder{color:var(--text-secondary)}
+    .table-head,.table-row { display:grid;grid-template-columns: 35px 1.8fr .8fr .55fr 29px;align-items:center;gap:7px;padding:0 18px; }.table-head{height:38px;color:var(--text-muted);font:11px var(--mono);text-transform:uppercase;letter-spacing:.06em}.table-row{height:60px;border-top:1px solid var(--border-subtle);color:var(--text-secondary)}.table-row:hover{background:var(--surface-hover)}.name-cell{display:flex;align-items:center;gap:9px;color:var(--text-primary);font-weight:540}.dots{color:var(--text-muted);text-align:center;font-size:18px}.check{width:14px;height:14px;border:1px solid var(--border-control);border-radius:4px}.file-foot{padding:18px;color:var(--text-muted);font-size:12px}
+    /* Editor */
+    .editor-view { display:grid; grid-template-columns: 1fr 1fr; overflow:hidden; min-height: 647px; }.editor-pane{min-width:0}.editor-pane:first-child{border-right:1px solid var(--border-default)}.editor-toolbar{height:56px;display:flex;align-items:center;padding:0 19px;border-bottom:1px solid var(--border-subtle);gap:10px}.doc-title{font-weight:600}.save-state{font:11px var(--mono);color:var(--success);margin-left:auto}.editor-content{padding:35px 44px;font:14px/1.75 var(--mono);color:var(--text-primary);white-space:pre-line}.syntax-heading{color:var(--syntax-keyword)}.syntax-dim{color:var(--syntax-comment)}.syntax-link{color:var(--text-link);text-decoration:underline}.preview-content{padding:43px 52px;color:var(--text-primary);line-height:1.75}.preview-content h1{font-size:30px;margin:0 0 10px}.preview-content h2{font-size:19px;margin:30px 0 9px;color:var(--text-primary)}.preview-content p{margin:0 0 15px}.callout{padding:13px 15px;border-left:2px solid var(--border-strong);background:var(--surface);color:var(--text-secondary);margin:21px 0}.code{font:12px/1.6 var(--mono);background:var(--surface);border:1px solid var(--border-subtle);border-radius:7px;padding:15px;color:var(--syntax-variable)}
+    /* Preview */
+    .asset-layout{display:grid;grid-template-columns:250px 1fr;min-height:642px;overflow:hidden}.details-side{border-right:1px solid var(--border-subtle);padding:20px}.asset-type{width:42px;height:42px;border-radius:9px;display:grid;place-items:center;background:var(--error-background);color:var(--file-pdf);font:700 13px var(--mono);margin-bottom:15px}.asset-name{font-weight:640;line-height:1.35;word-break:break-word}.asset-details{margin-top:27px;border-top:1px solid var(--border-subtle)}.detail-row{padding:12px 0;border-bottom:1px solid var(--border-subtle);display:flex;justify-content:space-between;font-size:12px}.detail-row span:first-child{color:var(--text-muted)}.asset-stage{background:var(--background);display:flex;align-items:center;justify-content:center;padding:35px}.pdf-sheet{height:500px;width:355px;background:#ECEEE9;color:#292D29;box-shadow:0 12px 28px var(--overlay);padding:37px 35px}.pdf-kicker{color:#657266;font:11px var(--mono);text-transform:uppercase;letter-spacing:.1em}.pdf-sheet h2{font-size:25px;line-height:1.13;letter-spacing:-.04em;margin:18px 0 22px}.pdf-line{height:7px;border-radius:3px;background:#CED4CC;margin:9px 0}.pdf-line.short{width:61%}.pdf-chart{height:122px;margin:26px 0;background:linear-gradient(180deg,transparent 93%,#CDD4CC 93%),linear-gradient(90deg,transparent 19%,#CDD4CC 19%);background-size:100% 29px, 25% 100%;position:relative}.pdf-chart:after{content:"";height:2px;width:220px;background:#487868;position:absolute;left:10px;bottom:35px;transform:rotate(-20deg);transform-origin:left}.preview-top{height:56px;padding:0 18px;display:flex;align-items:center;border-bottom:1px solid var(--border-subtle)}.preview-top .button{margin-left:auto}
+    .mobile-note { margin-top: 19px; color: var(--text-muted); font-size: 12px; text-align:center; }
+  </style>
+</head>
+<body>
+  <div class="app-loader" id="app-loader" role="status" aria-live="polite">
+    <img src="./public/brand/nexora-loader.svg" alt="" width="96" height="96" />
+    <span>正在打开个人工作空间…</span>
+  </div>
+  <header class="topbar">
+    <div class="brand"><img class="brand-logo" src="./public/brand/nexora-logo-dark.svg" alt="Nexora" height="32" /></div>
+    <nav class="topnav" aria-label="主导航">
+      <button class="nav-item active" data-view="overview">概览</button>
+      <button class="nav-item" data-view="files">文件</button>
+      <button class="nav-item" data-view="editor">编辑器</button>
+      <button class="nav-item" data-view="preview">预览</button>
+    </nav>
+    <div class="top-actions"><span class="shortcut">⌘ K</span><button class="button primary"><span class="plus">+</span>新建</button><div class="account"><button class="avatar-button" aria-label="打开账户菜单" aria-expanded="false"><span class="avatar"></span></button><div class="avatar-popover" role="menu"><div class="account-name">Lex Wu<small>个人工作空间</small></div><div class="account-storage">存储空间 <strong>3.9 / 10 GB</strong><div class="storage-bar"><span></span></div></div><button class="menu-action">设置</button><button class="menu-action">退出登录</button></div></div></div>
+  </header>
+
+  <main class="shell">
+    <section class="view active" id="overview">
+      <div class="summary-grid">
+        <article class="panel metric"><div class="metric-title">已同步设备 <span style="color:var(--success)">● 在线</span></div><div class="metric-value">03</div><div class="metric-sub">桌面设备与浏览器保持同步</div></article>
+        <article class="panel metric"><div class="metric-title">Markdown 文档 <span style="color:var(--success)">+3</span></div><div class="metric-value">48</div><div class="metric-sub">最近 7 天编辑过 12 篇</div></article>
+        <article class="panel metric"><div class="metric-title">最近同步 <span style="color:var(--success)">●</span></div><div class="metric-value" style="font-size:20px;margin-top:25px">刚刚完成</div><div class="metric-sub">Turso · Kodo 状态正常</div></article>
+      </div>
+      <div class="two-col">
+        <section class="panel"><div class="section-title"><span>最近访问</span><button class="link-btn" data-jump="files">查看全部 →</button></div><div class="file-list">
+          <div class="file-row"><span class="type-icon md">MD</span><span class="file-name">产品设计：个人工作空间</span><span class="file-meta">今天 10:32</span><span class="file-meta">12 KB</span></div>
+          <div class="file-row"><span class="type-icon pdf">PDF</span><span class="file-name">2026 年度阅读清单.pdf</span><span class="file-meta">昨天</span><span class="file-meta">4.8 MB</span></div>
+          <div class="file-row"><span class="type-icon image">IMG</span><span class="file-name">workspace-wireframe.png</span><span class="file-meta">12 月 12 日</span><span class="file-meta">1.2 MB</span></div>
+          <div class="file-row"><span class="type-icon folder">⌁</span><span class="file-name">灵感收集</span><span class="file-meta">12 月 09 日</span><span class="file-meta">—</span></div>
+        </div></section>
+        <section class="panel"><div class="section-title"><span>活动</span><small>本周</small></div><div class="activity">
+          <div class="activity-item"><span class="activity-dot">✦</span><p><b>产品设计：个人工作空间</b> 已保存一个新版本<time>今天，10:32</time></p></div>
+          <div class="activity-item"><span class="activity-dot">↑</span><p>上传了 <b>年度阅读清单.pdf</b><time>昨天，16:18</time></p></div>
+          <div class="activity-item"><span class="activity-dot">↗</span><p>在另一台设备打开了工作空间<time>12 月 12 日，21:06</time></p></div>
+        </div></section>
+      </div>
+    </section>
+
+    <section class="view flush" id="files">
+      <div class="panel browser"><aside class="sidebar"><div class="side-label">空间</div><div class="side-row active"><span>⌂ 全部文件</span><span class="count">64</span></div><div class="side-row"><span>◷ 最近访问</span></div><div class="side-row"><span>☆ 收藏</span><span class="count">8</span></div><div class="side-label" style="margin-top:14px">文件夹</div><div class="side-row"><span>▸ 工作</span><span class="count">21</span></div><div class="side-row"><span>▾ 个人</span><span class="count">17</span></div><div class="side-row" style="padding-left:22px"><span>灵感收集</span><span class="count">9</span></div><div class="side-row"><span>▸ 归档</span><span class="count">20</span></div><div class="side-label" style="margin-top:14px">系统</div><div class="side-row"><span>⌫ 回收站</span><span class="count">2</span></div></aside>
+        <div class="browser-main"><div class="toolbar"><span class="crumb">文件 / <b>全部文件</b></span><button class="button primary" style="margin-left:auto;padding:6px 9px"><span class="plus">+</span>上传</button><input class="search" style="margin-left:0" placeholder="搜索文件…" /></div><div class="table-head"><span></span><span>名称</span><span>修改时间</span><span>大小</span><span></span></div>
+          <div class="table-row"><span class="check"></span><span class="name-cell"><span class="type-icon folder">⌁</span>工作</span><span class="file-meta">今天</span><span class="file-meta">—</span><span class="dots">···</span></div>
+          <div class="table-row"><span class="check"></span><span class="name-cell"><span class="type-icon md">MD</span>产品设计：个人工作空间.md</span><span class="file-meta">今天 10:32</span><span class="file-meta">12 KB</span><span class="dots">···</span></div>
+          <div class="table-row"><span class="check"></span><span class="name-cell"><span class="type-icon pdf">PDF</span>2026 年度阅读清单.pdf</span><span class="file-meta">昨天 16:18</span><span class="file-meta">4.8 MB</span><span class="dots">···</span></div>
+          <div class="table-row"><span class="check"></span><span class="name-cell"><span class="type-icon image">IMG</span>workspace-wireframe.png</span><span class="file-meta">12 月 12 日</span><span class="file-meta">1.2 MB</span><span class="dots">···</span></div>
+          <div class="table-row"><span class="check"></span><span class="name-cell"><span class="type-icon md">MD</span>一周复盘.md</span><span class="file-meta">12 月 09 日</span><span class="file-meta">5 KB</span><span class="dots">···</span></div><div class="file-foot">显示 1–5，共 64 个项目</div>
+        </div></div>
+    </section>
+
+    <section class="view flush" id="editor">
+      <div class="panel editor-view"><div class="editor-pane"><div class="editor-toolbar"><span class="doc-title">产品设计：个人工作空间.md</span><button class="button" style="padding:5px 8px;margin-left:auto">历史版本 · 08</button><span class="save-state" style="margin-left:0">● 已保存</span></div><div class="editor-content"><span class="syntax-heading"># 个人工作空间</span>
+<span class="syntax-dim">&gt; 一个安静、可靠的个人数字归档处。</span>
+
+<span class="syntax-heading">## 目标</span>
+
+在不同设备之间，仍然拥有一致的工作流。将文档、图片和 PDF 放在一个清晰的空间里。
+
+<span class="syntax-heading">## 核心原则</span>
+
+- 文件先于功能
+- 不打断的编辑体验
+- <span class="syntax-link">[[随时可访问]]</span>
+
+<span class="syntax-heading">## 文件结构</span>
+
+<span class="syntax-dim">```text</span>
+workspace/
+  ├── work/
+  ├── notes/
+  └── archive/
+<span class="syntax-dim">```</span></div></div>
+        <div class="editor-pane"><div class="editor-toolbar"><span class="doc-title">预览</span><span style="margin-left:auto;color:var(--text-secondary);font-size:12px">⌘ /</span></div><article class="preview-content"><h1>个人工作空间</h1><p>一个安静、可靠的个人数字归档处。</p><div class="callout">“让文件、想法与工作，在任何设备上都待在你需要的地方。”</div><h2>目标</h2><p>在不同设备之间，仍然拥有一致的工作流。将文档、图片和 PDF 放在一个清晰的空间里。</p><h2>核心原则</h2><p>• 文件先于功能<br>• 不打断的编辑体验<br>• 随时可访问</p><h2>文件结构</h2><div class="code">workspace/<br>&nbsp;&nbsp;├── work/<br>&nbsp;&nbsp;├── notes/<br>&nbsp;&nbsp;└── archive/</div></article></div>
+      </div>
+    </section>
+
+    <section class="view flush" id="preview">
+      <div class="panel asset-layout"><aside class="details-side"><div class="asset-type">PDF</div><div class="asset-name">2026 年度阅读清单.pdf</div><div style="color:var(--text-muted);font-size:12px;margin-top:6px">4.8 MB · 共 12 页</div><div class="asset-details"><div class="detail-row"><span>所在位置</span><b>个人 / 阅读</b></div><div class="detail-row"><span>上传时间</span><b>昨天 16:18</b></div><div class="detail-row"><span>文件版本</span><b>v1 · 当前</b></div><div class="detail-row"><span>存储状态</span><b style="color:var(--success)">● 已同步</b></div></div><button class="button" style="width:100%;margin-top:20px">··· 更多操作</button></aside><div><div class="preview-top"><span class="doc-title">第 1 页 / 共 12 页</span><button class="button" style="margin-left:auto">↓ 下载</button><button class="button" style="margin-left:8px">− &nbsp; 100% &nbsp; +</button></div><div class="asset-stage"><div class="pdf-sheet"><div class="pdf-kicker">Reading List / 2026</div><h2>年度<br>阅读清单</h2><div class="pdf-line"></div><div class="pdf-line short"></div><div class="pdf-chart"></div><div class="pdf-line"></div><div class="pdf-line"></div><div class="pdf-line short"></div></div></div></div></div>
+    </section>
+    <p class="mobile-note">设计原型 · Horizon Workspace · 点击顶部导航可切换核心页面</p>
+  </main>
+  <script>
+    const nav = document.querySelectorAll('[data-view]');
+    const views = document.querySelectorAll('.view');
+    const shell = document.querySelector('.shell');
+    function showView(name) { nav.forEach(n => n.classList.toggle('active', n.dataset.view === name)); views.forEach(v => v.classList.toggle('active', v.id === name)); shell.classList.toggle('is-flush', document.getElementById(name).classList.contains('flush')); }
+    nav.forEach(button => button.addEventListener('click', () => showView(button.dataset.view)));
+    document.querySelectorAll('[data-jump]').forEach(button => button.addEventListener('click', () => showView(button.dataset.jump)));
+    const account = document.querySelector('.account');
+    const avatarButton = document.querySelector('.avatar-button');
+    avatarButton.addEventListener('click', () => { const open = account.classList.toggle('open'); avatarButton.setAttribute('aria-expanded', String(open)); });
+    window.addEventListener('load', () => document.getElementById('app-loader')?.remove(), { once: true });
+  </script>
+</body>
+</html>

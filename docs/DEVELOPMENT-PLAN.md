@@ -1,0 +1,406 @@
+# Nexora 开发计划与续做指南
+
+> **状态：** T00 工程初始化已完成，等待 T01 设计系统实现  
+> **最后更新：** 2026-12-15  
+> **当前阶段：** T01 — 落地 UI 设计系统（未开始）  
+> **适用范围：** Web 端个人数字工作空间；本计划只覆盖首个可用版本（MVP）。
+
+## 1. 已确认的产品决策
+
+| 项目 | 决策 |
+|---|---|
+| 产品形态 | 仅 Web 端个人工作空间 |
+| 存储文件类型 | Markdown、PDF、图片 |
+| Markdown | 在线创建、编辑、预览、版本恢复 |
+| 元数据与关系数据 | Turso（libSQL / SQLite） |
+| 文件实体与版本快照 | 七牛云 Kodo 私有 Bucket |
+| 第一阶段运行方式 | 两台电脑分别 clone 本仓库，在各自机器运行 Web 服务并访问 `127.0.0.1` |
+| 数据共享方式 | 两台电脑使用**同一个** Turso 数据库及 Kodo Bucket；Git 只同步代码，不同步用户文件数据 |
+| 认证 | 单账号用户名 + 密码；首个账号的用户名为 `ghost666` |
+| UI 基准 | [设计原型](../personal-workspace-design.html)、[配色规范](engineering/UI-COLOR-SPEC.md) |
+| 品牌资源 | `public/brand/`、`public/favicon.svg` 等已接入静态原型的资源 |
+
+### 1.1 本地双机运行的边界
+
+两台电脑各自打开 `http://127.0.0.1:<PORT>`，不等于两台电脑相互联网。共享来自云端：
+
+```text
+电脑 A（本地 Next.js） ─┐
+                         ├─ Turso：同一个远程数据库
+电脑 B（本地 Next.js） ─┘
+                         └─ Kodo：同一个私有 Bucket
+```
+
+因此两台电脑都必须：
+
+1. clone 同一代码仓库；
+2. 安装项目依赖；
+3. 配置自己的 `.env.local`；
+4. 使用相同的 Turso / Kodo 项目凭证；
+5. 连接互联网后运行项目。
+
+> 本模式适合个人开发与自用。每台设备都会持有云端服务密钥；设备遗失或被入侵时，应立即轮换 Turso Token、七牛云 AccessKey / SecretKey 及应用会话密钥。
+
+## 2. 安全约束（必须遵守）
+
+### 2.1 账号初始化
+
+- 只创建一个管理员账号：用户名 `ghost666`。
+- **绝不**将密码、Turso Token、Kodo SecretKey、会话密钥写入 Git、文档、测试快照或浏览器代码。
+- 首次管理员密码通过每台电脑独立的 `.env.local` 注入，例如 `INITIAL_ADMIN_PASSWORD`；初始化程序只保存 Argon2 / bcrypt 哈希，不保存明文。
+- 用户提供的初始密码只用于首次本地配置；完成首次初始化后，应更换为自己保存的强密码。
+- `.env.local` 必须被 `.gitignore` 忽略；只提交 `.env.example` 的变量名与说明。
+
+### 2.2 云端数据
+
+- Kodo Bucket 使用**私有空间**。
+- 浏览器不能获得 Kodo 的长期管理凭证。
+- 上传：浏览器向本机 Next.js 服务请求短期、限定对象 Key 的上传凭证，再直传 Kodo。
+- 预览 / 下载：本机 Next.js 服务先检查 Session 与文件归属，再生成短期私有下载 URL。
+- Turso 和 Kodo 的高权限密钥只在本机 Next.js 服务端读取，不使用 `NEXT_PUBLIC_` 前缀。
+
+### 2.3 冲突策略（MVP）
+
+- 文件元数据和 Markdown 文档都有 `updated_at` 与版本号。
+- Markdown 保存请求必须提交当前版本号；服务端版本不一致时返回 `409 Conflict`，前端提示“远端已有更新”，允许重新加载或另存为新版本。
+- 二进制文件（PDF、图片）不在同名文件上覆盖；每次替换创建一条新版本记录。
+- 不做复杂实时协作或 CRDT；这是单用户、多设备情况下成本最低且可理解的安全策略。
+
+## 3. 目标架构与技术栈
+
+| 层 | 技术 | 责任 |
+|---|---|---|
+| 应用 | Next.js（App Router）+ TypeScript | 本地 Web 服务、路由、Server Actions / Route Handlers |
+| UI | Tailwind CSS + shadcn/ui（按实际初始化版本） | 复现已批准的深色界面 |
+| 数据库 | Turso + `@libsql/client` | 用户、Session、文件夹、文档、版本、索引 |
+| ORM / 迁移 | Drizzle ORM + drizzle-kit | 类型化 Schema 与 SQL Migration |
+| 对象存储 | 七牛云 Kodo JavaScript SDK | 直传凭证、私有链接、对象删除 |
+| 认证 | Auth.js 或等价自维护 Credentials Session | 单账号密码登录、受保护路由 |
+| 密码哈希 | Argon2id（优先）或 bcrypt | 只保存密码哈希 |
+| Markdown 编辑 | CodeMirror 6 或 Milkdown | Markdown 源码编辑与快捷键 |
+| Markdown 渲染 | react-markdown + remark-gfm | 预览、表格、任务列表、代码块 |
+| PDF 预览 | PDF.js / react-pdf | PDF 页面内预览 |
+| 测试 | Vitest + Playwright（按项目初始化后配置） | 单元、集成与浏览器验收 |
+
+> 初始化时以稳定的当前版本为准。不要为了实现某个 UI 细节引入额外状态管理库、上传服务或后台队列。
+
+## 4. 建议目录结构
+
+```text
+Nexora/
+├─ app/
+│  ├─ (auth)/login/page.tsx
+│  ├─ (workspace)/layout.tsx
+│  ├─ (workspace)/page.tsx
+│  ├─ (workspace)/files/page.tsx
+│  ├─ (workspace)/editor/[documentId]/page.tsx
+│  ├─ (workspace)/preview/[documentId]/page.tsx
+│  └─ api/
+│     ├─ auth/[...nextauth]/route.ts
+│     ├─ files/
+│     ├─ folders/
+│     └─ storage/
+├─ components/
+│  ├─ brand/
+│  ├─ workspace/
+│  ├─ file-browser/
+│  ├─ markdown/
+│  └─ ui/
+├─ lib/
+│  ├─ auth/
+│  ├─ db/
+│  ├─ storage/
+│  ├─ validators/
+│  └─ utils/
+├─ drizzle/
+├─ public/
+│  └─ brand/
+├─ tests/
+│  ├─ unit/
+│  ├─ integration/
+│  └─ e2e/
+├─ docs/
+│  ├─ DEVELOPMENT-PLAN.md
+│  └─ engineering/UI-COLOR-SPEC.md
+├─ .env.example
+└─ package.json
+```
+
+## 5. 数据模型（首版）
+
+```text
+users
+- id                  text / uuid, primary key
+- username            text, unique, required
+- password_hash       text, required
+- created_at          integer / timestamp
+- updated_at          integer / timestamp
+
+sessions
+- id                  text / uuid, primary key
+- user_id             foreign key -> users.id
+- expires_at          integer / timestamp
+- created_at          integer / timestamp
+
+folders
+- id                  text / uuid, primary key
+- user_id             foreign key -> users.id
+- parent_id           nullable foreign key -> folders.id
+- name                text, required
+- created_at          integer / timestamp
+- updated_at          integer / timestamp
+- deleted_at          nullable timestamp
+
+documents
+- id                  text / uuid, primary key
+- user_id             foreign key -> users.id
+- folder_id           nullable foreign key -> folders.id
+- name                text, required
+- kind                markdown | pdf | image
+- mime_type           text
+- size_bytes          integer
+- current_version_id  foreign key -> document_versions.id, nullable at creation
+- deleted_at          nullable timestamp
+- created_at          integer / timestamp
+- updated_at          integer / timestamp
+
+document_versions
+- id                  text / uuid, primary key
+- document_id         foreign key -> documents.id
+- version_number      integer, unique per document
+- storage_key         text, unique
+- size_bytes          integer
+- content_hash        nullable text
+- created_at          integer / timestamp
+
+markdown_search
+- document_id         primary key / foreign key -> documents.id
+- plain_text          text
+- updated_at          integer / timestamp
+```
+
+Kodo Object Key 约定：
+
+```text
+nexora/{userId}/{documentId}/versions/{versionNumber}-{randomSuffix}.{extension}
+```
+
+不使用用户原始文件名作为对象 Key；文件名只保存在数据库，降低冲突、编码和路径穿越风险。
+
+## 6. 分阶段开发任务
+
+每个任务必须按照 **先写失败测试（RED）→ 最小实现（GREEN）→ 重构（REFACTOR）→ 完整验证** 的顺序完成。除非该任务注明，否则不要跨任务提前实现功能。
+
+| ID | 工作项 | 前置 | 交付与验收 | 状态 |
+|---|---|---|---|---|
+| T00 | 初始化工程 | 无 | Next.js + TS 可本地启动；`.gitignore`、`.env.example`、README 完成；保留既有 `public/brand` 资源 | 已完成（2026-12-15） |
+| T01 | 落地 UI 设计系统 | T00 | 实现仅深色主题、顶栏、内容留白、沉浸式文件/编辑器/预览容器；令牌严格来自 `UI-COLOR-SPEC.md` | 未开始 |
+| T02 | 接入 Turso 与 Drizzle | T00 | 连接检查、Schema、迁移文件；两台电脑运行迁移后结构一致 | 未开始 |
+| T03 | 单账号认证 | T02 | 首次初始化创建 `ghost666`；密码哈希；未登录重定向登录页；登录/退出/过期 Session 测试通过 | 未开始 |
+| T04 | 文件夹与文档元数据 | T03 | 新建、重命名、移动、软删除文件夹 / 文档；只能访问当前用户资源 | 未开始 |
+| T05 | Kodo 私有存储接入 | T03 | 后端生成短期上传凭证和私有读取链接；不泄露 SecretKey；对象 Key 遵循约定 | 未开始 |
+| T06 | 文件上传与文件库 | T04, T05 | 上传 PDF / 图片 / `.md`，写入 Kodo 与 Turso；可展示文件列表、类型、大小、时间 | 未开始 |
+| T07 | 文件预览与下载 | T06 | 图片预览、PDF 预览、受控下载；无权用户访问返回 401 / 403 | 未开始 |
+| T08 | Markdown 创建与编辑 | T06 | 创建、编辑、预览 `.md`；保存带版本号校验；冲突返回 409 且前端提供恢复选择 | 未开始 |
+| T09 | 版本历史、回收站与搜索 | T08 | 查看 / 恢复版本、恢复 / 永久删除、按名称和 Markdown 文本搜索 | 未开始 |
+| T10 | 双机验收与可靠性 | T09 | 两台电脑用同一远端配置验证上传、编辑、冲突、恢复和同步；提供数据导出与密钥轮换说明 | 未开始 |
+
+## 7. 各阶段详细清单
+
+### T00 — 初始化工程
+
+- [ ] 确认 Node.js LTS、pnpm 版本。
+- [ ] 创建 Next.js（App Router、TypeScript、ESLint）项目，不创建浅色模式。
+- [ ] 不覆盖现有 `docs/`、`assets/`、`public/brand/` 与品牌图标。
+- [ ] 创建 `.gitignore`：忽略 `.env*`（保留 `.env.example`）、`.next/`、日志与测试产物。
+- [ ] 创建 `.env.example`，仅包含变量名、是否必填和注释。
+- [ ] 配置本地启动命令，默认绑定 `127.0.0.1`，不暴露到局域网。
+- [ ] 把本计划的 `当前阶段` 更新为 T01，写入实际执行命令和结果。
+
+**验收命令（以生成项目实际脚本为准）：** `pnpm lint`、`pnpm typecheck`、`pnpm build`。
+
+### T01 — 设计系统与应用外壳
+
+- [ ] 将 [UI-COLOR-SPEC.md](engineering/UI-COLOR-SPEC.md) 的所有原始令牌集中定义在全局样式中。
+- [ ] 仅使用深色模式，`color-scheme: dark`；不提供主题切换器。
+- [ ] 顶栏：全宽、高 56px、内边距 24px，使用 `nexora-logo-dark.svg`。
+- [ ] 桌面主内容区域：左右约 150–200px 留白。
+- [ ] 文件、编辑器、预览页：顶栏下无上下留白并延伸至视口底部。
+- [ ] 加载器：使用 `nexora-loader.svg`，真实加载完成立即卸载，遵循 `prefers-reduced-motion`。
+- [ ] 将静态设计原型逐项映射为可复用组件，避免直接复制整页 HTML。
+
+**验收：** 用 Playwright 在浅色系统偏好下检查仍为 Dark Mode；检查顶栏与 1440px 视口留白；检查 Logo、favicon、加载器和键盘焦点。
+
+### T02 — Turso 与 Drizzle
+
+- [ ] 在 Turso 创建一个远程数据库；记录数据库 URL 与 Token 到各电脑的 `.env.local`。
+- [ ] 使用 Drizzle 定义第 5 节中的数据表与必要索引。
+- [ ] 创建可重复执行的迁移流程；禁止手工修改远端表后不提交 migration。
+- [ ] 添加本地和远端连接健康检查，不在响应或日志中输出 Token。
+- [ ] 在两台电脑执行迁移，确认结果相同。
+
+**验收：** 新环境执行迁移后可查询所有空表；重复执行不破坏数据。
+
+### T03 — 单账号认证
+
+- [ ] 选择与 Next.js 当前版本兼容的 Session 方案并记录原因。
+- [ ] 首次运行时，在数据库无用户的前提下，以环境变量创建管理员 `ghost666`。
+- [ ] 密码使用 Argon2id 或 bcrypt 哈希；禁止客户端哈希代替服务端哈希。
+- [ ] 登录失败使用统一错误提示，避免泄露用户名是否存在。
+- [ ] Cookie 设置 `HttpOnly`、`SameSite=Lax`、生产环境 `Secure`；本地 HTTP 环境按框架文档正确配置。
+- [ ] 页面、Route Handler、Server Action 均执行当前用户校验。
+
+**验收：** 正确凭证可登录；错误凭证失败；未登录不能读取文件 API；退出后旧 Session 失效。
+
+### T04 — 文件夹与元数据
+
+- [ ] 实现根目录、嵌套目录、文件夹树和面包屑。
+- [ ] 对同一父级下的文件 / 文件夹名做唯一性校验。
+- [ ] 实现重命名、移动、软删除；移动时阻止把文件夹移入自身或子代。
+- [ ] 所有查询按 `user_id` 限定，即使首版只有一个用户也不能省略。
+
+**验收：** CRUD、无效移动、软删除和越权访问均有测试。
+
+### T05 — Kodo 私有对象存储
+
+- [ ] 创建私有 Bucket；确认区域、上传域名与下载域名。
+- [ ] 定义 Kodo 服务端模块，仅服务端读取 `QINIU_ACCESS_KEY` / `QINIU_SECRET_KEY`。
+- [ ] 限制文件类型、文件扩展名、MIME 类型与单文件大小；上传成功后再创建版本记录。
+- [ ] 上传失败时避免产生无元数据的长期孤儿对象；记录并提供清理策略。
+- [ ] 文件预览和下载均使用短期签名 URL。
+
+**验收：** 浏览器源码和网络响应中不包含 Kodo SecretKey；匿名请求无法获得文件长期访问 URL。
+
+### T06 — 上传与文件库
+
+- [ ] 上传 PDF、PNG / JPG / WEBP / GIF、Markdown；服务端二次校验类型。
+- [ ] 显示进度、成功、失败和重试提示；状态不能只靠颜色表达。
+- [ ] 上传完成后刷新文件列表，显示真实文件名、大小、类型与时间。
+- [ ] 任何 Kodo 上传完成回调都必须验证当前用户、对象 Key 前缀和预期文件信息。
+
+**验收：** 每种受支持类型成功上传；不支持类型被拒绝；刷新浏览器后仍能看到远端文件。
+
+### T07 — 预览与下载
+
+- [ ] 图片使用原色预览，不应用主题反色滤镜。
+- [ ] PDF 使用 PDF.js / react-pdf，加载失败时提供受控下载。
+- [ ] Markdown 从版本对象读取，普通文本与代码高亮使用设计令牌。
+- [ ] 预览 URL 到期后可由前端重新请求；不缓存长期私有 URL。
+
+**验收：** 每种文件可被当前用户预览或下载；篡改 documentId 或 versionId 无法读取其他资源。
+
+### T08 — Markdown 编辑、保存与冲突
+
+- [ ] 新建 Markdown 文档、编辑器、实时预览、显式保存。
+- [ ] 首版不承诺跨设备实时同步；每次保存以版本号进行乐观并发控制。
+- [ ] 保存顺序：验证 Session → 验证版本 → 写入 Kodo 新对象 → 数据库事务更新当前版本与索引。
+- [ ] 若数据库事务失败，记录待清理的 Kodo 对象，不能把失败当作保存成功。
+- [ ] 409 冲突时展示远端时间和版本号，提供重新加载 / 保留本地副本两个明确选项。
+
+**验收：** 两台电脑编辑同一篇 Markdown 后，后保存的旧版本被拒绝并显示冲突，而不是悄悄覆盖。
+
+### T09 — 历史、回收站与搜索
+
+- [ ] 显示 Markdown 与二进制文件版本历史。
+- [ ] 恢复历史版本时创建一个新的当前版本，不覆盖历史对象。
+- [ ] 回收站保留期限和永久删除二次确认。
+- [ ] 名称搜索为首版必做；Markdown 全文搜索使用 Turso 可支持的 FTS 方案，确认其迁移和中文分词限制。
+
+**验收：** 恢复版本后可读取恢复内容；软删除文件不会出现在正常列表；永久删除同时清理数据库记录和 Kodo 对象（失败可重试）。
+
+### T10 — 双机验收、备份与交付
+
+- [ ] 在电脑 A 上传 PDF、图片和 Markdown；电脑 B 刷新并验证文件、预览和下载。
+- [ ] 在电脑 B 编辑 Markdown；电脑 A 验证新版本可见。
+- [ ] 模拟同时编辑，验证 409 冲突处理。
+- [ ] 验证登录退出、过期 Session、错误上传、Kodo 故障和 Turso 不可用提示。
+- [ ] 实现或记录数据导出：下载原文件、导出 Markdown；记录 Turso 备份/导出办法。
+- [ ] 记录凭证轮换与恢复步骤。
+
+**验收：** 完成一轮双机真实操作记录；所有必需的 lint、类型检查、单元、集成、E2E 与生产构建命令通过。
+
+## 8. 环境变量清单
+
+`.env.example` 仅放入如下变量名，不放任何真实值：
+
+```bash
+# 应用
+NEXTAUTH_SECRET=
+NEXTAUTH_URL=http://127.0.0.1:3000
+
+# 首次初始化；仅本机 .env.local 使用，禁止提交
+INITIAL_ADMIN_USERNAME=ghost666
+INITIAL_ADMIN_PASSWORD=
+
+# Turso
+TURSO_DATABASE_URL=
+TURSO_AUTH_TOKEN=
+
+# 七牛云 Kodo（仅服务端）
+QINIU_ACCESS_KEY=
+QINIU_SECRET_KEY=
+QINIU_BUCKET=
+QINIU_ZONE=
+QINIU_UPLOAD_HOST=
+QINIU_PRIVATE_DOMAIN=
+```
+
+两台电脑的 `.env.local` 中，Turso 与 Kodo 配置应指向同一远端资源。`NEXTAUTH_SECRET` 在两台电脑也必须相同，否则一台设备创建的 Session 无法被另一台设备验证（即便首版通常在各机器浏览器中重新登录，也建议保持一致）。
+
+## 9. 质量门禁
+
+每个任务完成后至少执行与改动匹配的命令；最终 T10 必须执行全部命令。实际脚本名称以 `package.json` 为准。
+
+```bash
+pnpm lint
+pnpm typecheck
+pnpm test
+pnpm test:e2e
+pnpm build
+```
+
+同时完成：
+
+- [ ] 检查 Git diff，确认不包含 `.env.local` 或密钥。
+- [ ] 新增 / 修改功能有对应失败测试和通过测试。
+- [ ] 在 1440px 与窄屏检查布局；无水平意外溢出。
+- [ ] 键盘可聚焦、焦点环可见、关键状态不只由颜色传达。
+- [ ] 图片和 PDF 保持原始颜色，不被 Dark Mode 反色。
+- [ ] 所有上传、预览、下载、编辑 API 验证登录状态与资源归属。
+
+## 10. 中断后续做流程
+
+每次开始新会话或中断后恢复时，按以下顺序操作：
+
+1. 阅读本文件、[UI-COLOR-SPEC.md](engineering/UI-COLOR-SPEC.md)、项目 README 及未来新增的 `AGENTS.md`。
+2. 查看 Git 状态与最近提交，确认当前分支和未提交变更。
+3. 在第 6 节状态表定位第一个“未开始”或“进行中”的任务；不要跳过前置任务。
+4. 先运行该阶段上一轮记录的验证命令，确认基线；失败时先修复或记录原因。
+5. 更新本文件顶部的“当前阶段”、第 6 节状态和本次命令 / 结果摘要。
+6. 仅提交已通过对应质量门禁的完整、小范围改动。
+
+建议在每个任务结束时附加一段简短记录：
+
+```md
+### 执行记录（YYYY-MM-DD）
+- 完成：Txx 的哪些子项
+- 修改：路径列表
+- 验证：执行的命令与真实结果
+- 风险 / 未完成：明确项
+- 下一步：Txx 的下一个具体子项
+```
+
+## 11. 执行记录
+
+### 执行记录（2026-12-15）— T00
+
+- **完成：** 初始化 Next.js 16.5.1 + React 19 + TypeScript 5.9 工程；默认开发与生产启动脚本均绑定 `127.0.0.1`。
+- **新增：** `package.json`、`pnpm-lock.yaml`、`.gitignore`、`.env.example`、`README.md`、`app/`、TypeScript 与 ESLint 配置；保留了既有 `docs/`、`assets/` 与 `public/brand/` 品牌资源。
+- **安全：** `.env*` 默认忽略，`.env.example` 通过例外规则保留；模板中不含密码、Turso Token、Kodo 密钥或会话密钥。
+- **验证：** `pnpm lint` 通过；`pnpm typecheck` 通过；`pnpm test` 通过（4/4）；`pnpm build` 通过；`http://127.0.0.1:3000/` 与 `/favicon.svg` 均返回 HTTP 200。
+- **依赖修复：** 初始安装的 TypeScript 7.0 与 `eslint-config-next` 的 `typescript-eslint` 不兼容，已固定为 TypeScript 5.9.3；初始 ESLint 10 与 Next 依赖的 ESLint 插件 peer 范围不兼容，已固定为 ESLint 9.39.5。`pnpm peers check` 无问题，随后重跑全部质量门禁并通过。
+- **下一步：** T01 — 落地 UI 设计系统。先阅读 `AGENTS.md`、本计划、配色规范和已批准设计原型，再以测试驱动方式建立深色应用壳。
+
+## 12. 当前启动点
+
+下一次开始实现时，从 **T01 — 落地 UI 设计系统** 开始。不得在 T01 中接入 Turso、Kodo、认证或业务数据；这些内容必须等 T02 / T03 / T05 的前置任务完成后再实现。
