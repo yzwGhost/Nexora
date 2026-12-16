@@ -3,6 +3,17 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
+import { FilePlus2, Folder, FolderPlus, RotateCcw, Search, Upload, X } from "lucide-react";
+
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Progress } from "@/components/ui/progress";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { FileTypeIcon } from "@/components/workspace/file-type-icon";
+import { cn } from "@/lib/utils";
 
 type Folder = { id: string; name: string; parentId: string | null; children?: Folder[] };
 type Document = { id: string; name: string; kind: "image" | "markdown" | "pdf"; mimeType: string; sizeBytes: number; updatedAt: string };
@@ -48,6 +59,21 @@ function uploadToKodo(uploadUrl: string, body: FormData, onProgress: (progress: 
     });
     request.send(body);
   });
+}
+
+const actionButtonClass = "h-auto px-0 text-primary hover:text-primary-hover";
+const rowClass = "file-row border-border-subtle hover:bg-surface-hover";
+const cellClass = "px-[18px] py-2.5 text-text-secondary";
+
+function EmptyRow({ description, title }: Readonly<{ description: string; title: string }>) {
+  return (
+    <TableRow className="border-border-subtle hover:bg-transparent">
+      <TableCell className="h-[240px] whitespace-normal px-[18px] text-center" colSpan={4}>
+        <strong className="block text-text-primary">{title}</strong>
+        <p className="mx-auto mt-1.5 max-w-[340px] text-sm leading-relaxed text-text-secondary">{description}</p>
+      </TableCell>
+    </TableRow>
+  );
 }
 
 export function FilesView() {
@@ -158,48 +184,188 @@ export function FilesView() {
     setSearchQuery(""); setSubmittedQuery(""); setSearchResults(null); setError(null);
   }
 
-  const renderTree = (items: Folder[]) => items.map((folder) => <li key={folder.id}><button className={folder.id === folderId ? "side-row active" : "side-row"} onClick={() => void load(folder.id)} type="button">{folder.name}</button>{folder.children?.length ? <ul>{renderTree(folder.children)}</ul> : null}</li>);
+  const renderTree = (items: Folder[]) => items.map((folder) => (
+    <li key={folder.id}>
+      <Button
+        className={cn("h-auto w-full justify-start px-2 py-2 text-left font-normal", folder.id === folderId ? "bg-primary-subtle text-primary hover:bg-primary-subtle hover:text-primary" : "text-text-secondary")}
+        onClick={() => void load(folder.id)}
+        type="button"
+        variant="ghost"
+      >
+        {folder.name}
+      </Button>
+      {folder.children?.length ? <ul className="space-y-1">{renderTree(folder.children)}</ul> : null}
+    </li>
+  ));
 
   return (
-    <section aria-label="文件" className="panel browser">
-      <aside aria-label="文件夹导航" className="browser-sidebar">
-        <div className="side-section"><p>空间</p><button className={!folderId ? "side-row active" : "side-row"} onClick={() => void load(null)} type="button">全部文件</button></div>
-        <div className="side-section"><p>文件夹</p><ul className="folder-tree">{renderTree(tree)}</ul></div>
+    <Card className="grid min-h-[calc(100vh-56px)] grid-cols-1 gap-0 overflow-hidden rounded-none border-x-0 border-t-0 border-b-0 py-0 shadow-none md:grid-cols-[205px_minmax(0,1fr)]">
+      <aside aria-label="文件夹导航" className="hidden border-r border-border-subtle p-3 md:block">
+        <div className="space-y-3.5">
+          <div>
+            <p className="px-2 pt-2 pb-1.5 font-mono text-[11px] uppercase tracking-[0.08em] text-text-muted">空间</p>
+            <Button
+              className={cn("h-auto w-full justify-start px-2 py-2 text-left font-normal", !folderId ? "bg-primary-subtle text-primary hover:bg-primary-subtle hover:text-primary" : "text-text-secondary")}
+              onClick={() => void load(null)}
+              type="button"
+              variant="ghost"
+            >
+              全部文件
+            </Button>
+          </div>
+          <div>
+            <p className="px-2 pt-2 pb-1.5 font-mono text-[11px] uppercase tracking-[0.08em] text-text-muted">文件夹</p>
+            <ul className="space-y-1">{renderTree(tree)}</ul>
+          </div>
+        </div>
       </aside>
-      <div className="browser-main">
-        <div className="page-toolbar">
-          <p aria-label="面包屑" className="crumb">文件{contents.breadcrumbs.map((crumb) => <span key={crumb.id}> / <button onClick={() => void load(crumb.id)} type="button">{crumb.name}</button></span>)}</p>
-          <button className="button primary" onClick={() => fileInput.current?.click()} type="button">上传文件</button>
+      <div className="min-w-0">
+        <div className="flex min-h-14 flex-wrap items-center gap-2 border-b border-border-subtle px-[18px] py-2">
+          <p aria-label="面包屑" className="mr-auto min-w-0 truncate text-text-secondary">
+            文件
+            {contents.breadcrumbs.map((crumb) => (
+              <span key={crumb.id}>
+                {" / "}
+                <button className="text-inherit underline-offset-2 hover:underline" onClick={() => void load(crumb.id)} type="button">{crumb.name}</button>
+              </span>
+            ))}
+          </p>
+          <Button onClick={() => fileInput.current?.click()} size="sm" type="button">
+            <Upload aria-hidden="true" />
+            上传文件
+          </Button>
           <input accept=".pdf,.png,.jpg,.jpeg,.webp,.gif,.md,.markdown,application/pdf,image/png,image/jpeg,image/webp,image/gif,text/markdown" className="visually-hidden" id="file-upload" onChange={(event) => { const file = event.currentTarget.files?.[0]; if (file) void startUpload(file); event.currentTarget.value = ""; }} ref={fileInput} type="file" />
-          <button className="button" onClick={() => void create("folder")} type="button">新建文件夹</button>
-          <button className="button" onClick={() => void create("document")} type="button">新建 Markdown</button>
-          <form className="file-search" onSubmit={(event) => void runSearch(event)}>
+          <Button onClick={() => void create("folder")} size="sm" type="button" variant="outline">
+            <FolderPlus aria-hidden="true" />
+            新建文件夹
+          </Button>
+          <Button onClick={() => void create("document")} size="sm" type="button" variant="outline">
+            <FilePlus2 aria-hidden="true" />
+            新建 Markdown
+          </Button>
+          <form className="hidden items-center gap-1.5 sm:flex" onSubmit={(event) => void runSearch(event)}>
             <label className="visually-hidden" htmlFor="file-search">搜索文件</label>
-            <input id="file-search" onChange={(event) => setSearchQuery(event.target.value)} placeholder="搜索名称或 Markdown 内容" type="search" value={searchQuery} />
-            <button className="button" disabled={isSearching} type="submit">{isSearching ? "搜索中…" : "搜索"}</button>
-            {submittedQuery ? <button className="button" onClick={clearSearch} type="button">清除</button> : null}
+            <Input className="h-8 w-[196px] bg-surface text-xs placeholder:text-text-secondary" id="file-search" onChange={(event) => setSearchQuery(event.target.value)} placeholder="搜索名称或 Markdown 内容" type="search" value={searchQuery} />
+            <Button disabled={isSearching} size="sm" type="submit" variant="outline">
+              <Search aria-hidden="true" />
+              {isSearching ? "搜索中…" : "搜索"}
+            </Button>
+            {submittedQuery ? (
+              <Button onClick={clearSearch} size="sm" type="button" variant="ghost">
+                <X aria-hidden="true" />
+                清除
+              </Button>
+            ) : null}
           </form>
         </div>
-        {upload.kind !== "idle" ? <div aria-live="polite" className={`upload-status ${upload.kind}`} role="status"><span>{upload.message}</span>{upload.kind === "uploading" ? <progress aria-label="上传进度" max="100" value={upload.progress}>{upload.progress}%</progress> : null}{upload.kind === "error" && pendingFile ? <button className="button" onClick={() => void startUpload(pendingFile)} type="button">重新尝试</button> : null}</div> : null}
-        <div className="file-table" role="table">
-          <div className="file-table-head" role="row"><span role="columnheader">名称</span><span role="columnheader">类型</span><span role="columnheader">修改时间</span><span role="columnheader">大小</span></div>
-          {error ? <p className="login-error" role="alert">{error}</p> : null}
-          {submittedQuery && searchResults ? (
-            <>
-              <div className="search-summary">搜索 “{submittedQuery}” 的结果：{searchResults.folders.length + searchResults.documents.length} 项</div>
-              {searchResults.folders.map((folder) => <div className="file-row" key={folder.id} role="row"><span role="cell">📁 <button onClick={() => void load(folder.id)} type="button">{folder.name}</button></span><span role="cell">文件夹</span><span role="cell">—</span><span role="cell"><button onClick={() => void load(folder.id)} type="button">打开</button></span></div>)}
-              {searchResults.documents.map((document) => <div className="file-row" key={document.id} role="row"><span className="search-result-cell" role="cell">📝 <Link href={`/preview?documentId=${encodeURIComponent(document.id)}`}>{document.name}</Link>{document.snippet ? <span className="search-snippet">{document.snippet}</span> : null}</span><span role="cell">{documentTypeLabel(document)}</span><span role="cell">{new Date(document.updatedAt).toLocaleString("zh-CN")}</span><span role="cell">{formatSize(document.sizeBytes)} <Link href={`/preview?documentId=${encodeURIComponent(document.id)}`}>预览</Link>{document.kind === "markdown" ? <> <Link href={`/editor?documentId=${encodeURIComponent(document.id)}`}>编辑</Link></> : null}</span></div>)}
-              {!searchResults.folders.length && !searchResults.documents.length ? <div className="file-empty" role="row"><div role="cell"><strong>没有匹配结果</strong><p>尝试输入文件名称或 Markdown 正文中的关键词。</p></div></div> : null}
-            </>
-          ) : (
-            <>
-              {contents.folders.map((folder) => <div className="file-row" key={folder.id} role="row"><span role="cell">📁 <button onClick={() => void load(folder.id)} type="button">{folder.name}</button></span><span role="cell">文件夹</span><span role="cell">—</span><span role="cell"><button onClick={() => void rename("folders", folder.id, folder.name)} type="button">重命名</button> <button onClick={() => void remove("folders", folder.id)} type="button">删除</button></span></div>)}
-              {contents.documents.map((document) => <div className="file-row" key={document.id} role="row"><span role="cell">📝 <Link href={`/preview?documentId=${encodeURIComponent(document.id)}`}>{document.name}</Link></span><span role="cell">{documentTypeLabel(document)}</span><span role="cell">{new Date(document.updatedAt).toLocaleString("zh-CN")}</span><span role="cell">{formatSize(document.sizeBytes)} <Link href={`/preview?documentId=${encodeURIComponent(document.id)}`}>预览</Link>{document.kind === "markdown" ? <> <Link href={`/editor?documentId=${encodeURIComponent(document.id)}`}>编辑</Link></> : null} <button onClick={() => void rename("documents", document.id, document.name)} type="button">重命名</button> <button onClick={() => void remove("documents", document.id)} type="button">删除</button></span></div>)}
-              {!contents.folders.length && !contents.documents.length ? <div className="file-empty" role="row"><div role="cell"><strong>此文件夹为空</strong><p>上传文件、创建文件夹或 Markdown 文档开始整理。</p></div></div> : null}
-            </>
-          )}
-        </div>
+        {upload.kind !== "idle" ? (
+          <div
+            aria-live="polite"
+            className={cn(
+              "flex min-h-12 flex-wrap items-center gap-3 border-b border-border-subtle px-[18px] py-2 text-text-secondary",
+              upload.kind === "success" && "bg-success-background text-success",
+              upload.kind === "error" && "bg-error-background text-error",
+            )}
+            role="status"
+          >
+            <span>{upload.message}</span>
+            {upload.kind === "uploading" ? <Progress aria-label="上传进度" className="h-2 w-[150px] bg-surface-overlay" value={upload.progress} /> : null}
+            {upload.kind === "error" && pendingFile ? (
+              <Button onClick={() => void startUpload(pendingFile)} size="sm" type="button" variant="outline">
+                <RotateCcw aria-hidden="true" />
+                重新尝试
+              </Button>
+            ) : null}
+          </div>
+        ) : null}
+        {error ? (
+          <Alert className="mx-4 my-2 w-auto" variant="destructive">
+            <AlertDescription>{error}</AlertDescription>
+          </Alert>
+        ) : null}
+        {submittedQuery && searchResults ? (
+          <>
+            <div className="search-summary border-t border-border-subtle px-[18px] py-2.5 text-xs text-text-secondary">搜索 “{submittedQuery}” 的结果：{searchResults.folders.length + searchResults.documents.length} 项</div>
+            <Table>
+              <TableHeader>
+                <TableRow className="border-border-subtle hover:bg-transparent">
+                  <TableHead className="px-[18px] py-2 font-mono text-[11px] uppercase tracking-[0.06em] text-text-muted">名称</TableHead>
+                  <TableHead className="hidden px-[18px] py-2 font-mono text-[11px] uppercase tracking-[0.06em] text-text-muted sm:table-cell">类型</TableHead>
+                  <TableHead className="hidden px-[18px] py-2 font-mono text-[11px] uppercase tracking-[0.06em] text-text-muted sm:table-cell">修改时间</TableHead>
+                  <TableHead className="px-[18px] py-2 font-mono text-[11px] uppercase tracking-[0.06em] text-text-muted">大小</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {searchResults.folders.map((folder) => (
+                  <TableRow className={rowClass} key={folder.id}>
+                    <TableCell className={cn(cellClass, "whitespace-normal text-text-primary")}><span className="inline-flex items-center gap-1.5"><Folder aria-hidden="true" className="size-4 text-file-folder" /><button onClick={() => void load(folder.id)} type="button">{folder.name}</button></span></TableCell>
+                    <TableCell className={cn(cellClass, "hidden sm:table-cell")}>文件夹</TableCell>
+                    <TableCell className={cn(cellClass, "hidden sm:table-cell")}>—</TableCell>
+                    <TableCell className={cellClass}><Button className={actionButtonClass} onClick={() => void load(folder.id)} size="xs" type="button" variant="link">打开</Button></TableCell>
+                  </TableRow>
+                ))}
+                {searchResults.documents.map((document) => (
+                  <TableRow className={rowClass} key={document.id}>
+                    <TableCell className={cn(cellClass, "whitespace-normal text-text-primary")}>
+                      <span className="inline-flex items-center gap-1.5"><FileTypeIcon kind={document.kind} size={18} /><Link className="text-primary underline-offset-2 hover:underline" href={`/preview?documentId=${encodeURIComponent(document.id)}`}>{document.name}</Link></span>
+                      {document.snippet ? <span className="search-snippet">{document.snippet}</span> : null}
+                    </TableCell>
+                    <TableCell className={cn(cellClass, "hidden sm:table-cell")}><Badge variant="outline">{documentTypeLabel(document)}</Badge></TableCell>
+                    <TableCell className={cn(cellClass, "hidden sm:table-cell")}>{new Date(document.updatedAt).toLocaleString("zh-CN")}</TableCell>
+                    <TableCell className={cellClass}>
+                      {formatSize(document.sizeBytes)}{" "}
+                      <Link className="text-primary underline-offset-2 hover:underline" href={`/preview?documentId=${encodeURIComponent(document.id)}`}>预览</Link>
+                      {document.kind === "markdown" ? <> <Link className="text-primary underline-offset-2 hover:underline" href={`/editor?documentId=${encodeURIComponent(document.id)}`}>编辑</Link></> : null}
+                    </TableCell>
+                  </TableRow>
+                ))}
+                {!searchResults.folders.length && !searchResults.documents.length ? <EmptyRow description="尝试输入文件名称或 Markdown 正文中的关键词。" title="没有匹配结果" /> : null}
+              </TableBody>
+            </Table>
+          </>
+        ) : (
+          <Table>
+            <TableHeader>
+              <TableRow className="border-border-subtle hover:bg-transparent">
+                <TableHead className="px-[18px] py-2 font-mono text-[11px] uppercase tracking-[0.06em] text-text-muted">名称</TableHead>
+                <TableHead className="hidden px-[18px] py-2 font-mono text-[11px] uppercase tracking-[0.06em] text-text-muted sm:table-cell">类型</TableHead>
+                <TableHead className="hidden px-[18px] py-2 font-mono text-[11px] uppercase tracking-[0.06em] text-text-muted sm:table-cell">修改时间</TableHead>
+                <TableHead className="px-[18px] py-2 font-mono text-[11px] uppercase tracking-[0.06em] text-text-muted">大小</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {contents.folders.map((folder) => (
+                <TableRow className={rowClass} key={folder.id}>
+                  <TableCell className={cn(cellClass, "whitespace-normal text-text-primary")}><span className="inline-flex items-center gap-1.5"><Folder aria-hidden="true" className="size-4 text-file-folder" /><button className="underline-offset-2 hover:underline" onClick={() => void load(folder.id)} type="button">{folder.name}</button></span></TableCell>
+                  <TableCell className={cn(cellClass, "hidden sm:table-cell")}><Badge variant="secondary">文件夹</Badge></TableCell>
+                  <TableCell className={cn(cellClass, "hidden sm:table-cell")}>—</TableCell>
+                  <TableCell className={cellClass}>
+                    <Button className={actionButtonClass} onClick={() => void rename("folders", folder.id, folder.name)} size="xs" type="button" variant="link">重命名</Button>
+                    {" "}
+                    <Button className={actionButtonClass} onClick={() => void remove("folders", folder.id)} size="xs" type="button" variant="link">删除</Button>
+                  </TableCell>
+                </TableRow>
+              ))}
+              {contents.documents.map((document) => (
+                <TableRow className={rowClass} key={document.id}>
+                  <TableCell className={cn(cellClass, "whitespace-normal text-text-primary")}><span className="inline-flex items-center gap-1.5"><FileTypeIcon kind={document.kind} size={18} /><Link className="text-primary underline-offset-2 hover:underline" href={`/preview?documentId=${encodeURIComponent(document.id)}`}>{document.name}</Link></span></TableCell>
+                  <TableCell className={cn(cellClass, "hidden sm:table-cell")}><Badge variant="outline">{documentTypeLabel(document)}</Badge></TableCell>
+                  <TableCell className={cn(cellClass, "hidden sm:table-cell")}>{new Date(document.updatedAt).toLocaleString("zh-CN")}</TableCell>
+                  <TableCell className={cellClass}>
+                    {formatSize(document.sizeBytes)}{" "}
+                    <Link className="text-primary underline-offset-2 hover:underline" href={`/preview?documentId=${encodeURIComponent(document.id)}`}>预览</Link>
+                    {document.kind === "markdown" ? <> <Link className="text-primary underline-offset-2 hover:underline" href={`/editor?documentId=${encodeURIComponent(document.id)}`}>编辑</Link></> : null}{" "}
+                    <Button className={actionButtonClass} onClick={() => void rename("documents", document.id, document.name)} size="xs" type="button" variant="link">重命名</Button>
+                    {" "}
+                    <Button className={actionButtonClass} onClick={() => void remove("documents", document.id)} size="xs" type="button" variant="link">删除</Button>
+                  </TableCell>
+                </TableRow>
+              ))}
+              {!contents.folders.length && !contents.documents.length ? <EmptyRow description="上传文件、创建文件夹或 Markdown 文档开始整理。" title="此文件夹为空" /> : null}
+            </TableBody>
+          </Table>
+        )}
       </div>
-    </section>
+    </Card>
   );
 }

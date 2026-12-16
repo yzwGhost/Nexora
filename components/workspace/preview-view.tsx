@@ -3,8 +3,15 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
+import { Download, RefreshCw } from "lucide-react";
+
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { MarkdownContent } from "@/components/workspace/markdown-content";
 import { PdfPreview } from "@/components/workspace/pdf-preview";
+import { FileTypeIcon } from "@/components/workspace/file-type-icon";
+import { cn } from "@/lib/utils";
 
 type PreviewBreadcrumb = { id: string; name: string };
 type DocumentMetadata = { id: string; name: string; kind: "image" | "markdown" | "pdf"; mimeType: string; sizeBytes: number; updatedAt: string };
@@ -123,78 +130,100 @@ export function PreviewView({ documentId, versionId }: { documentId?: string; ve
     : "从文件库选择一个文件后，可在此预览或受控下载。";
 
   return (
-    <section aria-label="文件预览" className="panel preview-layout">
-      <aside className="preview-details">
-        <span className={`asset-type asset-type--${payload?.document.kind ?? "unknown"}`}>{categoryLabel}</span>
-        <h1>{payload?.document.name ?? "尚未选择文件"}</h1>
-        <p>{description}</p>
-        <dl>
-          <div>
-            <dt>所在位置</dt>
-            <dd>{payload ? (payload.breadcrumbs.length ? payload.breadcrumbs.map((crumb) => crumb.name).join(" / ") : "全部文件") : "—"}</dd>
+    <section aria-label="文件预览" className="grid min-h-[calc(100vh-56px)] grid-cols-1 overflow-hidden border-x-0 border-t-0 border-b-0 bg-surface md:grid-cols-[250px_minmax(0,1fr)]">
+      <aside className="border-b border-border-subtle p-5 md:overflow-y-auto md:border-r md:border-b-0">
+        <div className="mb-4 flex items-center gap-2.5"><FileTypeIcon kind={payload?.document.kind ?? "docx"} size={42} /><span className="font-mono text-[11px] font-bold uppercase tracking-[0.08em] text-text-muted">{categoryLabel}</span></div>
+        <h1 className="m-0 text-[15px] font-semibold text-text-primary">{payload?.document.name ?? "尚未选择文件"}</h1>
+        <p className="mt-2 mb-0 leading-relaxed text-text-secondary">{description}</p>
+        <dl className="mt-7 border-t border-border-subtle">
+          <div className="flex justify-between gap-2 border-b border-border-subtle py-3 text-xs">
+            <dt className="text-text-muted">所在位置</dt>
+            <dd className="m-0 text-right text-text-primary">{payload ? (payload.breadcrumbs.length ? payload.breadcrumbs.map((crumb) => crumb.name).join(" / ") : "全部文件") : "—"}</dd>
           </div>
-          <div>
-            <dt>文件版本</dt>
-            <dd>{payload ? `v${payload.version.versionNumber}` : "—"}</dd>
+          <div className="flex justify-between gap-2 border-b border-border-subtle py-3 text-xs">
+            <dt className="text-text-muted">文件版本</dt>
+            <dd className="m-0 text-text-primary">{payload ? `v${payload.version.versionNumber}` : "—"}</dd>
           </div>
-          <div>
-            <dt>文件大小</dt>
-            <dd>{payload ? formatSize(payload.document.sizeBytes) : "—"}</dd>
+          <div className="flex justify-between gap-2 border-b border-border-subtle py-3 text-xs">
+            <dt className="text-text-muted">文件大小</dt>
+            <dd className="m-0 text-text-primary">{payload ? formatSize(payload.document.sizeBytes) : "—"}</dd>
           </div>
-          <div>
-            <dt>存储状态</dt>
-            <dd>{payload ? "已连接" : isLoading ? "加载中" : "等待选择"}</dd>
+          <div className="flex justify-between gap-2 border-b border-border-subtle py-3 text-xs">
+            <dt className="text-text-muted">存储状态</dt>
+            <dd className="m-0 text-text-primary">{payload ? "已连接" : isLoading ? "加载中" : "等待选择"}</dd>
           </div>
         </dl>
         {documentId ? (
-          <section aria-label="版本历史" className="version-history">
-            <h2>版本历史</h2>
-            {versions.length === 0 ? <p className="version-empty">暂无版本记录</p> : (
-              <ol>
+          <section aria-label="版本历史" className="version-history mt-6 border-t border-border-subtle pt-4">
+            <h2 className="m-0 mb-2.5 text-[13px] font-semibold text-text-primary">版本历史</h2>
+            {versions.length === 0 ? <p className="m-0 mt-1.5 text-xs text-text-secondary">暂无版本记录</p> : (
+              <ol className="m-0 grid list-none gap-2 p-0">
                 {versions.map((version) => (
-                  <li className={version.isCurrent ? "current" : undefined} key={version.id}>
-                    <div className="version-heading">
+                  <li className={cn("grid gap-1 rounded-md border p-2 text-[11px] text-text-secondary", version.isCurrent ? "current border-primary bg-primary-subtle" : "border-border-subtle")} key={version.id}>
+                    <div className="flex items-center gap-1.5 text-text-primary">
                       <strong>v{version.versionNumber}</strong>
-                      {version.isCurrent ? <span className="version-badge">当前</span> : null}
+                      {version.isCurrent ? <Badge className="bg-primary px-1.5 py-0.5 text-[10px] text-primary-foreground" variant="default">当前</Badge> : null}
                     </div>
                     <time dateTime={version.createdAt}>{new Date(version.createdAt).toLocaleString("zh-CN")}</time>
                     <span>{formatSize(version.sizeBytes)}</span>
-                    <div className="version-actions">
-                      <Link href={`/preview?documentId=${encodeURIComponent(documentId)}&versionId=${encodeURIComponent(version.id)}`}>查看</Link>
-                      {!version.isCurrent ? <button disabled={isRestoring} onClick={() => void restoreVersion(version)} type="button">恢复</button> : null}
+                    <div className="version-actions mt-0.5 flex gap-2">
+                      <Link className="text-text-link underline underline-offset-[3px]" href={`/preview?documentId=${encodeURIComponent(documentId)}&versionId=${encodeURIComponent(version.id)}`}>查看</Link>
+                      {!version.isCurrent ? (
+                        <Button className="h-auto p-0 text-[11px] text-text-link underline underline-offset-[3px]" disabled={isRestoring} onClick={() => void restoreVersion(version)} size="xs" type="button" variant="link">恢复</Button>
+                      ) : null}
                     </div>
                   </li>
                 ))}
               </ol>
             )}
-            {versionError ? <p className="version-error" role="alert">{versionError}</p> : null}
+            {versionError ? (
+              <Alert className="mt-2 w-auto p-2" variant="destructive">
+                <AlertDescription className="text-xs">{versionError}</AlertDescription>
+              </Alert>
+            ) : null}
           </section>
         ) : null}
-        {!documentId ? <p><Link href="/files">前往文件库选择文件</Link></p> : null}
+        {!documentId ? <p className="mt-2 mb-0 text-sm"><Link className="text-text-link underline underline-offset-2" href="/files">前往文件库选择文件</Link></p> : null}
       </aside>
-      <div className="preview-main">
-        <header className="preview-toolbar">
-          <span>{payload?.document.name ?? "文件预览"}</span>
-          {payload?.type === "url" ? <button className="button" disabled={isLoading} onClick={refresh} type="button">{isLoading ? "正在刷新…" : "刷新链接"}</button> : null}
-          {downloadHref ? <a className="button primary" download href={downloadHref}>下载</a> : <button className="button" disabled type="button">下载</button>}
+      <div className="min-w-0">
+        <header className="flex min-h-14 flex-wrap items-center justify-between gap-3 border-b border-border-subtle px-[18px] py-2">
+          <span className="min-w-0 truncate text-text-secondary">{payload?.document.name ?? "文件预览"}</span>
+          <div className="flex shrink-0 flex-wrap items-center gap-2">
+            {payload?.type === "url" ? (
+              <Button disabled={isLoading} onClick={refresh} size="sm" type="button" variant="outline">
+                <RefreshCw aria-hidden="true" />
+                {isLoading ? "正在刷新…" : "刷新链接"}
+              </Button>
+            ) : null}
+            {downloadHref ? (
+              <Button asChild size="sm">
+                <a className="no-underline" download href={downloadHref}>
+                  <Download aria-hidden="true" />
+                  下载
+                </a>
+              </Button>
+            ) : (
+              <Button disabled size="sm" variant="outline">下载</Button>
+            )}
+          </div>
         </header>
-        <div className={`preview-stage${payload?.type === "markdown" ? " preview-stage--document" : ""}`}>
+        <div className={cn("grid min-h-[calc(100vh-112px)] bg-background p-[35px]", payload?.type === "markdown" ? "content-start justify-items-center" : "place-items-center")}>
           {!documentId ? (
-            <div className="preview-placeholder">
-              <span aria-hidden="true">▧</span>
-              <h2>选择一个文件以预览</h2>
-              <p>图片和 PDF 会保持原始色彩，不应用深色模式反色。</p>
+            <div className="max-w-[360px] text-center">
+              <span aria-hidden="true" className="mb-3.5 block text-[32px] text-file-pdf">▧</span>
+              <h2 className="m-0 text-lg font-semibold text-text-primary">选择一个文件以预览</h2>
+              <p className="mt-2 mb-0 leading-relaxed text-text-secondary">图片和 PDF 会保持原始色彩，不应用深色模式反色。</p>
             </div>
           ) : null}
-          {documentId && isLoading && !payload && !error ? <p className="preview-status" role="status">正在加载预览…</p> : null}
+          {documentId && isLoading && !payload && !error ? <p className="m-0 text-text-secondary" role="status">正在加载预览…</p> : null}
           {error ? (
-            <div className="preview-placeholder" role="alert">
-              <span aria-hidden="true">!</span>
-              <h2>无法加载预览</h2>
-              <p>{error}</p>
-              <div className="preview-actions">
-                {downloadHref ? <a className="button primary" download href={downloadHref}>下载文件</a> : null}
-                <button className="button" onClick={refresh} type="button">重新加载</button>
+            <div className="max-w-[360px] text-center" role="alert">
+              <span aria-hidden="true" className="mb-3.5 block text-[32px] text-file-pdf">!</span>
+              <h2 className="m-0 text-lg font-semibold text-text-primary">无法加载预览</h2>
+              <p className="mt-2 mb-0 leading-relaxed text-text-secondary">{error}</p>
+              <div className="mt-4 flex flex-wrap justify-center gap-2.5">
+                {downloadHref ? <Button asChild size="sm"><a className="no-underline" download href={downloadHref}>下载文件</a></Button> : null}
+                <Button onClick={refresh} size="sm" type="button" variant="outline">重新加载</Button>
               </div>
             </div>
           ) : null}
@@ -209,13 +238,13 @@ export function PreviewView({ documentId, versionId }: { documentId?: string; ve
           ) : null}
           {payload?.type === "url" && payload.document.kind === "pdf" && !mediaError ? <PdfPreview key={payload.url} onError={handleMediaError} url={payload.url} /> : null}
           {mediaError ? (
-            <div className="preview-placeholder" role="alert">
-              <span aria-hidden="true">!</span>
-              <h2>无法显示预览</h2>
-              <p>{mediaError}</p>
-              <div className="preview-actions">
-                {downloadHref ? <a className="button primary" download href={downloadHref}>下载文件</a> : null}
-                <button className="button" onClick={refresh} type="button">重新获取链接</button>
+            <div className="max-w-[360px] text-center" role="alert">
+              <span aria-hidden="true" className="mb-3.5 block text-[32px] text-file-pdf">!</span>
+              <h2 className="m-0 text-lg font-semibold text-text-primary">无法显示预览</h2>
+              <p className="mt-2 mb-0 leading-relaxed text-text-secondary">{mediaError}</p>
+              <div className="mt-4 flex flex-wrap justify-center gap-2.5">
+                {downloadHref ? <Button asChild size="sm"><a className="no-underline" download href={downloadHref}>下载文件</a></Button> : null}
+                <Button onClick={refresh} size="sm" type="button" variant="outline">重新获取链接</Button>
               </div>
             </div>
           ) : null}

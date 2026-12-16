@@ -5,7 +5,8 @@
 > **最后更新：** 2026-12-16
 > **当前阶段：** T10 — 已完成（自动化双会话验收通过；真实第二台电脑可按 [交付与运维手册](DELIVERY.md) 复核）
 > **当前分支：** `main`
-> **最新本地提交：** `43813b9 完成T09版本历史、回收站与搜索功能`
+> **最新本地提交：** `23f20db 完成T10双机验收、备份与交付`
+> **界面方案：** Tailwind CSS v4 + shadcn/ui（2026-12-16 全项目迁移完成）
 
 ## 当前状态
 
@@ -22,10 +23,21 @@
 | T08 Markdown 编辑与冲突 | 已完成 | 新建/打开 Markdown、实时预览、显式保存、版本号乐观并发控制、Kodo 新对象 + 数据库事务更新当前版本与搜索索引、409 冲突重新加载 / 保留本地副本。 |
 | T09 版本历史、回收站与搜索 | 已完成 | 版本历史查看与恢复为新版本、回收站 30 天保留/恢复/永久删除、名称搜索与 Markdown FTS5 全文搜索。 |
 | T10 双机验收、备份与交付 | 已完成 | 双独立浏览器会话验收上传/预览/下载/编辑/冲突、响应式无溢出、安全与错误提示检查、交付备份与凭证轮换手册。 |
+| UI 组件库迁移 | 已完成 | 全项目由自定义 CSS 迁移到 Tailwind CSS v4 + shadcn/ui；登录、应用壳、概览、文件库、编辑器、预览、回收站与 PDF 预览均改用 shadcn 组件与工具类。 |
 
 ## 交付状态
 
 T00–T10 的代码、测试与交付文档均已完成。真实第二台电脑可按 [交付与运维手册](DELIVERY.md) 的 1.3 节清单执行人工复核；自动化已使用两个独立浏览器上下文模拟双会话完成上传、预览、下载、编辑与 409 冲突验证。
+
+界面已统一迁移到 Tailwind CSS v4 + shadcn/ui。
+
+### UI 组件库迁移记录（2026-12-16）
+
+- **基础设施：** 引入 `tailwindcss`、`@tailwindcss/turbopack`、`tw-animate-css`、`cn`、`class-variance-authority`、`lucide-react`、`radix-ui`；新增 `next.config.ts`、`components.json`、`lib/utils.ts`，并在 `app/globals.css` 中建立 Tailwind v4 `@theme inline` 与 shadcn 语义令牌映射。
+- **组件：** 通过 shadcn CLI 添加 `button`、`input`、`label`、`card`、`badge`、`alert`、`separator`、`dialog`、`dropdown-menu`、`avatar`、`tooltip`、`skeleton`、`table`、`progress` 共 14 个组件。
+- **页面迁移：** 登录页、工作空间外壳、概览、文件库、编辑器、预览页、回收站与 PDF 预览全部改用 shadcn/ui 组件与 Tailwind 工具类；移除旧组件 CSS，仅保留设计令牌、基础样式、Markdown/PDF 内容样式与兼容钩子。
+- **验证：** `pnpm lint`、`pnpm typecheck`、`pnpm test`（38/38）、`pnpm test:e2e`（21 passed）、`pnpm build` 全部通过。
+- **提交状态：** 本次 UI 迁移改动位于当前工作区，尚未提交。
 
 ### T09 完成记录
 
@@ -68,7 +80,7 @@ T00–T10 的代码、测试与交付文档均已完成。真实第二台电脑�
 
 ## 已验证的质量门禁
 
-本次 T10 实际通过：
+本次 T10 与 UI 组件库迁移实际通过：
 
 ```text
 pnpm lint
@@ -78,7 +90,7 @@ pnpm test:e2e   # 21 passed
 pnpm build
 ```
 
-覆盖：双独立会话上传/预览/下载/编辑/409 冲突、1440px 与 390px 无水平溢出、匿名 API 401、受保护 API 统一鉴权、Git 忽略密钥、错误提示与交付文档检查。
+覆盖：双独立会话上传/预览/下载/编辑/409 冲突、1440px 与 390px 无水平溢出、匿名 API 401、受保护 API 统一鉴权、Git 忽略密钥、错误提示与交付文档检查，以及 Tailwind/shadcn 组件渲染与交互回归。
 
 ## 本机配置检查
 
@@ -106,7 +118,7 @@ QINIU_UPLOAD_HOST=
 
 1. 顶部“最后更新”“当前阶段”“最新本地提交”；
 2. 状态表中的任务状态和实际结果；
-3. “下一个任务”的边界、前置条件与可执行命令；
+3. 当前交付事项、前置条件与可执行命令（含真实双机人工复核）；
 4. 已验证的命令和结果；
 5. 任何明确的阻塞原因及需要用户提供的非敏感确认。
 

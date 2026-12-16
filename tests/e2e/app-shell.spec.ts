@@ -25,7 +25,7 @@ test.describe("Nexora application shell", () => {
     expect(favicon.status()).toBe(200);
   });
 
-  test("maintains the approved desktop top bar and content margins", async ({ page }) => {
+  test("maintains the approved desktop top bar and compact content margins", async ({ page }) => {
     await page.goto("/");
 
     const topbar = page.locator(".topbar");
@@ -35,8 +35,8 @@ test.describe("Nexora application shell", () => {
 
     expect(topbarBox?.x).toBe(0);
     expect(topbarBox?.width).toBe(1440);
-    expect(contentBox?.x).toBeGreaterThanOrEqual(150);
-    expect(contentBox?.x).toBeLessThanOrEqual(200);
+    expect(contentBox?.x).toBeGreaterThanOrEqual(70);
+    expect(contentBox?.x).toBeLessThanOrEqual(100);
   });
 
   test("keeps navigation focus visible and exposes all static shell routes", async ({ page }) => {

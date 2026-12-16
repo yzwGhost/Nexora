@@ -2,7 +2,14 @@
 
 Nexora 是一个仅 Web 端的个人数字工作空间，用于管理 Markdown、PDF 和图片。
 
-当前仓库已完成 **T10：双机验收、备份与交付**，项目全部阶段 T00–T10 已完成。真实第二台电脑可按 [交付与运维手册](docs/DELIVERY.md) 复核。快速查看当前执行位置请见 [开发进度](docs/PROGRESS.md)；完整路线图见 [开发计划](docs/DEVELOPMENT-PLAN.md)，视觉规范见 [UI 配色规范](docs/engineering/UI-COLOR-SPEC.md)。
+当前仓库已完成 **T10：双机验收、备份与交付**，项目全部阶段 T00–T10 已完成。真实第二台电脑可按 [交付与运维手册](docs/DELIVERY.md) 复核。界面已统一采用 **Tailwind CSS v4 + shadcn/ui**。快速查看当前执行位置请见 [开发进度](docs/PROGRESS.md)；完整路线图见 [开发计划](docs/DEVELOPMENT-PLAN.md)，视觉规范见 [UI 配色规范](docs/engineering/UI-COLOR-SPEC.md)。
+
+## 界面与组件方案
+
+- 样式框架：Tailwind CSS v4，通过 Next.js 16 Turbopack loader 接入（`next.config.ts`）。
+- 组件库：shadcn/ui，配置见 `components.json`，通用组件位于 `components/ui/`，工具函数位于 `lib/utils.ts`。
+- 设计令牌：集中在 `app/globals.css`，与 [UI 配色规范](docs/engineering/UI-COLOR-SPEC.md) 保持一致。
+- 新增 shadcn 组件：`pnpm dlx shadcn@latest add <component>`。
 
 ## 本地运行
 

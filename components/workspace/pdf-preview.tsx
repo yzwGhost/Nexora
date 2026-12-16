@@ -2,6 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 
+import { Skeleton } from "@/components/ui/skeleton";
+
 type PdfPreviewProps = { url: string; onError: () => void };
 
 export function PdfPreview({ url, onError }: PdfPreviewProps) {
@@ -71,11 +73,16 @@ export function PdfPreview({ url, onError }: PdfPreviewProps) {
   }, [url]);
 
   return (
-    <div aria-label="PDF 预览" className="pdf-viewer" role="document">
-      {status === "loading" ? <p className="preview-status" role="status">正在加载 PDF…</p> : null}
-      {status === "error" ? <p className="preview-status error" role="alert">PDF 加载失败。</p> : null}
-      <div className="pdf-pages" ref={containerRef} />
-      {status === "ready" ? <p className="pdf-page-count">共 {pageCount} 页</p> : null}
+    <div aria-label="PDF 预览" className="pdf-viewer grid w-full justify-items-center gap-4" role="document">
+      {status === "loading" ? (
+        <div className="grid justify-items-center gap-3">
+          <Skeleton className="h-[160px] w-[240px] max-w-full bg-surface-elevated" />
+          <p className="m-0 text-text-secondary" role="status">正在加载 PDF…</p>
+        </div>
+      ) : null}
+      {status === "error" ? <p className="m-0 text-error" role="alert">PDF 加载失败。</p> : null}
+      <div className="pdf-pages grid w-full justify-items-center gap-[18px]" ref={containerRef} />
+      {status === "ready" ? <p className="m-0 text-xs text-text-muted">共 {pageCount} 页</p> : null}
     </div>
   );
 }

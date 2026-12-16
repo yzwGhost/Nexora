@@ -1,10 +1,10 @@
 # Nexora 开发计划与续做指南
 
-> **状态：** T06 上传与文件库已完成；下一阶段为 T07 预览与下载
+> **状态：** T00–T10 已完成；界面已采用 Tailwind CSS v4 + shadcn/ui；真实第二台电脑人工复核见 `docs/DELIVERY.md`
 >
 > **最后更新：** 2026-12-16
 >
-> **当前阶段：** T07 — 预览与下载（未开始）
+> **当前阶段：** T10 — 已完成（交付与人工复核）
 > **适用范围：** Web 端个人数字工作空间；本计划只覆盖首个可用版本（MVP）。
 
 ## 1. 已确认的产品决策
@@ -73,16 +73,16 @@
 | 层 | 技术 | 责任 |
 |---|---|---|
 | 应用 | Next.js（App Router）+ TypeScript | 本地 Web 服务、路由、Server Actions / Route Handlers |
-| UI | Tailwind CSS + shadcn/ui（按实际初始化版本） | 复现已批准的深色界面 |
+| UI | Tailwind CSS v4 + shadcn/ui | 复现已批准的深色界面；通用组件位于 `components/ui/` |
 | 数据库 | Turso + `@libsql/client` | 用户、Session、文件夹、文档、版本、索引 |
 | ORM / 迁移 | Drizzle ORM + drizzle-kit | 类型化 Schema 与 SQL Migration |
 | 对象存储 | 七牛云 Kodo JavaScript SDK | 直传凭证、私有链接、对象删除 |
 | 认证 | Auth.js 或等价自维护 Credentials Session | 单账号密码登录、受保护路由 |
 | 密码哈希 | Argon2id（优先）或 bcrypt | 只保存密码哈希 |
-| Markdown 编辑 | CodeMirror 6 或 Milkdown | Markdown 源码编辑与快捷键 |
+| Markdown 编辑 | 原生 `textarea` + 实时 Markdown 预览 | Markdown 源码编辑与实时预览 |
 | Markdown 渲染 | react-markdown + remark-gfm | 预览、表格、任务列表、代码块 |
 | PDF 预览 | PDF.js / react-pdf | PDF 页面内预览 |
-| 测试 | Vitest + Playwright（按项目初始化后配置） | 单元、集成与浏览器验收 |
+| 测试 | Node.js 内置测试（`node --test`）+ Playwright | 单元、集成与浏览器验收 |
 
 > 初始化时以稳定的当前版本为准。不要为了实现某个 UI 细节引入额外状态管理库、上传服务或后台队列。
 
@@ -203,7 +203,7 @@ nexora/{userId}/{documentId}/versions/{versionNumber}-{randomSuffix}.{extension}
 | T05 | Kodo 私有存储接入 | T03 | 后端生成短期上传凭证和私有读取链接；不泄露 SecretKey；对象 Key 遵循约定 | 已完成（2026-12-15） |
 | T06 | 文件上传与文件库 | T04, T05 | 上传 PDF / 图片 / `.md`，写入 Kodo 与 Turso；可展示文件列表、类型、大小、时间 | 已完成（2026-12-16） |
 | T07 | 文件预览与下载 | T06 | 图片预览、PDF 预览、受控下载；无权用户访问返回 401 / 403 | 已完成（2026-12-16） |
-| T08 | Markdown 创建与编辑 | T06 | 创建、编辑、预览 `.md`；保存带版本号校验；冲突返回 409 且前端提供恢复选择 | 未开始 |
+| T08 | Markdown 创建与编辑 | T06 | 创建、编辑、预览 `.md`；保存带版本号校验；冲突返回 409 且前端提供恢复选择 | 已完成（2026-12-16） |
 | T09 | 版本历史、回收站与搜索 | T08 | 查看 / 恢复版本、恢复 / 永久删除、按名称和 Markdown 文本搜索 | 已完成（2026-12-16） |
 | T10 | 双机验收与可靠性 | T09 | 两台电脑用同一远端配置验证上传、编辑、冲突、恢复和同步；提供数据导出与密钥轮换说明 | 已完成（2026-12-16） |
 
@@ -211,13 +211,13 @@ nexora/{userId}/{documentId}/versions/{versionNumber}-{randomSuffix}.{extension}
 
 ### T00 — 初始化工程
 
-- [ ] 确认 Node.js LTS、pnpm 版本。
-- [ ] 创建 Next.js（App Router、TypeScript、ESLint）项目，不创建浅色模式。
-- [ ] 不覆盖现有 `docs/`、`assets/`、`public/brand/` 与品牌图标。
-- [ ] 创建 `.gitignore`：忽略 `.env*`（保留 `.env.example`）、`.next/`、日志与测试产物。
-- [ ] 创建 `.env.example`，仅包含变量名、是否必填和注释。
-- [ ] 配置本地启动命令，默认绑定 `127.0.0.1`，不暴露到局域网。
-- [ ] 把本计划的 `当前阶段` 更新为 T01，写入实际执行命令和结果。
+- [x] 确认 Node.js LTS、pnpm 版本。
+- [x] 创建 Next.js（App Router、TypeScript、ESLint）项目，不创建浅色模式。
+- [x] 不覆盖现有 `docs/`、`assets/`、`public/brand/` 与品牌图标。
+- [x] 创建 `.gitignore`：忽略 `.env*`（保留 `.env.example`）、`.next/`、日志与测试产物。
+- [x] 创建 `.env.example`，仅包含变量名、是否必填和注释。
+- [x] 配置本地启动命令，默认绑定 `127.0.0.1`，不暴露到局域网。
+- [x] 把本计划的 `当前阶段` 更新为 T01，写入实际执行命令和结果。
 
 **验收命令（以生成项目实际脚本为准）：** `pnpm lint`、`pnpm typecheck`、`pnpm build`。
 
@@ -226,7 +226,7 @@ nexora/{userId}/{documentId}/versions/{versionNumber}-{randomSuffix}.{extension}
 - [x] 将 [UI-COLOR-SPEC.md](engineering/UI-COLOR-SPEC.md) 的所有原始令牌集中定义在全局样式中。
 - [x] 仅使用深色模式，`color-scheme: dark`；不提供主题切换器。
 - [x] 顶栏：全宽、高 56px、内边距 24px，使用 `nexora-logo-dark.svg`。
-- [x] 桌面主内容区域：左右约 150–200px 留白。
+- [x] 桌面主内容区域：左右留白 ≤ 100px（1440px 下约 80px）。
 - [x] 文件、编辑器、预览页：顶栏下无上下留白并延伸至视口底部。
 - [x] 加载器：使用 `nexora-loader.svg`，真实加载完成立即卸载，遵循 `prefers-reduced-motion`。
 - [x] 将静态设计原型逐项映射为可复用组件，避免直接复制整页 HTML。
@@ -245,31 +245,31 @@ nexora/{userId}/{documentId}/versions/{versionNumber}-{randomSuffix}.{extension}
 
 ### T03 — 单账号认证
 
-- [ ] 选择与 Next.js 当前版本兼容的 Session 方案并记录原因。
-- [ ] 首次运行时，在数据库无用户的前提下，以环境变量创建管理员 `ghost666`。
-- [ ] 密码使用 Argon2id 或 bcrypt 哈希；禁止客户端哈希代替服务端哈希。
-- [ ] 登录失败使用统一错误提示，避免泄露用户名是否存在。
-- [ ] Cookie 设置 `HttpOnly`、`SameSite=Lax`、生产环境 `Secure`；本地 HTTP 环境按框架文档正确配置。
-- [ ] 页面、Route Handler、Server Action 均执行当前用户校验。
+- [x] 选择与 Next.js 当前版本兼容的 Session 方案并记录原因。
+- [x] 首次运行时，在数据库无用户的前提下，以环境变量创建管理员 `ghost666`。
+- [x] 密码使用 Argon2id 或 bcrypt 哈希；禁止客户端哈希代替服务端哈希。
+- [x] 登录失败使用统一错误提示，避免泄露用户名是否存在。
+- [x] Cookie 设置 `HttpOnly`、`SameSite=Lax`、生产环境 `Secure`；本地 HTTP 环境按框架文档正确配置。
+- [x] 页面、Route Handler、Server Action 均执行当前用户校验。
 
 **验收：** 正确凭证可登录；错误凭证失败；未登录不能读取文件 API；退出后旧 Session 失效。
 
 ### T04 — 文件夹与元数据
 
-- [ ] 实现根目录、嵌套目录、文件夹树和面包屑。
-- [ ] 对同一父级下的文件 / 文件夹名做唯一性校验。
-- [ ] 实现重命名、移动、软删除；移动时阻止把文件夹移入自身或子代。
-- [ ] 所有查询按 `user_id` 限定，即使首版只有一个用户也不能省略。
+- [x] 实现根目录、嵌套目录、文件夹树和面包屑。
+- [x] 对同一父级下的文件 / 文件夹名做唯一性校验。
+- [x] 实现重命名、移动、软删除；移动时阻止把文件夹移入自身或子代。
+- [x] 所有查询按 `user_id` 限定，即使首版只有一个用户也不能省略。
 
 **验收：** CRUD、无效移动、软删除和越权访问均有测试。
 
 ### T05 — Kodo 私有对象存储
 
-- [ ] 创建私有 Bucket；确认区域、上传域名与下载域名。
-- [ ] 定义 Kodo 服务端模块，仅服务端读取 `QINIU_ACCESS_KEY` / `QINIU_SECRET_KEY`。
-- [ ] 限制文件类型、文件扩展名、MIME 类型与单文件大小；上传成功后再创建版本记录。
-- [ ] 上传失败时避免产生无元数据的长期孤儿对象；记录并提供清理策略。
-- [ ] 文件预览和下载均使用短期签名 URL。
+- [x] 创建私有 Bucket；确认区域、上传域名与下载域名。
+- [x] 定义 Kodo 服务端模块，仅服务端读取 `QINIU_ACCESS_KEY` / `QINIU_SECRET_KEY`。
+- [x] 限制文件类型、文件扩展名、MIME 类型与单文件大小；上传成功后再创建版本记录。
+- [x] 上传失败时避免产生无元数据的长期孤儿对象；记录并提供清理策略。
+- [x] 文件预览和下载均使用短期签名 URL。
 
 **验收：** 浏览器源码和网络响应中不包含 Kodo SecretKey；匿名请求无法获得文件长期访问 URL。
 
@@ -458,6 +458,13 @@ pnpm build
 - **验证：** `pnpm lint`、`pnpm typecheck`、`pnpm test`（38/38）、`pnpm test:e2e`（21 passed）、`pnpm build` 全部通过。
 - **未完成的人工项：** 真实第二台电脑按 `docs/DELIVERY.md` 1.3 节进行最终物理双机复核；不得将自动化双会话结果冒充为物理双机记录。
 
+### 执行记录（2026-12-16）— UI 组件库迁移（已完成）
+
+- **基础设施：** 引入 Tailwind CSS v4（`@tailwindcss/turbopack`）与 shadcn/ui，新增 `next.config.ts`、`components.json`、`lib/utils.ts`；`app/globals.css` 使用 `@theme inline` 将 shadcn 语义色映射到 Nexora 设计令牌，并锁定深色模式。
+- **组件与页面：** 通过 shadcn CLI 添加 14 个通用组件；登录页、应用壳、概览、文件库、编辑器、预览页、回收站与 PDF 预览全部迁移为 shadcn/ui 组件与 Tailwind 工具类；旧组件 CSS 已清理，仅保留令牌、基础样式、Markdown/PDF 内容样式与兼容钩子。
+- **验证：** `pnpm lint`、`pnpm typecheck`、`pnpm test`（38/38）、`pnpm test:e2e`（21 passed）、`pnpm build` 全部通过。
+- **状态：** 改动位于当前工作区，尚未提交。
+
 ## 12. 当前启动点
 
-所有阶段 T00–T10 已完成。后续交付与复核从 [交付与运维手册](DELIVERY.md) 开始：按第 1.3 节在真实第二台电脑执行双机复核，按第 2、3 节进行备份/导出与凭证轮换。任何 Secret、Token、密码或真实环境变量不得写入 Git、文档、测试输出或聊天。
+所有阶段 T00–T10 已完成，界面已统一为 Tailwind CSS v4 + shadcn/ui。后续交付与复核从 [交付与运维手册](DELIVERY.md) 开始：按第 1.3 节在真实第二台电脑执行双机复核，按第 2、3 节进行备份/导出与凭证轮换。任何 Secret、Token、密码或真实环境变量不得写入 Git、文档、测试输出或聊天。

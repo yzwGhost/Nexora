@@ -3,6 +3,11 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
+
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { FileTypeIcon } from "@/components/workspace/file-type-icon";
 import { MarkdownContent } from "@/components/workspace/markdown-content";
 
 type EditorDocument = { id: string; name: string; sizeBytes: number; updatedAt: string };
@@ -124,66 +129,97 @@ export function EditorView({ documentId }: { documentId?: string }) {
   }
 
   return (
-    <section aria-label="Markdown 编辑器" className="panel editor-layout">
-      <article className="editor-pane">
-        <header className="editor-toolbar">
-          <span>{editorDocument?.name ?? "未选择文档"}</span>
-          {editorDocument ? <span className="editor-state">{isSaving ? "正在保存…" : isDirty ? "有未保存更改" : "已保存"}</span> : null}
-          {documentId && editorDocument ? <Link className="button" href={`/preview?documentId=${encodeURIComponent(documentId)}`}>历史版本</Link> : <button className="button" disabled type="button">历史版本</button>}
-          {documentId && editorDocument && downloadHref ? <a className="button" download href={downloadHref}>导出 Markdown</a> : null}
-          {editorDocument ? <button className="button primary editor-save" disabled={isSaving || !isDirty} onClick={() => void save()} type="button">{isSaving ? "保存中…" : "保存"}</button> : null}
+    <section aria-label="Markdown 编辑器" className="grid min-h-[calc(100vh-56px)] grid-cols-1 overflow-hidden border-x-0 border-t-0 border-b-0 bg-surface md:grid-cols-2">
+      <article className="min-w-0">
+        <header className="flex min-h-14 flex-wrap items-center gap-2 border-b border-border-subtle px-4 py-2 text-text-primary md:h-14 md:flex-nowrap md:px-[18px] md:py-0">
+          <span className="min-w-0 truncate font-semibold">{editorDocument?.name ?? "未选择文档"}</span>
+          {editorDocument ? <span className="text-xs text-text-secondary">{isSaving ? "正在保存…" : isDirty ? "有未保存更改" : "已保存"}</span> : null}
+          {documentId && editorDocument ? (
+            <Button asChild size="sm" variant="outline">
+              <Link className="no-underline" href={`/preview?documentId=${encodeURIComponent(documentId)}`}>历史版本</Link>
+            </Button>
+          ) : (
+            <Button disabled size="sm" variant="outline">历史版本</Button>
+          )}
+          {documentId && editorDocument && downloadHref ? (
+            <Button asChild size="sm" variant="outline">
+              <a className="no-underline" download href={downloadHref}>导出 Markdown</a>
+            </Button>
+          ) : null}
+          {editorDocument ? (
+            <Button className="editor-save ml-auto font-semibold" disabled={isSaving || !isDirty} onClick={() => void save()} size="sm" type="button">
+              {isSaving ? "保存中…" : "保存"}
+            </Button>
+          ) : null}
         </header>
         {!documentId ? (
-          <div className="editor-empty">
-            <span aria-hidden="true">MD</span>
-            <h1>Markdown 编辑器</h1>
-            <p>新建或从文件库选择 Markdown 文档后，可在此编辑并显式保存。</p>
-            <div className="editor-empty-actions">
-              <button className="button primary" onClick={() => void createNewDocument()} type="button">新建 Markdown 文档</button>
-              <Link className="button" href="/files">前往文件库</Link>
+          <div className="grid min-h-[450px] place-content-center px-10 py-10 font-mono text-text-secondary">
+            <FileTypeIcon className="mb-4" kind="markdown" size={32} />
+            <h1 className="m-0 text-lg font-semibold text-text-primary">Markdown 编辑器</h1>
+            <p className="mt-2 mb-0 leading-relaxed text-text-secondary">新建或从文件库选择 Markdown 文档后，可在此编辑并显式保存。</p>
+            <div className="mt-4 flex flex-wrap gap-2.5">
+              <Button onClick={() => void createNewDocument()} type="button">新建 Markdown 文档</Button>
+              <Button asChild variant="outline">
+                <Link className="no-underline" href="/files">前往文件库</Link>
+              </Button>
             </div>
-            {error ? <p className="login-error" role="alert">{error}</p> : null}
+            {error ? <Alert className="mt-4 w-auto" variant="destructive"><AlertDescription>{error}</AlertDescription></Alert> : null}
           </div>
         ) : null}
-        {documentId && isLoading && !editorDocument ? <div className="editor-empty"><p role="status">正在加载文档…</p></div> : null}
+        {documentId && isLoading && !editorDocument ? <div className="grid min-h-[450px] place-content-center p-10 font-mono text-text-secondary"><p role="status">正在加载文档…</p></div> : null}
         {documentId && error && !editorDocument ? (
-          <div className="editor-empty">
-            <h1>无法打开文档</h1>
-            <p role="alert">{error}</p>
-            <div className="editor-empty-actions"><button className="button" onClick={reloadRemote} type="button">重新加载</button><Link className="button" href="/files">返回文件库</Link></div>
+          <div className="grid min-h-[450px] place-content-center p-10 font-mono text-text-secondary">
+            <h1 className="m-0 text-lg font-semibold text-text-primary">无法打开文档</h1>
+            <p className="mt-2 mb-0 leading-relaxed text-text-secondary" role="alert">{error}</p>
+            <div className="mt-4 flex flex-wrap gap-2.5">
+              <Button onClick={reloadRemote} type="button" variant="outline">重新加载</Button>
+              <Button asChild variant="outline">
+                <Link className="no-underline" href="/files">返回文件库</Link>
+              </Button>
+            </div>
           </div>
         ) : null}
         {documentId && editorDocument ? (
           <>
             {conflict ? (
-              <div className="editor-conflict" role="alert">
-                <strong>保存被拒绝：版本冲突</strong>
-                <p>远端已是 v{conflict.versionNumber}（修改时间 {new Date(conflict.updatedAt).toLocaleString("zh-CN")}），本地基于更早版本，未覆盖远端内容。</p>
-                <div className="editor-conflict-actions">
-                  <button className="button primary" onClick={reloadRemote} type="button">重新加载远端</button>
-                  <button className="button" onClick={keepLocalCopy} type="button">保留本地副本</button>
+              <Alert className="editor-conflict rounded-none border-x-0 border-t-0 border-b-border-subtle bg-warning-background text-warning">
+                <AlertTitle className="font-semibold text-warning">保存被拒绝：版本冲突</AlertTitle>
+                <AlertDescription className="text-text-secondary">
+                  远端已是 v{conflict.versionNumber}（修改时间 {new Date(conflict.updatedAt).toLocaleString("zh-CN")}），本地基于更早版本，未覆盖远端内容。
+                </AlertDescription>
+                <div className="col-start-2 flex flex-wrap gap-2.5 pt-2">
+                  <Button onClick={reloadRemote} size="sm" type="button">重新加载远端</Button>
+                  <Button onClick={keepLocalCopy} size="sm" type="button" variant="outline">保留本地副本</Button>
                 </div>
-              </div>
+              </Alert>
             ) : null}
-            {error ? <div className="editor-banner error" role="alert">{error}</div> : null}
-            {saveMessage ? <div className="editor-banner success" role="status">{saveMessage}</div> : null}
+            {error ? (
+              <Alert className="editor-banner error rounded-none border-x-0 border-t-0 border-b-border-subtle bg-error-background text-error" variant="destructive">
+                <AlertDescription className="text-error">{error}</AlertDescription>
+              </Alert>
+            ) : null}
+            {saveMessage ? (
+              <Alert className="editor-banner success rounded-none border-x-0 border-t-0 border-b-border-subtle bg-success-background text-success" role="status">
+                <AlertDescription className="text-success">{saveMessage}</AlertDescription>
+              </Alert>
+            ) : null}
             <textarea aria-label="Markdown 编辑器" className="editor-textarea" onChange={(event) => setContent(event.target.value)} spellCheck={false} value={content} />
           </>
         ) : null}
       </article>
-      <article className="editor-pane">
-        <header className="editor-toolbar">
-          <span>预览</span>
-          <kbd>{version ? `v${version.versionNumber}` : "实时预览"}</kbd>
+      <article className="min-w-0 border-t border-border-default md:border-t-0 md:border-l">
+        <header className="flex h-14 items-center gap-2.5 border-b border-border-subtle px-[18px] text-text-primary">
+          <span className="font-semibold">预览</span>
+          <Badge className="font-mono text-xs font-normal text-text-secondary" variant="outline">{version ? `v${version.versionNumber}` : "实时预览"}</Badge>
         </header>
         {editorDocument ? (
-          <div className="editor-preview preview-markdown">
+          <div className="preview-markdown editor-preview max-h-[calc(100vh-112px)] w-auto overflow-y-auto px-7 pt-6 pb-12">
             <MarkdownContent content={content} />
           </div>
         ) : (
-          <div className="preview-empty">
-            <h2>预览将在这里显示</h2>
-            <p>编辑 Markdown 时，右侧会实时渲染普通文本、代码块与表格。</p>
+          <div className="grid min-h-[450px] place-content-center p-10 text-text-secondary">
+            <h2 className="m-0 text-lg font-semibold text-text-primary">预览将在这里显示</h2>
+            <p className="mt-2 mb-0 leading-relaxed text-text-secondary">编辑 Markdown 时，右侧会实时渲染普通文本、代码块与表格。</p>
           </div>
         )}
       </article>

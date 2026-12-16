@@ -3,6 +3,11 @@
 import { FormEvent, useState } from "react";
 import { useRouter } from "next/navigation";
 
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+
 export function LoginForm() {
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
@@ -35,15 +40,23 @@ export function LoginForm() {
   }
 
   return (
-    <form className="login-form" onSubmit={handleSubmit}>
-      <label htmlFor="username">用户名</label>
-      <input autoComplete="username" id="username" name="username" required type="text" />
-      <label htmlFor="password">密码</label>
-      <input autoComplete="current-password" id="password" name="password" required type="password" />
-      {error ? <p className="login-error" role="alert">{error}</p> : null}
-      <button className="button primary" disabled={isSubmitting} type="submit">
+    <form className="mt-7 grid gap-3" onSubmit={handleSubmit}>
+      <div className="grid gap-2">
+        <Label htmlFor="username">用户名</Label>
+        <Input autoComplete="username" className="h-10 bg-background px-2.5" id="username" name="username" required type="text" />
+      </div>
+      <div className="grid gap-2">
+        <Label htmlFor="password">密码</Label>
+        <Input autoComplete="current-password" className="h-10 bg-background px-2.5" id="password" name="password" required type="password" />
+      </div>
+      {error ? (
+        <Alert className="login-error" variant="destructive">
+          <AlertDescription>{error}</AlertDescription>
+        </Alert>
+      ) : null}
+      <Button className="mt-3 h-10 justify-self-start px-4 font-semibold" disabled={isSubmitting} type="submit">
         {isSubmitting ? "正在登录…" : "登录"}
-      </button>
+      </Button>
     </form>
   );
 }

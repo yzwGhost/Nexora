@@ -2,10 +2,29 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
+import { Folder } from "lucide-react";
+
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { FileTypeIcon } from "@/components/workspace/file-type-icon";
+import { cn } from "@/lib/utils";
 
 type TrashItem =
   | { type: "folder"; id: string; name: string; parentId: string | null; deletedAt: string; expiresAt: string }
   | { type: "document"; id: string; name: string; kind: "image" | "markdown" | "pdf"; mimeType: string; sizeBytes: number; folderId: string | null; deletedAt: string; expiresAt: string };
+
+const headClass = "px-[18px] py-2 font-mono text-[11px] uppercase tracking-[0.06em] text-text-muted";
+const cellClass = "px-[18px] py-2.5 text-text-secondary";
+
+function itemTypeLabel(item: TrashItem) {
+  if (item.type === "folder") return "文件夹";
+  if (item.kind === "pdf") return "PDF";
+  if (item.kind === "image") return item.mimeType.replace("image/", "").toUpperCase();
+  return "Markdown";
+}
 
 export function TrashView() {
   const [items, setItems] = useState<TrashItem[]>([]);
@@ -69,29 +88,61 @@ export function TrashView() {
   }
 
   return (
-    <section aria-label="回收站" className="panel trash-view">
-      <div className="page-toolbar">
-        <p className="crumb">回收站 <span className="trash-retention">保留 {retentionDays} 天，到期自动永久删除</span></p>
-        <Link className="button" href="/files">返回文件库</Link>
+    <Card className="trash-view min-h-[calc(100vh-56px)] gap-0 overflow-hidden rounded-none border-x-0 border-t-0 border-b-0 py-0 shadow-none">
+      <div className="flex min-h-14 flex-wrap items-center gap-2 border-b border-border-subtle px-[18px] py-2">
+        <p className="mr-auto min-w-0 text-text-secondary">
+          回收站
+          <span className="trash-retention ml-2.5 text-xs text-text-muted">保留 {retentionDays} 天，到期自动永久删除</span>
+        </p>
+        <Button asChild size="sm" variant="outline">
+          <Link className="no-underline" href="/files">返回文件库</Link>
+        </Button>
       </div>
-      {error ? <p className="login-error trash-error" role="alert">{error}</p> : null}
-      <div className="file-table" role="table">
-        <div className="file-table-head trash-head" role="row"><span role="columnheader">名称</span><span role="columnheader">类型</span><span role="columnheader">删除时间</span><span role="columnheader">自动删除时间</span><span role="columnheader">操作</span></div>
-        {items.map((item) => (
-          <div className="file-row trash-row" key={`${item.type}-${item.id}`} role="row">
-            <span role="cell">{item.type === "folder" ? "📁" : "📝"} {item.name}</span>
-            <span role="cell">{item.type === "folder" ? "文件夹" : item.kind === "pdf" ? "PDF" : item.kind === "image" ? item.mimeType.replace("image/", "").toUpperCase() : "Markdown"}</span>
-            <span role="cell">{new Date(item.deletedAt).toLocaleString("zh-CN")}</span>
-            <span role="cell">{new Date(item.expiresAt).toLocaleString("zh-CN")}</span>
-            <span role="cell">
-              <button disabled={busyId === item.id} onClick={() => void restore(item)} type="button">恢复</button>
-              <button disabled={busyId === item.id} onClick={() => void remove(item)} type="button">永久删除</button>
-            </span>
-          </div>
-        ))}
-        {!isLoading && items.length === 0 ? <div className="file-empty" role="row"><div role="cell"><strong>回收站为空</strong><p>删除的文件和文件夹会在这里保留 {retentionDays} 天。</p></div></div> : null}
-        {isLoading && items.length === 0 ? <p className="preview-status" role="status">正在加载回收站…</p> : null}
-      </div>
-    </section>
+      {error ? (
+        <Alert className="trash-error mx-4 my-2 w-auto" variant="destructive">
+          <AlertDescription>{error}</AlertDescription>
+        </Alert>
+      ) : null}
+      <Table>
+        <TableHeader>
+          <TableRow className="border-border-subtle hover:bg-transparent">
+            <TableHead className={headClass}>名称</TableHead>
+            <TableHead className={cn(headClass, "hidden sm:table-cell")}>类型</TableHead>
+            <TableHead className={cn(headClass, "hidden md:table-cell")}>删除时间</TableHead>
+            <TableHead className={cn(headClass, "hidden lg:table-cell")}>自动删除时间</TableHead>
+            <TableHead className={headClass}>操作</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {items.map((item) => (
+            <TableRow className="trash-row border-border-subtle hover:bg-surface-hover" key={`${item.type}-${item.id}`}>
+              <TableCell className={cn(cellClass, "whitespace-normal text-text-primary")}><span className="inline-flex items-center gap-1.5">{item.type === "folder" ? <Folder aria-hidden="true" className="size-4 text-file-folder" /> : <FileTypeIcon kind={item.kind} size={18} />}{item.name}</span></TableCell>
+              <TableCell className={cn(cellClass, "hidden sm:table-cell")}><Badge variant="outline">{itemTypeLabel(item)}</Badge></TableCell>
+              <TableCell className={cn(cellClass, "hidden md:table-cell")}>{new Date(item.deletedAt).toLocaleString("zh-CN")}</TableCell>
+              <TableCell className={cn(cellClass, "hidden lg:table-cell")}>{new Date(item.expiresAt).toLocaleString("zh-CN")}</TableCell>
+              <TableCell className={cellClass}>
+                <div className="flex flex-wrap gap-2">
+                  <Button disabled={busyId === item.id} onClick={() => void restore(item)} size="xs" type="button" variant="outline">恢复</Button>
+                  <Button disabled={busyId === item.id} onClick={() => void remove(item)} size="xs" type="button" variant="destructive">永久删除</Button>
+                </div>
+              </TableCell>
+            </TableRow>
+          ))}
+          {!isLoading && items.length === 0 ? (
+            <TableRow className="border-border-subtle hover:bg-transparent">
+              <TableCell className="h-[240px] whitespace-normal px-[18px] text-center" colSpan={5}>
+                <strong className="block text-text-primary">回收站为空</strong>
+                <p className="mx-auto mt-1.5 max-w-[340px] text-sm leading-relaxed text-text-secondary">删除的文件和文件夹会在这里保留 {retentionDays} 天。</p>
+              </TableCell>
+            </TableRow>
+          ) : null}
+          {isLoading && items.length === 0 ? (
+            <TableRow className="border-border-subtle hover:bg-transparent">
+              <TableCell className={cn(cellClass, "whitespace-normal")} colSpan={5}><p className="m-0 text-text-secondary" role="status">正在加载回收站…</p></TableCell>
+            </TableRow>
+          ) : null}
+        </TableBody>
+      </Table>
+    </Card>
   );
 }
