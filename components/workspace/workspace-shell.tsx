@@ -4,8 +4,6 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
-import { Plus } from "lucide-react";
-
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import {
@@ -16,7 +14,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Progress } from "@/components/ui/progress";
+import { StorageUsageSummary } from "@/components/workspace/storage-usage-summary";
 import { cn } from "@/lib/utils";
 
 type WorkspaceView = "overview" | "files" | "editor" | "preview" | "trash";
@@ -97,11 +95,6 @@ export function WorkspaceShell({
         </nav>
 
         <div className="ml-auto flex items-center gap-2.5">
-          <kbd className="rounded-[5px] border border-border-default px-2 py-1.5 font-mono text-xs text-text-muted max-[760px]:hidden">⌘ K</kbd>
-          <Button className="font-semibold max-[760px]:hidden" disabled type="button">
-            <Plus aria-hidden="true" />
-            新建
-          </Button>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button
@@ -123,11 +116,7 @@ export function WorkspaceShell({
                 <span className="text-xs font-normal text-text-secondary">个人工作空间</span>
               </DropdownMenuLabel>
               <DropdownMenuSeparator />
-              <div className="px-2 py-2 text-xs text-text-secondary">
-                存储空间
-                <strong className="mt-1 block font-semibold text-text-primary">将在连接数据后显示</strong>
-                <Progress aria-label="尚无存储用量数据" className="mt-2 h-1.5 bg-surface-overlay" value={0} />
-              </div>
+              <StorageUsageSummary />
               <DropdownMenuItem disabled>设置（即将推出）</DropdownMenuItem>
               <DropdownMenuItem onSelect={() => void handleLogout()}>退出登录</DropdownMenuItem>
             </DropdownMenuContent>

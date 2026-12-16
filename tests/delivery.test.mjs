@@ -18,6 +18,7 @@ test("every protected upload, preview, download, edit, version, trash, search, a
     "app/api/documents/[documentId]/versions/[versionId]/restore/route.ts",
     "app/api/storage/read-url/route.ts",
     "app/api/storage/upload-token/route.ts",
+    "app/api/storage/usage/route.ts",
     "app/api/metadata/folders/route.ts",
     "app/api/metadata/folders/[folderId]/route.ts",
     "app/api/metadata/documents/route.ts",

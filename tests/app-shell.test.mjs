@@ -69,3 +69,32 @@ test("keeps the files, editor, and preview screens flush below the top bar", asy
   assert.match(shell, /usePathname/);
   assert.match(shell, /prefetch=\{true\}/);
 });
+
+test("removes the non-functional create button and keyboard shortcut hint", async () => {
+  const shell = await readSource("components/workspace/workspace-shell.tsx");
+
+  assert.doesNotMatch(shell, /⌘\s*K/);
+  assert.doesNotMatch(shell, /新建/);
+  assert.doesNotMatch(shell, /<kbd/);
+});
+
+test("shows real storage usage in the account menu without placeholder data", async () => {
+  const shell = await readSource("components/workspace/workspace-shell.tsx");
+  const summary = await readSource("components/workspace/storage-usage-summary.tsx");
+  const route = await readSource("app/api/storage/usage/route.ts");
+  const service = await readSource("lib/usage/service.ts");
+
+  assert.match(shell, /<StorageUsageSummary\s*\/>/);
+  assert.doesNotMatch(shell, /将在连接数据后显示|尚无存储用量数据/);
+  assert.match(summary, /fetch\("\/api\/storage\/usage"/);
+  assert.match(summary, /正在读取用量/);
+  assert.match(summary, /用量暂不可用/);
+  assert.match(summary, /含回收站与历史版本/);
+  assert.match(route, /requireRouteUser/);
+  assert.match(route, /getStorageUsage\(user\.id\)/);
+  assert.match(route, /Cache-Control/);
+  assert.match(route, /no-store/);
+  assert.match(service, /documentVersions\.sizeBytes/);
+  assert.match(service, /eq\(documents\.userId, userId\)/);
+  assert.match(service, /9_000_000_000/);
+});

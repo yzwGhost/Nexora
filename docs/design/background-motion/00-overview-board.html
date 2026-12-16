@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1800">
+<title>Nexora — 背景动效方向提案</title>
+<link rel="stylesheet" href="../../../node_modules/@fontsource-variable/inter/index.css">
+<link rel="stylesheet" href="../../../node_modules/@fontsource-variable/noto-sans-sc/index.css">
+<style>
+  :root { --bg:#070707; --panel:#0d0d0d; --line:#242424; --text:#eeeeee; --muted:#a0a0a0; --dim:#7a7a7a; --primary:#fab283; --purple:#9d7cd8; --warning:#f5a742; }
+  * { box-sizing: border-box; }
+  html { background: var(--bg); }
+  body { position: relative; width: 1800px; margin: 0; padding: 46px 64px 46px; overflow: hidden; background: var(--bg); color: var(--text); font-family: "Noto Sans SC Variable", "Microsoft YaHei", sans-serif; -webkit-font-smoothing: antialiased; }
+  body::before { content: ""; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse 900px 520px at 96% -4%, rgba(250,178,131,.16), transparent 68%), radial-gradient(ellipse 760px 520px at -3% 90%, rgba(157,124,216,.085), transparent 70%); }
+  .mono { font-family: "IBM Plex Mono", Consolas, monospace; }
+  .top, .hero, .grid, .footer { position: relative; }
+  .top { display: flex; align-items: center; justify-content: space-between; padding-bottom: 22px; border-bottom: 1px solid var(--line); }
+  .brand { display: flex; align-items: center; gap: 18px; }
+  .brand img { display: block; width: 100px; height: auto; }
+  .brand .slash { width: 1px; height: 20px; background: #3a3a3a; }
+  .brand .label { font: 500 11px/1 "IBM Plex Mono", Consolas, monospace; letter-spacing: .19em; color: var(--muted); }
+  .top-right { font: 500 11px/1 "IBM Plex Mono", Consolas, monospace; letter-spacing: .17em; color: var(--dim); }
+  .hero { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; column-gap: 70px; padding: 52px 0 48px; }
+  .kicker { display: flex; align-items: center; gap: 12px; margin-bottom: 19px; font: 500 12px/1 "IBM Plex Mono", Consolas, monospace; letter-spacing: .19em; color: var(--primary); }
+  .kicker::before { content: ""; width: 34px; height: 1px; background: var(--primary); opacity: .65; }
+  h1 { margin: 0; font-size: 83px; line-height: 1.09; font-weight: 760; letter-spacing: -.065em; }
+  h1 em { font-style: normal; color: var(--primary); }
+  .lede { max-width: 760px; margin: 24px 0 0; color: #b3b3b3; font-size: 19px; line-height: 1.72; font-weight: 380; letter-spacing: -.012em; }
+  .hero-side { display: flex; align-items: flex-end; gap: 17px; padding-bottom: 4px; }
+  .hero-number { font-family: Georgia, "Times New Roman", serif; font-size: 190px; line-height: .78; letter-spacing: -.09em; color: transparent; -webkit-text-stroke: 1px rgba(250,178,131,.5); }
+  .hero-side-caption { padding-bottom: 4px; white-space: nowrap; font: 500 11px/1.7 "IBM Plex Mono", Consolas, monospace; letter-spacing: .14em; color: var(--dim); }
+  .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 30px; row-gap: 32px; }
+  .tile { --accent: var(--primary); overflow: hidden; border: 1px solid var(--line); border-radius: 15px; background: var(--panel); }
+  .shot { display: block; width: 100%; height: auto; aspect-ratio: 1440 / 900; border-bottom: 1px solid #202020; }
+  .caption { display: grid; grid-template-columns: 54px minmax(0, 1fr); column-gap: 14px; padding: 19px 23px 21px 19px; }
+  .letter { padding-top: 1px; font: 600 35px/1 "IBM Plex Mono", Consolas, monospace; letter-spacing: -.05em; color: var(--accent); }
+  .titleline { display: flex; align-items: baseline; flex-wrap: wrap; gap: 10px 15px; }
+  .titleline h2 { margin: 0; font-size: 25px; line-height: 1.25; font-weight: 680; letter-spacing: -.035em; color: var(--text); }
+  .titleline .en { font: 500 11px/1 "IBM Plex Mono", Consolas, monospace; letter-spacing: .16em; color: #8c8c8c; }
+  .tile p { margin: 7px 0 0; color: #b0b0b0; font-size: 14.5px; line-height: 1.62; letter-spacing: -.008em; }
+  .tags { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+  .tag { display: inline-flex; align-items: center; gap: 7px; padding: 5px 9px 5px 10px; border: 1px solid #2c2c2c; border-radius: 5px; color: #b9b9b9; font: 500 10.5px/1 "IBM Plex Mono", Consolas, monospace; letter-spacing: .035em; }
+  .tag::before { content: ""; width: 4px; height: 4px; border-radius: 50%; background: var(--accent); opacity: .8; }
+  .footer { display: flex; align-items: center; justify-content: space-between; gap: 30px; margin-top: 42px; padding-top: 21px; border-top: 1px solid var(--line); color: #9a9a9a; font-size: 13px; }
+  .footer strong { color: var(--primary); font-weight: 600; }
+  .footer .note { font: 500 10.5px/1.5 "IBM Plex Mono", Consolas, monospace; letter-spacing: .12em; color: #747474; text-align: right; }
+  .dot { display: inline-block; width: 7px; height: 7px; margin-right: 10px; border-radius: 50%; background: var(--primary); }
+</style>
+</head>
+<body>
+  <header class="top">
+    <div class="brand">
+      <img src="../../../public/brand/nexora-logo-dark.svg" alt="Nexora">
+      <span class="slash"></span>
+      <span class="label">DESIGN STUDY / 01</span>
+    </div>
+    <div class="top-right">WORKSPACE AMBIENT MOTION · 2026.12</div>
+  </header>
+
+  <section class="hero">
+    <div>
+      <div class="kicker">BACKGROUND MOTION STUDIES</div>
+      <h1>背景动效<em>方向提案</em></h1>
+      <p class="lede">六种为 Nexora 暗色工作空间设计的背景层。它们都藏在内容之后，以低对比、慢节奏的方式，让空白也有呼吸。</p>
+    </div>
+    <div class="hero-side">
+      <div class="hero-number">06</div>
+      <div class="hero-side-caption">PROPOSALS<br>STATIC KEY FRAMES</div>
+    </div>
+  </section>
+
+  <main class="grid">
+    <article class="tile">
+      <img class="shot" src="a-ember-aurora.png" alt="A 余烬极光背景效果">
+      <div class="caption">
+        <div class="letter">A</div>
+        <div>
+          <div class="titleline"><h2>余烬极光</h2><span class="en">EMBER AURORA</span></div>
+          <p>暖橙与暗紫的大面积柔光缓慢漂移，像暗处呼吸的余烬。</p>
+          <div class="tags"><span class="tag">40–70S 漂移</span><span class="tag">纯 CSS</span><span class="tag">全站 · 极低干扰</span></div>
+        </div>
+      </div>
+    </article>
+    <article class="tile">
+      <img class="shot" src="b-blueprint-breath.png" alt="B 蓝图呼吸背景效果">
+      <div class="caption">
+        <div class="letter">B</div>
+        <div>
+          <div class="titleline"><h2>蓝图呼吸</h2><span class="en">BLUEPRINT BREATH</span></div>
+          <p>极淡的点阵上，一道柔光斜向扫过，像草稿纸被轻轻照亮。</p>
+          <div class="tags"><span class="tag">18–25S 扫描</span><span class="tag">纯 CSS</span><span class="tag">全站 · 工程感</span></div>
+        </div>
+      </div>
+    </article>
+    <article class="tile" style="--accent: var(--purple)">
+      <img class="shot" src="c-living-constellation.png" alt="C 知识星图背景效果">
+      <div class="caption">
+        <div class="letter">C</div>
+        <div>
+          <div class="titleline"><h2>知识星图</h2><span class="en">LIVING CONSTELLATION</span></div>
+          <p>微光节点在留白里缓慢漂浮，偶尔连成线，像一张会生长的知识星图。</p>
+          <div class="tags"><span class="tag">节点漂移</span><span class="tag">SVG / Canvas</span><span class="tag">概览 · 登录页</span></div>
+        </div>
+      </div>
+    </article>
+    <article class="tile">
+      <img class="shot" src="d-cursor-aura.png" alt="D 柔光跟随背景效果">
+      <div class="caption">
+        <div class="letter">D</div>
+        <div>
+          <div class="titleline"><h2>柔光跟随</h2><span class="en">CURSOR AURA</span></div>
+          <p>暖色光斑滞后跟随鼠标，点阵只在光里显影，点击泛起一圈涟漪。</p>
+          <div class="tags"><span class="tag">指针缓动</span><span class="tag">原生 JS + CSS</span><span class="tag">桌面端</span></div>
+        </div>
+      </div>
+    </article>
+    <article class="tile" style="--accent: var(--warning)">
+      <img class="shot" src="e-activity-pulse.png" alt="E 事件呼吸背景效果">
+      <div class="caption">
+        <div class="letter">E</div>
+        <div>
+          <div class="titleline"><h2>事件呼吸</h2><span class="en">ACTIVITY PULSE</span></div>
+          <p>保存成功或上传完成时，从右上角扩散一圈暖光，0.6–1.2 秒后归寂。</p>
+          <div class="tags"><span class="tag">事件驱动</span><span class="tag">0.6–1.2S</span><span class="tag">操作反馈层</span></div>
+        </div>
+      </div>
+    </article>
+    <article class="tile">
+      <img class="shot" src="f-flowing-contours.png" alt="F 流光等高线背景效果">
+      <div class="caption">
+        <div class="letter">F</div>
+        <div>
+          <div class="titleline"><h2>流光等高线</h2><span class="en">FLOWING CONTOURS</span></div>
+          <p>页底极细的等高线里，少量亮光沿曲线缓慢游走，像一段安静的数据流。</p>
+          <div class="tags"><span class="tag">40S 流动</span><span class="tag">SVG + CSS</span><span class="tag">页底 · 登录页</span></div>
+        </div>
+      </div>
+    </article>
+  </main>
+
+  <footer class="footer">
+    <div style="display:flex;align-items:center"><span class="dot"></span><span><strong>建议首试</strong>　A 余烬极光，叠加 D 柔光跟随（仅桌面端）——一个负责安静地呼吸，一个负责回应指针。</span></div>
+    <div class="note">STATIC KEY FRAMES · 1440 × 900 · 演示数据为示意</div>
+  </footer>
+</body>
+</html>
