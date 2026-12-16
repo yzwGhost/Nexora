@@ -132,7 +132,7 @@ export function PreviewView({ documentId, versionId }: { documentId?: string; ve
   return (
     <section aria-label="文件预览" className="grid min-h-[calc(100vh-56px)] grid-cols-1 overflow-hidden border-x-0 border-t-0 border-b-0 bg-surface md:grid-cols-[250px_minmax(0,1fr)]">
       <aside className="border-b border-border-subtle p-5 md:overflow-y-auto md:border-r md:border-b-0">
-        <div className="mb-4 flex items-center gap-2.5"><FileTypeIcon kind={payload?.document.kind ?? "docx"} size={42} /><span className="font-mono text-[11px] font-bold uppercase tracking-[0.08em] text-text-muted">{categoryLabel}</span></div>
+        <div className="mb-4 flex items-center gap-2.5"><FileTypeIcon kind={payload?.document.kind ?? "file"} size={42} /><span className="font-mono text-[11px] font-bold uppercase tracking-[0.08em] text-text-muted">{categoryLabel}</span></div>
         <h1 className="m-0 text-[15px] font-semibold text-text-primary">{payload?.document.name ?? "尚未选择文件"}</h1>
         <p className="mt-2 mb-0 leading-relaxed text-text-secondary">{description}</p>
         <dl className="mt-7 border-t border-border-subtle">

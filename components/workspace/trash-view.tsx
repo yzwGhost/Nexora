@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
-import { Folder } from "lucide-react";
 
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -116,7 +115,7 @@ export function TrashView() {
         <TableBody>
           {items.map((item) => (
             <TableRow className="trash-row border-border-subtle hover:bg-surface-hover" key={`${item.type}-${item.id}`}>
-              <TableCell className={cn(cellClass, "whitespace-normal text-text-primary")}><span className="inline-flex items-center gap-1.5">{item.type === "folder" ? <Folder aria-hidden="true" className="size-4 text-file-folder" /> : <FileTypeIcon kind={item.kind} size={18} />}{item.name}</span></TableCell>
+              <TableCell className={cn(cellClass, "whitespace-normal text-text-primary")}><span className="inline-flex items-center gap-1.5"><FileTypeIcon kind={item.type === "folder" ? "file" : item.kind} size={18} />{item.name}</span></TableCell>
               <TableCell className={cn(cellClass, "hidden sm:table-cell")}><Badge variant="outline">{itemTypeLabel(item)}</Badge></TableCell>
               <TableCell className={cn(cellClass, "hidden md:table-cell")}>{new Date(item.deletedAt).toLocaleString("zh-CN")}</TableCell>
               <TableCell className={cn(cellClass, "hidden lg:table-cell")}>{new Date(item.expiresAt).toLocaleString("zh-CN")}</TableCell>

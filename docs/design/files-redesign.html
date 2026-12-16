@@ -1,0 +1,460 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Nexora 文件页改版设计稿</title>
+<style>
+  :root {
+    color-scheme: dark;
+    --background: #0A0A0A;
+    --surface: #141414;
+    --surface-elevated: #191919;
+    --surface-hover: #1C1C1C;
+    --surface-active: #242424;
+    --surface-overlay: #292929;
+    --primary: #FAB283;
+    --primary-hover: #FFC49E;
+    --primary-subtle: #2B211B;
+    --primary-foreground: #141414;
+    --text-primary: #EEEEEE;
+    --text-secondary: #A0A0A0;
+    --text-muted: #808080;
+    --text-disabled: #555555;
+    --text-link: #FAB283;
+    --border-subtle: #202020;
+    --border-default: #2C2C2C;
+    --border-strong: #404040;
+    --border-focus: #FAB283;
+    --success: #7FD88F;
+    --success-bg: #182A1E;
+    --warning: #F5A742;
+    --warning-bg: #302518;
+    --error: #E06C75;
+    --error-bg: #301C20;
+    --accent-bg: #261E35;
+    --file-markdown: #9D7CD8;
+    --file-image: #7FD88F;
+    --file-pdf: #E06C75;
+    --file-folder: #FAB283;
+    --radius: 10px;
+    --font-sans: "Inter", "Segoe UI", "Microsoft YaHei", sans-serif;
+    --font-mono: "OpenMono", "Cascadia Code", Consolas, monospace;
+  }
+
+  * { box-sizing: border-box; }
+  html, body { margin: 0; min-height: 100%; background: var(--background); color: var(--text-primary); font-family: var(--font-sans); font-size: 14px; }
+  body { min-width: 1100px; }
+  button, input { font: inherit; }
+  button { cursor: pointer; }
+  a { color: inherit; text-decoration: none; }
+  svg { display: block; }
+
+  .topbar { position: sticky; top: 0; z-index: 10; display: flex; align-items: center; width: 100%; height: 56px; padding: 0 24px; border-bottom: 1px solid var(--border-default); background: var(--surface); }
+  .brand { display: flex; align-items: center; width: 227px; height: 100%; flex-shrink: 0; }
+  .brand img { display: block; height: 32px; width: auto; }
+  .brand-mark { display: flex; align-items: center; gap: 8px; color: var(--text-primary); font-weight: 700; letter-spacing: -0.02em; }
+  .brand-mark span.dot { width: 10px; height: 10px; border-radius: 50%; background: var(--primary); }
+  .topnav { display: flex; align-items: stretch; align-self: stretch; gap: 4px; }
+  .nav-item { display: inline-flex; align-items: center; height: 100%; padding: 0 13px; border-bottom: 2px solid transparent; color: var(--text-secondary); font-size: 14px; }
+  .nav-item:hover { background: var(--surface-hover); color: var(--text-primary); }
+  .nav-item.active { border-bottom-color: var(--primary); color: var(--primary); }
+  .top-actions { display: flex; align-items: center; gap: 10px; margin-left: auto; }
+  .shortcut { padding: 6px 8px; border: 1px solid var(--border-default); border-radius: 5px; color: var(--text-muted); font: 12px var(--font-mono); }
+  .top-new { display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 12px; border: 1px solid var(--primary); border-radius: 7px; background: var(--primary); color: var(--primary-foreground); font-weight: 600; }
+  .avatar { display: grid; width: 29px; height: 29px; place-items: center; border: 2px solid var(--primary); border-radius: 50%; background: var(--primary-subtle); color: var(--primary); font: 700 11px var(--font-mono); }
+
+  .workspace { width: calc(100% - 160px); margin: 0 auto; padding: 26px 0 40px; }
+  .files-shell { display: grid; grid-template-columns: 252px minmax(0, 1fr); min-height: calc(100vh - 122px); overflow: hidden; border: 1px solid var(--border-default); border-radius: 12px; background: var(--surface); }
+
+  .tree-pane { display: flex; min-width: 0; flex-direction: column; border-right: 1px solid var(--border-default); background: var(--surface); }
+  .tree-header { display: flex; align-items: center; justify-content: space-between; height: 54px; padding: 0 12px 0 16px; border-bottom: 1px solid var(--border-subtle); }
+  .tree-title { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 650; color: var(--text-primary); }
+  .tree-title-icon { width: 17px; height: 17px; flex-shrink: 0; object-fit: contain; }
+  .tree-actions { display: flex; align-items: center; gap: 2px; }
+  .icon-btn { display: inline-grid; width: 28px; height: 28px; place-items: center; padding: 0; border: 0; border-radius: 6px; background: transparent; color: var(--text-secondary); }
+  .icon-btn:hover { background: var(--surface-hover); color: var(--text-primary); }
+  .tree-scroll { flex: 1; overflow: auto; padding: 10px 8px 14px; }
+  .tree-row { display: flex; align-items: center; gap: 5px; width: 100%; min-height: 32px; padding: 5px 7px; border: 0; border-radius: 7px; background: transparent; color: var(--text-secondary); text-align: left; }
+  .tree-row:hover { background: var(--surface-hover); color: var(--text-primary); }
+  .tree-row.selected { background: var(--primary-subtle); color: var(--primary); }
+  .tree-row.selected .tree-count { background: rgba(250, 178, 131, 0.14); color: var(--primary); }
+  .tree-row .chev { display: inline-grid; width: 14px; height: 14px; place-items: center; flex-shrink: 0; color: var(--text-muted); }
+  .tree-row .tree-label { min-width: 0; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; }
+  .tree-count { min-width: 20px; padding: 1px 5px; border-radius: 5px; background: var(--surface-hover); color: var(--text-muted); font: 10px var(--font-mono); text-align: center; }
+  .tree-group { margin-top: 2px; }
+  .tree-children { margin-left: 13px; padding-left: 10px; border-left: 1px solid var(--border-subtle); }
+  .tree-file { display: flex; align-items: center; gap: 7px; min-height: 30px; padding: 5px 7px; border-radius: 6px; color: var(--text-secondary); font-size: 12.5px; }
+  .tree-file:hover { background: var(--surface-hover); color: var(--text-primary); }
+  .tree-file img { width: 17px; height: 17px; flex-shrink: 0; object-fit: contain; }
+  .tree-file span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .tree-folder-icon { width: 17px; height: 17px; flex-shrink: 0; object-fit: contain; }
+  .tree-footer { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 11px 14px; border-top: 1px solid var(--border-subtle); color: var(--text-muted); font-size: 11px; }
+
+  .view-pane { display: flex; min-width: 0; flex-direction: column; }
+  .view-header { border-bottom: 1px solid var(--border-subtle); }
+  .view-header-top { display: flex; align-items: center; gap: 14px; min-height: 54px; padding: 0 18px; border-bottom: 1px solid var(--border-subtle); }
+  .breadcrumb { display: flex; align-items: center; gap: 8px; min-width: 0; flex: 1; color: var(--text-secondary); font-size: 13px; }
+  .breadcrumb .sep { color: var(--text-disabled); }
+  .breadcrumb strong { color: var(--text-primary); font-weight: 600; }
+  .search-box { position: relative; width: 230px; flex-shrink: 0; }
+  .search-box svg { position: absolute; top: 50%; left: 10px; width: 15px; height: 15px; color: var(--text-muted); transform: translateY(-50%); pointer-events: none; }
+  .search-box input { width: 100%; height: 34px; padding: 0 10px 0 32px; border: 1px solid var(--border-default); border-radius: 7px; outline: 0; background: var(--background); color: var(--text-primary); font-size: 12px; }
+  .search-box input::placeholder { color: var(--text-muted); }
+  .search-box input:focus { border-color: var(--border-focus); }
+  .segmented { display: inline-flex; align-items: center; gap: 2px; padding: 2px; border: 1px solid var(--border-default); border-radius: 8px; background: var(--background); }
+  .seg { display: inline-flex; align-items: center; gap: 5px; height: 28px; padding: 0 9px; border: 0; border-radius: 6px; background: transparent; color: var(--text-secondary); font-size: 12px; }
+  .seg:hover { color: var(--text-primary); background: var(--surface-hover); }
+  .seg.active { background: var(--surface-active); color: var(--text-primary); }
+  .seg.active svg { color: var(--primary); }
+  .view-header-bottom { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 52px; padding: 0 18px; }
+  .result-count { color: var(--text-secondary); font-size: 12px; }
+  .result-count strong { color: var(--text-primary); font-weight: 600; }
+  .toolbar-actions { display: flex; align-items: center; gap: 8px; }
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 32px; padding: 0 11px; border: 1px solid var(--border-default); border-radius: 7px; background: var(--surface); color: var(--text-primary); font-size: 12.5px; font-weight: 600; }
+  .btn:hover { border-color: var(--border-strong); background: var(--surface-hover); }
+  .btn.primary { border-color: var(--primary); background: var(--primary); color: var(--primary-foreground); }
+  .btn.primary:hover { background: var(--primary-hover); }
+  .btn svg { width: 15px; height: 15px; }
+
+  .view-content { flex: 1; min-width: 0; }
+  .list-view { display: block; }
+  .grid-view { display: none; padding: 16px 18px 24px; }
+  .view-content.is-grid .list-view { display: none; }
+  .view-content.is-grid .grid-view { display: block; }
+  .table-head, .table-row { display: grid; grid-template-columns: minmax(0, 1.7fr) 110px 170px 90px 132px; align-items: center; gap: 10px; padding: 0 18px; }
+  .table-head { height: 38px; border-top: 1px solid var(--border-subtle); color: var(--text-muted); font: 10.5px var(--font-mono); letter-spacing: 0.06em; text-transform: uppercase; }
+  .table-row { min-height: 50px; border-top: 1px solid var(--border-subtle); color: var(--text-secondary); font-size: 12.5px; }
+  .table-row:hover { background: var(--surface-hover); }
+  .name-cell { display: flex; min-width: 0; align-items: center; gap: 9px; color: var(--text-primary); }
+  .name-cell img { width: 21px; height: 21px; flex-shrink: 0; object-fit: contain; }
+  .name-cell .folder-lg { width: 19px; height: 19px; flex-shrink: 0; object-fit: contain; }
+  .name-cell .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .name-cell .name.strong { font-weight: 550; }
+  .type-badge { display: inline-flex; width: max-content; align-items: center; gap: 5px; padding: 2px 7px; border: 1px solid var(--border-default); border-radius: 5px; color: var(--text-secondary); font-size: 10.5px; }
+  .type-badge.folder { border-color: transparent; background: var(--surface-hover); }
+  .type-badge.md { border-color: rgba(157, 124, 216, 0.35); background: var(--accent-bg); color: #C4A7F5; }
+  .type-badge.pdf { border-color: rgba(224, 108, 117, 0.35); background: var(--error-bg); color: var(--file-pdf); }
+  .type-badge.image { border-color: rgba(127, 216, 143, 0.35); background: var(--success-bg); color: var(--file-image); }
+  .row-actions { display: flex; align-items: center; justify-content: flex-end; gap: 8px; }
+  .link-action { padding: 2px 4px; border: 0; border-radius: 4px; background: transparent; color: var(--text-link); font-size: 11.5px; text-decoration: none; }
+  .link-action:hover { background: var(--primary-subtle); color: var(--primary-hover); }
+  .icon-btn.small { width: 25px; height: 25px; }
+  .empty-row { display: grid; min-height: 300px; place-items: center; border-top: 1px solid var(--border-subtle); color: var(--text-secondary); text-align: center; }
+
+  .grid-view { display: none; }
+  .grid-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 14px; }
+  .file-card { position: relative; display: flex; min-width: 0; min-height: 196px; flex-direction: column; align-items: center; justify-content: center; padding: 26px 14px 18px; border: 0; border-radius: 10px; background: transparent; text-align: center; transition: background 0.15s; }
+  .file-card:hover, .file-card.is-hover, .file-card.menu-open { background: var(--surface-hover); }
+  .card-icon-box { display: grid; width: 78px; height: 78px; place-items: center; }
+  .card-icon-box img { width: 78px; height: 78px; object-fit: contain; }
+  .card-name { display: -webkit-box; overflow: hidden; max-width: 100%; min-height: 38px; margin-top: 14px; color: var(--text-primary); font-size: 13px; font-weight: 600; line-height: 1.45; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+  .card-menu-btn { position: absolute; top: 8px; right: 8px; opacity: 0; transition: opacity 0.15s; border: 1px solid var(--border-default); background: var(--surface-overlay); }
+  .file-card:hover .card-menu-btn, .file-card.is-hover .card-menu-btn, .file-card.menu-open .card-menu-btn { opacity: 1; }
+  .card-menu { position: absolute; z-index: 5; top: 40px; right: 8px; display: none; width: 128px; padding: 5px; border: 1px solid var(--border-default); border-radius: 8px; background: var(--surface-elevated); box-shadow: 0 12px 28px rgba(0, 0, 0, 0.65); }
+  .file-card.menu-open .card-menu { display: block; }
+  .card-menu button { display: flex; width: 100%; height: 30px; align-items: center; padding: 0 8px; border: 0; border-radius: 5px; background: transparent; color: var(--text-primary); font-size: 12px; text-align: left; }
+  .card-menu button:hover { background: var(--surface-hover); }
+  .card-menu button.danger { color: var(--error); }
+
+  .selection-hint { display: flex; align-items: center; gap: 8px; margin-top: 14px; padding: 10px 12px; border: 1px solid var(--border-subtle); border-radius: 8px; background: var(--background); color: var(--text-muted); font-size: 11.5px; }
+  .selection-hint kbd { padding: 1px 5px; border: 1px solid var(--border-default); border-radius: 4px; color: var(--text-secondary); font: 10px var(--font-mono); }
+</style>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="#" aria-label="Nexora 首页">
+      <img src="../../public/brand/nexora-logo-dark.svg" alt="Nexora" />
+    </a>
+    <nav class="topnav" aria-label="主导航">
+      <a class="nav-item" href="#">概览</a>
+      <a class="nav-item active" href="#">文件</a>
+      <a class="nav-item" href="#">编辑器</a>
+      <a class="nav-item" href="#">预览</a>
+      <a class="nav-item" href="#">回收站</a>
+    </nav>
+    <div class="top-actions">
+      <kbd class="shortcut">⌘ K</kbd>
+      <button class="top-new" type="button">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+        新建
+      </button>
+      <span class="avatar">G</span>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <section class="files-shell" aria-label="文件">
+      <aside class="tree-pane" aria-label="文件夹导航">
+        <div class="tree-header">
+          <span class="tree-title"><img class="tree-title-icon" src="../../assets/png/file.png" alt="" />文件</span>
+          <div class="tree-actions">
+            <button class="icon-btn" type="button" title="新建文件夹" aria-label="新建文件夹">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 10v6M9 13h6"/><path d="M3 7a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+            </button>
+            <button class="icon-btn" type="button" title="新建 Markdown" aria-label="新建 Markdown">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M12 12v6M9 15h6"/></svg>
+            </button>
+          </div>
+        </div>
+
+        <div class="tree-scroll">
+          <button class="tree-row" type="button">
+            <span class="chev"></span>
+            <img class="tree-folder-icon" src="../../assets/png/file.png" alt="" />
+            <span class="tree-label">全部文件</span>
+            <span class="tree-count">8</span>
+          </button>
+
+          <div class="tree-group">
+            <button class="tree-row selected" type="button">
+              <span class="chev">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+              </span>
+              <img class="tree-folder-icon" src="../../assets/png/file.png" alt="" />
+              <span class="tree-label">项目文档</span>
+              <span class="tree-count">5</span>
+            </button>
+            <div class="tree-children">
+              <a class="tree-file" href="#"><img src="../../assets/png/md.png" alt="" /><span>会议记录.md</span></a>
+              <a class="tree-file" href="#"><img src="../../assets/png/pdf.png" alt="" /><span>需求说明.pdf</span></a>
+              <a class="tree-file" href="#"><img src="../../assets/png/image.png" alt="" /><span>封面图.png</span></a>
+              <a class="tree-file" href="#"><img src="../../assets/png/md.png" alt="" /><span>发布清单.md</span></a>
+              <a class="tree-file" href="#"><img src="../../assets/png/pdf.png" alt="" /><span>接口文档.pdf</span></a>
+            </div>
+          </div>
+
+          <div class="tree-group">
+            <button class="tree-row" type="button">
+              <span class="chev">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+              </span>
+              <img class="tree-folder-icon" src="../../assets/png/file.png" alt="" />
+              <span class="tree-label">设计素材</span>
+              <span class="tree-count">2</span>
+            </button>
+          </div>
+
+          <div class="tree-group">
+            <button class="tree-row" type="button">
+              <span class="chev">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+              </span>
+              <img class="tree-folder-icon" src="../../assets/png/file.png" alt="" />
+              <span class="tree-label">归档</span>
+              <span class="tree-count">1</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="tree-footer">
+          <span>当前文件夹：项目文档</span>
+          <span>5 项</span>
+        </div>
+      </aside>
+
+      <div class="view-pane">
+        <div class="view-header">
+          <div class="view-header-top">
+            <div class="breadcrumb">
+              <span>文件</span>
+              <span class="sep">/</span>
+              <strong>项目文档</strong>
+            </div>
+            <div class="search-box">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.2-3.2"/></svg>
+              <input type="search" placeholder="搜索名称或 Markdown 内容" aria-label="搜索文件" />
+            </div>
+            <div class="segmented" role="tablist" aria-label="切换文件视图">
+              <button class="seg active" type="button" data-view="list" role="tab" aria-selected="true">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>
+                列表
+              </button>
+              <button class="seg" type="button" data-view="grid" role="tab" aria-selected="false">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+                图标
+              </button>
+            </div>
+          </div>
+
+          <div class="view-header-bottom">
+            <div class="result-count"><strong>5</strong> 个项目 <span style="color: var(--text-disabled);">·</span> 2 个文件夹 <span style="color: var(--text-disabled);">·</span> 3 个文件</div>
+            <div class="toolbar-actions">
+              <button class="btn" type="button">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 10v6M9 13h6"/><path d="M3 7a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+                新建文件夹
+              </button>
+              <button class="btn" type="button">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M12 12v6M9 15h6"/></svg>
+                新建 Markdown
+              </button>
+              <button class="btn primary" type="button">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4M7 9l5-5 5 5M4 20h16"/></svg>
+                上传文件
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="view-content" id="viewContent">
+          <div class="list-view">
+            <div class="table-head" role="row">
+              <span>名称</span><span>类型</span><span>修改时间</span><span>大小</span><span style="text-align:right;">操作</span>
+            </div>
+
+            <div class="table-row">
+              <div class="name-cell">
+                <img class="folder-lg" src="../../assets/png/file.png" alt="" />
+                <span class="name strong">会议纪要</span>
+              </div>
+              <span><span class="type-badge folder">文件夹</span></span>
+              <span>—</span><span>—</span>
+              <div class="row-actions"><button class="link-action" type="button">打开</button><button class="icon-btn small" type="button" aria-label="更多操作"><svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></svg></button></div>
+            </div>
+
+            <div class="table-row">
+              <div class="name-cell">
+                <img class="folder-lg" src="../../assets/png/file.png" alt="" />
+                <span class="name strong">文档配图</span>
+              </div>
+              <span><span class="type-badge folder">文件夹</span></span>
+              <span>—</span><span>—</span>
+              <div class="row-actions"><button class="link-action" type="button">打开</button><button class="icon-btn small" type="button" aria-label="更多操作"><svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></svg></button></div>
+            </div>
+
+            <div class="table-row">
+              <div class="name-cell">
+                <img src="../../assets/png/md.png" alt="" />
+                <span class="name strong">会议记录.md</span>
+              </div>
+              <span><span class="type-badge md">Markdown</span></span>
+              <span>2026/12/16 14:32</span><span>12.4 KB</span>
+              <div class="row-actions"><button class="link-action" type="button">预览</button><button class="link-action" type="button">编辑</button><button class="icon-btn small" type="button" aria-label="更多操作"><svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></svg></button></div>
+            </div>
+
+            <div class="table-row">
+              <div class="name-cell">
+                <img src="../../assets/png/pdf.png" alt="" />
+                <span class="name strong">需求说明.pdf</span>
+              </div>
+              <span><span class="type-badge pdf">PDF</span></span>
+              <span>2026/12/16 13:05</span><span>2.8 MB</span>
+              <div class="row-actions"><button class="link-action" type="button">预览</button><button class="icon-btn small" type="button" aria-label="更多操作"><svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></svg></button></div>
+            </div>
+
+            <div class="table-row">
+              <div class="name-cell">
+                <img src="../../assets/png/image.png" alt="" />
+                <span class="name strong">封面图.png</span>
+              </div>
+              <span><span class="type-badge image">PNG</span></span>
+              <span>2026/12/15 18:20</span><span>840 KB</span>
+              <div class="row-actions"><button class="link-action" type="button">预览</button><button class="icon-btn small" type="button" aria-label="更多操作"><svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></svg></button></div>
+            </div>
+
+            <div class="selection-hint">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+              双击文件可打开预览；Markdown 文件可直接进入编辑器。
+              <span style="margin-left: auto;"><kbd>Ctrl</kbd> / <kbd>⌘</kbd> + 点击多选</span>
+            </div>
+          </div>
+
+          <div class="grid-view">
+            <div class="grid-cards">
+              <article class="file-card">
+                <button class="icon-btn card-menu-btn" type="button" aria-label="更多操作" data-card-menu>
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></svg>
+                </button>
+                <div class="card-menu" role="menu">
+                  <button type="button" role="menuitem">重命名</button>
+                  <button class="danger" type="button" role="menuitem">删除</button>
+                </div>
+                <span class="card-icon-box"><img src="../../assets/png/file.png" alt="" /></span>
+                <div class="card-name">会议纪要</div>
+              </article>
+
+              <article class="file-card is-hover">
+                <button class="icon-btn card-menu-btn" type="button" aria-label="更多操作" data-card-menu>
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></svg>
+                </button>
+                <div class="card-menu" role="menu">
+                  <button type="button" role="menuitem">重命名</button>
+                  <button class="danger" type="button" role="menuitem">删除</button>
+                </div>
+                <span class="card-icon-box"><img src="../../assets/png/file.png" alt="" /></span>
+                <div class="card-name">文档配图</div>
+              </article>
+
+              <article class="file-card menu-open">
+                <button class="icon-btn card-menu-btn" type="button" aria-label="更多操作" data-card-menu>
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></svg>
+                </button>
+                <div class="card-menu" role="menu">
+                  <button type="button" role="menuitem">重命名</button>
+                  <button class="danger" type="button" role="menuitem">删除</button>
+                </div>
+                <span class="card-icon-box"><img src="../../assets/png/md.png" alt="" /></span>
+                <div class="card-name">会议记录.md</div>
+              </article>
+
+              <article class="file-card">
+                <button class="icon-btn card-menu-btn" type="button" aria-label="更多操作" data-card-menu>
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></svg>
+                </button>
+                <div class="card-menu" role="menu">
+                  <button type="button" role="menuitem">重命名</button>
+                  <button class="danger" type="button" role="menuitem">删除</button>
+                </div>
+                <span class="card-icon-box"><img src="../../assets/png/pdf.png" alt="" /></span>
+                <div class="card-name">需求说明.pdf</div>
+              </article>
+
+              <article class="file-card">
+                <button class="icon-btn card-menu-btn" type="button" aria-label="更多操作" data-card-menu>
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></svg>
+                </button>
+                <div class="card-menu" role="menu">
+                  <button type="button" role="menuitem">重命名</button>
+                  <button class="danger" type="button" role="menuitem">删除</button>
+                </div>
+                <span class="card-icon-box"><img src="../../assets/png/image.png" alt="" /></span>
+                <div class="card-name">封面图.png</div>
+              </article>
+            </div>
+          </div>        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    (function () {
+      var content = document.getElementById("viewContent");
+      var buttons = Array.prototype.slice.call(document.querySelectorAll(".seg"));
+      buttons.forEach(function (button) {
+        button.addEventListener("click", function () {
+          var view = button.getAttribute("data-view");
+          buttons.forEach(function (item) {
+            var active = item === button;
+            item.classList.toggle("active", active);
+            item.setAttribute("aria-selected", active ? "true" : "false");
+          });
+          content.classList.toggle("is-grid", view === "grid");
+        });
+      });
+      var menuButtons = Array.prototype.slice.call(document.querySelectorAll("[data-card-menu]"));
+      menuButtons.forEach(function (button) {
+        button.addEventListener("click", function (event) {
+          event.stopPropagation();
+          var card = button.closest(".file-card");
+          var open = card.classList.contains("menu-open");
+          document.querySelectorAll(".file-card.menu-open").forEach(function (item) { item.classList.remove("menu-open"); });
+          if (!open) card.classList.add("menu-open");
+        });
+      });
+      document.addEventListener("click", function () {
+        document.querySelectorAll(".file-card.menu-open").forEach(function (item) { item.classList.remove("menu-open"); });
+      });
+    })();
+  </script>
+</body>
+</html>

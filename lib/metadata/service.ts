@@ -123,13 +123,31 @@ export async function softDeleteDocument(userId: string, documentId: string) {
   if (result.rowsAffected === 0) throw new MetadataNotFoundError("文档不存在。");
 }
 
+async function buildFileTree(userId: string) {
+  const database = createDatabase();
+  const [allFolders, allDocuments] = await Promise.all([
+    database.select().from(folders).where(activeFolderScope(userId)).orderBy(folders.name),
+    database.select().from(documents).where(activeDocumentScope(userId)).orderBy(documents.name),
+  ]);
+  const foldersByParent = new Map<string | null, typeof allFolders>();
+  for (const folder of allFolders) foldersByParent.set(folder.parentId, [...(foldersByParent.get(folder.parentId) ?? []), folder]);
+  const documentsByFolder = new Map<string | null, typeof allDocuments>();
+  for (const document of allDocuments) documentsByFolder.set(document.folderId, [...(documentsByFolder.get(document.folderId) ?? []), document]);
+  type FolderTree = (typeof allFolders)[number] & { children: FolderTree[]; documents: typeof allDocuments };
+  const build = (parentId: string | null): FolderTree[] => (foldersByParent.get(parentId) ?? []).map((folder) => ({
+    ...folder,
+    children: build(folder.id),
+    documents: documentsByFolder.get(folder.id) ?? [],
+  }));
+  return { folders: build(null), rootDocuments: documentsByFolder.get(null) ?? [] };
+}
+
 export async function getFolderTree(userId: string) {
-  const allFolders = await createDatabase().select().from(folders).where(activeFolderScope(userId)).orderBy(folders.name);
-  const byParent = new Map<string | null, typeof allFolders>();
-  for (const folder of allFolders) byParent.set(folder.parentId, [...(byParent.get(folder.parentId) ?? []), folder]);
-  type FolderTree = (typeof allFolders)[number] & { children: FolderTree[] };
-  const build = (parentId: string | null): FolderTree[] => (byParent.get(parentId) ?? []).map((folder) => ({ ...folder, children: build(folder.id) }));
-  return build(null);
+  return (await buildFileTree(userId)).folders;
+}
+
+export async function getFileTree(userId: string) {
+  return buildFileTree(userId);
 }
 
 export async function getBreadcrumbs(userId: string, folderId: string | null) {
