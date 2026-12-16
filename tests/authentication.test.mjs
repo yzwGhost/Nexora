@@ -41,18 +41,13 @@ test("provides a login/logout flow and protects workspace pages and authenticate
   const logoutRoute = await readSource("app/api/auth/logout/route.ts");
   const sessionRoute = await readSource("app/api/auth/session/route.ts");
   const loginPage = await readSource("app/login/page.tsx");
-  const overview = await readSource("app/page.tsx");
-  const files = await readSource("app/files/page.tsx");
-  const editor = await readSource("app/editor/page.tsx");
-  const preview = await readSource("app/preview/page.tsx");
+  const workspaceLayout = await readSource("app/(workspace)/layout.tsx");
 
   assert.match(loginRoute, /authenticateAndCreateSession/);
   assert.match(loginRoute, /用户名或密码错误/);
   assert.match(logoutRoute, /deleteSessionByToken/);
   assert.match(sessionRoute, /requireRouteUser/);
-  for (const source of [overview, files, editor, preview]) {
-    assert.match(source, /requireCurrentUser/);
-  }
+  assert.match(workspaceLayout, /requireCurrentUser/);
   assert.match(loginPage, /getCurrentUser/);
   assert.match(loginPage, /LoginForm/);
 });

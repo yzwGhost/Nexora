@@ -29,7 +29,7 @@ async function getActiveFolder(userId: string, folderId: string) {
   return folder;
 }
 
-async function assertParentIsAvailable(userId: string, parentId: string | null | undefined) {
+export async function assertParentIsAvailable(userId: string, parentId: string | null | undefined) {
   if (parentId) await getActiveFolder(userId, parentId);
 }
 

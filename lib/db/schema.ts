@@ -92,6 +92,28 @@ export const documentVersions = sqliteTable(
   ],
 );
 
+export const uploadIntents = sqliteTable(
+  "upload_intents",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+    documentId: text("document_id").notNull(),
+    folderId: text("folder_id").references(() => folders.id, { onDelete: "set null" }),
+    name: text("name").notNull(),
+    kind: text("kind", { enum: documentKinds }).notNull(),
+    mimeType: text("mime_type").notNull(),
+    sizeBytes: integer("size_bytes").notNull(),
+    expectedObjectKey: text("expected_object_key").notNull(),
+    expiresAt: integer("expires_at", { mode: "timestamp_ms" }).notNull(),
+    createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
+  },
+  (table) => [
+    uniqueIndex("upload_intents_document_unique").on(table.documentId),
+    uniqueIndex("upload_intents_object_key_unique").on(table.expectedObjectKey),
+    index("upload_intents_user_expires_index").on(table.userId, table.expiresAt),
+  ],
+);
+
 export const markdownSearch = sqliteTable("markdown_search", {
   documentId: text("document_id")
     .primaryKey()

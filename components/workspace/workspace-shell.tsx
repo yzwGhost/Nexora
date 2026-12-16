@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 
 type WorkspaceView = "overview" | "files" | "editor" | "preview";
@@ -15,11 +15,12 @@ const navigation: ReadonlyArray<{ href: string; label: string; view: WorkspaceVi
 ];
 
 export function WorkspaceShell({
-  activeView,
   children,
   username,
-}: Readonly<{ activeView: WorkspaceView; children: ReactNode; username: string }>) {
+}: Readonly<{ children: ReactNode; username: string }>) {
   const router = useRouter();
+  const pathname = usePathname();
+  const activeView = navigation.find((item) => item.href === pathname)?.view ?? "overview";
   const [isLoading, setIsLoading] = useState(true);
   const [isAccountMenuOpen, setIsAccountMenuOpen] = useState(false);
   const isFlush = activeView !== "overview";
@@ -63,6 +64,7 @@ export function WorkspaceShell({
               className={`nav-item${item.view === activeView ? " active" : ""}`}
               href={item.href}
               key={item.view}
+              prefetch={true}
             >
               {item.label}
             </Link>

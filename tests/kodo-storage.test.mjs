@@ -11,7 +11,9 @@ test("keeps Kodo credentials in a server-only module and validates configuration
   const env = await readSource(".env.example");
 
   assert.match(storage, /import "server-only"/);
-  for (const variable of ["QINIU_ACCESS_KEY", "QINIU_SECRET_KEY", "QINIU_BUCKET", "QINIU_UPLOAD_HOST", "QINIU_PRIVATE_DOMAIN"]) assert.match(storage, new RegExp(variable));
+  for (const variable of ["QINIU_ACCESS_KEY", "QINIU_SECRET_KEY", "QINIU_BUCKET", "QINIU_UPLOAD_HOST"]) assert.match(storage, new RegExp(variable));
+  assert.doesNotMatch(storage, /QINIU_PRIVATE_DOMAIN/);
+  assert.match(storage, /listBucketDomains/);
   assert.match(storage, /KodoConfigurationError/);
   assert.doesNotMatch(storage, /NEXT_PUBLIC_QINIU/);
   assert.match(env, /QINIU_SECRET_KEY=$/m);
@@ -29,6 +31,11 @@ test("uses the planned user-scoped version object key and short-lived signatures
   assert.match(storage, /fsizeLimit/);
 });
 
+test("allows Kodo's content-detected plain text MIME for Markdown uploads", async () => {
+  const storage = await readSource("lib/kodo/client.ts");
+  assert.match(storage, /mimeLimit:\s*input\.mimeType === "text\/markdown"\s*\? "text\/markdown;text\/plain;text\/x-markdown;application\/octet-stream"/);
+});
+
 test("protects upload credentials and private read URLs behind authenticated ownership checks", async () => {
   const uploadRoute = await readSource("app/api/storage/upload-token/route.ts");
   const readRoute = await readSource("app/api/storage/read-url/route.ts");
@@ -40,4 +47,13 @@ test("protects upload credentials and private read URLs behind authenticated own
   assert.match(service, /eq\(documentVersions\.documentId, documentId\)/);
   assert.doesNotMatch(uploadRoute, /secretKey/i);
   assert.doesNotMatch(readRoute, /secretKey/i);
+});
+
+test("discovers the bucket domain instead of requiring a private domain environment variable", async () => {
+  const storage = await readSource("lib/kodo/client.ts");
+
+  assert.match(storage, /function readKodoConfig\(\)[\s\S]*?!accessKey \|\| !secretKey \|\| !bucket \|\| !zone \|\| !uploadHost/);
+  assert.match(storage, /async function resolvePrivateBaseUrl[\s\S]*?listBucketDomains/);
+  assert.match(storage, /async function createPrivateDownloadUrl[\s\S]*?getPrivateBaseUrl/);
+  assert.doesNotMatch(storage, /QINIU_PRIVATE_DOMAIN/);
 });

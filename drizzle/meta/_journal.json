@@ -8,6 +8,13 @@
       "when": 1797312572802,
       "tag": "0000_chief_lily_hollister",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "6",
+      "when": 1797385024536,
+      "tag": "0001_sturdy_siren",
+      "breakpoints": true
     }
   ]
 }

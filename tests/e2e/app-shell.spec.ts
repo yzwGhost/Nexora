@@ -1,6 +1,18 @@
 import { expect, test } from "@playwright/test";
+import { config } from "dotenv";
+
+config({ path: ".env.local", quiet: true });
+
+const initialPassword = process.env.INITIAL_ADMIN_PASSWORD;
 
 test.describe("Nexora application shell", () => {
+  test.beforeEach(async ({ context }) => {
+    test.skip(!initialPassword, "Local authentication secrets are required for shell verification.");
+    const response = await context.request.post("/api/auth/login", {
+      data: { password: initialPassword, username: "ghost666" },
+    });
+    expect(response.status()).toBe(200);
+  });
   test("locks the approved shell to dark mode and exposes its brand assets", async ({ page }) => {
     await page.emulateMedia({ colorScheme: "light" });
     await page.goto("/");

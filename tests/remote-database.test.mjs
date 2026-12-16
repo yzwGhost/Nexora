@@ -8,7 +8,7 @@ config({ quiet: true });
 
 const url = process.env.TURSO_DATABASE_URL;
 const authToken = process.env.TURSO_AUTH_TOKEN;
-const expectedTables = ["users", "sessions", "folders", "documents", "document_versions", "markdown_search"];
+const expectedTables = ["users", "sessions", "folders", "documents", "document_versions", "markdown_search", "upload_intents"];
 
 test(
   "configured Turso database has the expected migrated schema",
@@ -24,7 +24,7 @@ test(
       }
 
       const migrationResult = await client.execute("select count(*) as count from __drizzle_migrations");
-      assert.equal(Number(migrationResult.rows[0].count), 1);
+      assert.equal(Number(migrationResult.rows[0].count), 2);
     } finally {
       await client.close();
     }

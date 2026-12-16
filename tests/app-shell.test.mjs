@@ -53,13 +53,19 @@ test("uses an accessible loader that unmounts without a fixed delay", async () =
 
 test("keeps the files, editor, and preview screens flush below the top bar", async () => {
   const css = await readSource("app/globals.css");
-  const filesPage = await readSource("app/files/page.tsx");
-  const editorPage = await readSource("app/editor/page.tsx");
-  const previewPage = await readSource("app/preview/page.tsx");
+  const filesPage = await readSource("app/(workspace)/files/page.tsx");
+  const editorPage = await readSource("app/(workspace)/editor/page.tsx");
+  const previewPage = await readSource("app/(workspace)/preview/page.tsx");
+  const workspaceLayout = await readSource("app/(workspace)/layout.tsx");
+  const shell = await readSource("components/workspace/workspace-shell.tsx");
 
   assert.match(css, /\.workspace-shell\.is-flush[\s\S]*padding-block:\s*0/);
   assert.match(css, /\.workspace-view--flush[\s\S]*min-height:\s*calc\(100vh - 56px\)/);
-  assert.match(filesPage, /WorkspaceShell activeView="files"/);
-  assert.match(editorPage, /WorkspaceShell activeView="editor"/);
-  assert.match(previewPage, /WorkspaceShell activeView="preview"/);
+  assert.match(filesPage, /FilesView/);
+  assert.match(editorPage, /EditorView/);
+  assert.match(previewPage, /PreviewView/);
+  assert.match(workspaceLayout, /requireCurrentUser/);
+  assert.match(workspaceLayout, /WorkspaceShell/);
+  assert.match(shell, /usePathname/);
+  assert.match(shell, /prefetch=\{true\}/);
 });

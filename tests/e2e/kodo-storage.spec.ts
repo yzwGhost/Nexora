@@ -3,7 +3,7 @@ import { config } from "dotenv";
 
 config({ path: ".env.local", quiet: true });
 const initialPassword = process.env.INITIAL_ADMIN_PASSWORD;
-const canVerifyConfiguredStorage = Boolean(initialPassword && process.env.QINIU_ACCESS_KEY && process.env.QINIU_SECRET_KEY && process.env.QINIU_BUCKET && process.env.QINIU_ZONE && process.env.QINIU_UPLOAD_HOST && process.env.QINIU_PRIVATE_DOMAIN);
+const canVerifyConfiguredStorage = Boolean(initialPassword && process.env.QINIU_ACCESS_KEY && process.env.QINIU_SECRET_KEY && process.env.QINIU_BUCKET && process.env.QINIU_ZONE && process.env.QINIU_UPLOAD_HOST);
 
 test.use({ screenshot: "off", trace: "off" });
 
@@ -24,7 +24,7 @@ test("issues a short-lived upload credential only for an owned document when Kod
   try {
     const credential = await context.request.post("/api/storage/upload-token", { data: { documentId: document.id } });
     expect(credential.status()).toBe(200);
-    await expect(credential.json()).resolves.toEqual(expect.objectContaining({ expiresAt: expect.any(String), key: expect.stringContaining(`nexora/`), token: expect.any(String), uploadHost: expect.any(String) }));
+    await expect(credential.json()).resolves.toEqual(expect.objectContaining({ expiresAt: expect.any(String), key: expect.stringContaining(`nexora/`), token: expect.any(String), uploadUrl: expect.any(String) }));
   } finally {
     await context.request.delete(`/api/metadata/documents/${document.id}`);
   }
