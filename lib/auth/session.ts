@@ -5,9 +5,11 @@ import { createHmac, randomBytes } from "node:crypto";
 import { and, eq, gt } from "drizzle-orm";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
+import { cache } from "react";
 import { NextResponse } from "next/server";
 
 import { createDatabase } from "@/lib/db/client";
+import { invalidateOverviewCache } from "@/lib/overview/service";
 import { sessions, users } from "@/lib/db/schema";
 import { getSessionCookieOptions, readSessionSecret, SESSION_COOKIE_NAME, SESSION_DURATION_SECONDS } from "./config";
 
@@ -28,6 +30,7 @@ export async function createSessionForUser(userId: string) {
     expiresAt,
     createdAt: now,
   });
+  invalidateOverviewCache(userId);
 
   return token;
 }
@@ -56,7 +59,11 @@ export async function deleteSessionByToken(token: string | undefined) {
     return;
   }
 
-  await createDatabase().delete(sessions).where(eq(sessions.id, hashSessionToken(token)));
+  const database = createDatabase();
+  const sessionId = hashSessionToken(token);
+  const [record] = await database.select({ userId: sessions.userId }).from(sessions).where(eq(sessions.id, sessionId)).limit(1);
+  await database.delete(sessions).where(eq(sessions.id, sessionId));
+  if (record) invalidateOverviewCache(record.userId);
 }
 
 export async function getCurrentUser() {
@@ -73,6 +80,10 @@ export async function requireCurrentUser() {
 
   return user;
 }
+
+export const requireCurrentUserCached = cache(async () => {
+  return requireCurrentUser();
+});
 
 export async function requireRouteUser() {
   const user = await getCurrentUser();

@@ -41,7 +41,8 @@ test("supports trash retention, restore, and confirmed permanent deletion with c
   assert.match(trashRoute, /requireRouteUser/);
   assert.match(itemRoute, /requireRouteUser/);
   assert.match(itemRoute, /action !== "restore"/);
-  assert.match(trashView, /window\.confirm/);
+  assert.match(trashView, /AlertDialog/);
+  assert.match(trashView, /确认永久删除/);
   assert.match(trashView, /永久删除/);
   assert.match(trashView, /恢复/);
   assert.match(trashView, /保留 \{retentionDays\} 天/);

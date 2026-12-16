@@ -226,7 +226,7 @@ nexora/{userId}/{documentId}/versions/{versionNumber}-{randomSuffix}.{extension}
 - [x] 将 [UI-COLOR-SPEC.md](engineering/UI-COLOR-SPEC.md) 的所有原始令牌集中定义在全局样式中。
 - [x] 仅使用深色模式，`color-scheme: dark`；不提供主题切换器。
 - [x] 顶栏：全宽、高 56px、内边距 24px，使用 `nexora-logo-dark.svg`。
-- [x] 桌面主内容区域：左右留白 ≤ 100px（1440px 下约 80px）。
+- [x] 桌面主内容区域：左右留白 350px（1440px 下）。
 - [x] 文件、编辑器、预览页：顶栏下无上下留白并延伸至视口底部。
 - [x] 加载器：使用 `nexora-loader.svg`，真实加载完成立即卸载，遵循 `prefers-reduced-motion`。
 - [x] 将静态设计原型逐项映射为可复用组件，避免直接复制整页 HTML。

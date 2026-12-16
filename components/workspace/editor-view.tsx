@@ -2,11 +2,14 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, type FormEvent } from "react";
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { FileTypeIcon } from "@/components/workspace/file-type-icon";
 import { MarkdownContent } from "@/components/workspace/markdown-content";
 
@@ -28,6 +31,9 @@ export function EditorView({ documentId }: { documentId?: string }) {
   const [saveMessage, setSaveMessage] = useState<string | null>(null);
   const [conflict, setConflict] = useState<ConflictRemote | null>(null);
   const [loadToken, setLoadToken] = useState(0);
+  const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
+  const [newDocumentName, setNewDocumentName] = useState("");
+  const [newDocumentError, setNewDocumentError] = useState<string | null>(null);
 
   const isDirty = content !== savedContent;
   const downloadHref = documentId ? `/api/documents/${encodeURIComponent(documentId)}/download` : null;
@@ -112,9 +118,12 @@ export function EditorView({ documentId }: { documentId?: string }) {
     setSaveMessage("已下载本地副本，可重新加载远端后继续编辑。");
   }
 
-  async function createNewDocument() {
-    const name = window.prompt("新 Markdown 文档名称");
-    if (!name) return;
+  async function submitNewDocument(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const name = newDocumentName.trim();
+    if (!name) { setNewDocumentError("文档名称不能为空。"); return; }
+    setNewDocumentError(null);
+    setIsCreateDialogOpen(false);
     const response = await fetch("/api/metadata/documents", {
       body: JSON.stringify({ kind: "markdown", mimeType: "text/markdown", name, parentId: null }),
       headers: { "Content-Type": "application/json" },
@@ -158,7 +167,7 @@ export function EditorView({ documentId }: { documentId?: string }) {
             <h1 className="m-0 text-lg font-semibold text-text-primary">Markdown 编辑器</h1>
             <p className="mt-2 mb-0 leading-relaxed text-text-secondary">新建或从文件库选择 Markdown 文档后，可在此编辑并显式保存。</p>
             <div className="mt-4 flex flex-wrap gap-2.5">
-              <Button onClick={() => void createNewDocument()} type="button">新建 Markdown 文档</Button>
+              <Button onClick={() => { setNewDocumentName(""); setNewDocumentError(null); setIsCreateDialogOpen(true); }} type="button">新建 Markdown 文档</Button>
               <Button asChild variant="outline">
                 <Link className="no-underline" href="/files">前往文件库</Link>
               </Button>
@@ -223,6 +232,26 @@ export function EditorView({ documentId }: { documentId?: string }) {
           </div>
         )}
       </article>
+
+      <Dialog open={isCreateDialogOpen} onOpenChange={(open) => { setIsCreateDialogOpen(open); if (!open) setNewDocumentError(null); }}>
+        <DialogContent className="border-border-default bg-surface-elevated sm:max-w-[420px]">
+          <form onSubmit={(event) => void submitNewDocument(event)}>
+            <DialogHeader>
+              <DialogTitle>新建 Markdown 文档</DialogTitle>
+              <DialogDescription>输入文档名称，创建后将自动进入编辑器。</DialogDescription>
+            </DialogHeader>
+            <div className="grid gap-2 py-4">
+              <Label htmlFor="new-document-name">文档名称</Label>
+              <Input id="new-document-name" autoFocus onChange={(event) => { setNewDocumentName(event.target.value); if (newDocumentError) setNewDocumentError(null); }} placeholder="例如：会议记录.md" value={newDocumentName} />
+              {newDocumentError ? <p className="m-0 text-xs text-error" role="alert">{newDocumentError}</p> : null}
+            </div>
+            <DialogFooter>
+              <Button onClick={() => setIsCreateDialogOpen(false)} type="button" variant="outline">取消</Button>
+              <Button type="submit">创建</Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
     </section>
   );
 }

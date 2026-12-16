@@ -8,6 +8,7 @@ import { createDatabase } from "@/lib/db/client";
 import { documentVersions, documents, markdownSearch, storageCleanupQueue } from "@/lib/db/schema";
 import { markdownToPlainText } from "@/lib/editor/service";
 import { buildObjectKey, createUploadCredentialForKey, getStoredObjectBytes, KodoObjectValidationError } from "@/lib/kodo/client";
+import { invalidateOverviewCache } from "@/lib/overview/service";
 
 export class VersionNotFoundError extends Error {}
 export class VersionForbiddenError extends Error {}
@@ -106,6 +107,7 @@ export async function restoreDocumentVersion(userId: string, documentId: string,
     throw error;
   }
 
+  invalidateOverviewCache(userId);
   return {
     document: { id: document.id, name: document.name, sizeBytes: bytes.byteLength, updatedAt: now.toISOString() },
     version: { createdAt: now.toISOString(), id: newVersionId, versionNumber: nextVersionNumber },

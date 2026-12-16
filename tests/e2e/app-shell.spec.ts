@@ -35,8 +35,8 @@ test.describe("Nexora application shell", () => {
 
     expect(topbarBox?.x).toBe(0);
     expect(topbarBox?.width).toBe(1440);
-    expect(contentBox?.x).toBeGreaterThanOrEqual(70);
-    expect(contentBox?.x).toBeLessThanOrEqual(100);
+    expect(contentBox?.x).toBeGreaterThanOrEqual(340);
+    expect(contentBox?.x).toBeLessThanOrEqual(360);
   });
 
   test("keeps navigation focus visible and exposes all static shell routes", async ({ page }) => {

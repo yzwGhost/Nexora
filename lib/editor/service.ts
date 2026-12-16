@@ -8,6 +8,7 @@ import { createDatabase } from "@/lib/db/client";
 import { documentVersions, documents, markdownSearch, storageCleanupQueue } from "@/lib/db/schema";
 import { buildObjectKey, createUploadCredentialForKey, getStoredObjectBytes, KodoObjectValidationError, MAX_UPLOAD_BYTES } from "@/lib/kodo/client";
 import { getBreadcrumbs } from "@/lib/metadata/service";
+import { invalidateOverviewCache } from "@/lib/overview/service";
 
 export class EditorNotFoundError extends Error {}
 export class EditorForbiddenError extends Error {}
@@ -153,6 +154,7 @@ export async function saveMarkdownDocument(userId: string, documentId: string, i
     throw error;
   }
 
+  invalidateOverviewCache(userId);
   return {
     document: { id: document.id, name: document.name, sizeBytes: contentBytes, updatedAt: now.toISOString() },
     version: { createdAt: now.toISOString(), id: versionId, versionNumber: nextVersionNumber },

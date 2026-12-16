@@ -1,0 +1,2 @@
+CREATE INDEX `document_versions_created_at_index` ON `document_versions` (`created_at`);--> statement-breakpoint
+CREATE INDEX `documents_user_active_updated_index` ON `documents` (`user_id`,`deleted_at`,`updated_at`);

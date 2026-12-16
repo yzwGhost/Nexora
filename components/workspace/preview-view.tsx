@@ -6,6 +6,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Download, RefreshCw } from "lucide-react";
 
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { MarkdownContent } from "@/components/workspace/markdown-content";
@@ -41,6 +42,7 @@ export function PreviewView({ documentId, versionId }: { documentId?: string; ve
   const [versions, setVersions] = useState<VersionItem[]>([]);
   const [versionError, setVersionError] = useState<string | null>(null);
   const [isRestoring, setIsRestoring] = useState(false);
+  const [restoreTarget, setRestoreTarget] = useState<VersionItem | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [mediaError, setMediaError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
@@ -103,7 +105,6 @@ export function PreviewView({ documentId, versionId }: { documentId?: string; ve
 
   async function restoreVersion(version: VersionItem) {
     if (!documentId || isRestoring) return;
-    if (!window.confirm(`确认将 v${version.versionNumber} 恢复为新的当前版本？历史版本不会被覆盖。`)) return;
     setIsRestoring(true);
     setVersionError(null);
     try {
@@ -116,6 +117,7 @@ export function PreviewView({ documentId, versionId }: { documentId?: string; ve
       setVersionError(restoreError instanceof Error ? restoreError.message : "恢复版本失败");
     } finally {
       setIsRestoring(false);
+      setRestoreTarget(null);
     }
   }
 
@@ -169,7 +171,7 @@ export function PreviewView({ documentId, versionId }: { documentId?: string; ve
                     <div className="version-actions mt-0.5 flex gap-2">
                       <Link className="text-text-link underline underline-offset-[3px]" href={`/preview?documentId=${encodeURIComponent(documentId)}&versionId=${encodeURIComponent(version.id)}`}>查看</Link>
                       {!version.isCurrent ? (
-                        <Button className="h-auto p-0 text-[11px] text-text-link underline underline-offset-[3px]" disabled={isRestoring} onClick={() => void restoreVersion(version)} size="xs" type="button" variant="link">恢复</Button>
+                        <Button className="h-auto p-0 text-[11px] text-text-link underline underline-offset-[3px]" disabled={isRestoring} onClick={() => setRestoreTarget(version)} size="xs" type="button" variant="link">恢复</Button>
                       ) : null}
                     </div>
                   </li>
@@ -250,6 +252,19 @@ export function PreviewView({ documentId, versionId }: { documentId?: string; ve
           ) : null}
         </div>
       </div>
+
+      <AlertDialog open={restoreTarget !== null} onOpenChange={(open) => { if (!open) setRestoreTarget(null); }}>
+        <AlertDialogContent className="border-border-default bg-surface-elevated">
+          <AlertDialogHeader>
+            <AlertDialogTitle>确认恢复历史版本？</AlertDialogTitle>
+            <AlertDialogDescription>{restoreTarget ? `确认将 v${restoreTarget.versionNumber} 恢复为新的当前版本？历史版本不会被覆盖。` : ""}</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>取消</AlertDialogCancel>
+            <AlertDialogAction disabled={isRestoring} onClick={() => { if (restoreTarget) void restoreVersion(restoreTarget); }}>确认恢复</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </section>
   );
 }

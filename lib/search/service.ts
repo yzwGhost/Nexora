@@ -32,7 +32,6 @@ export async function searchWorkspace(userId: string, rawQuery: string) {
   if (!query) return { documents: [], folders: [], query: "" };
   if (query.length > 200) throw new SearchValidationError("搜索关键词过长。");
   const client = createDatabaseClient();
-  try {
     const escapedQuery = query.replace(/[\\%_]/g, (character) => `\\${character}`);
     const pattern = `%${escapedQuery}%`;
     const [folderResult, nameResult] = await Promise.all([
@@ -75,7 +74,4 @@ export async function searchWorkspace(userId: string, rawQuery: string) {
     }
 
     return { documents: [...documents.values()], folders, query };
-  } finally {
-    client.close();
-  }
 }

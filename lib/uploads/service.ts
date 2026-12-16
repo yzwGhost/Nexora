@@ -6,6 +6,7 @@ import { createDatabase } from "@/lib/db/client";
 import { documentVersions, documents, uploadIntents } from "@/lib/db/schema";
 import { ALLOWED_MIME_TYPES, buildObjectKey, createUploadCredentialForKey, getStoredObjectBytes, getStoredObjectMetadata, MAX_UPLOAD_BYTES, UPLOAD_TOKEN_TTL_SECONDS } from "@/lib/kodo/client";
 import { assertNameIsAvailable, assertParentIsAvailable } from "@/lib/metadata/service";
+import { invalidateOverviewCache } from "@/lib/overview/service";
 
 const acceptedFiles = {
   "application/pdf": { extensions: [".pdf"], kind: "pdf" },
@@ -117,5 +118,6 @@ export async function completeUploadIntent(userId: string, input: { intentId: un
     await transaction.update(documents).set({ currentVersionId: versionId, updatedAt: now }).where(and(eq(documents.id, document.id), eq(documents.userId, userId)));
     await transaction.delete(uploadIntents).where(and(eq(uploadIntents.id, intent.id), eq(uploadIntents.userId, userId)));
   });
+  invalidateOverviewCache(userId);
   return { ...document, currentVersionId: versionId };
 }

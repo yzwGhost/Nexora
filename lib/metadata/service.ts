@@ -4,6 +4,7 @@ import { and, desc, eq, inArray, isNotNull, isNull, lt, ne } from "drizzle-orm";
 
 import { createDatabase } from "@/lib/db/client";
 import { documentKinds, documentVersions, documents, folders, storageCleanupQueue } from "@/lib/db/schema";
+import { invalidateOverviewCache } from "@/lib/overview/service";
 
 export class MetadataConflictError extends Error {}
 export class MetadataNotFoundError extends Error {}
@@ -60,6 +61,7 @@ export async function createFolder(userId: string, input: FolderInput) {
   const now = new Date();
   const folder = { id: crypto.randomUUID(), userId, parentId, name, createdAt: now, updatedAt: now };
   await createDatabase().insert(folders).values(folder);
+  invalidateOverviewCache(userId);
   return folder;
 }
 
@@ -72,6 +74,7 @@ export async function createDocument(userId: string, input: DocumentInput) {
   const now = new Date();
   const document = { id: crypto.randomUUID(), userId, folderId, name, kind: input.kind, mimeType: input.mimeType ?? "text/markdown", sizeBytes: input.sizeBytes ?? 0, createdAt: now, updatedAt: now };
   await createDatabase().insert(documents).values(document);
+  invalidateOverviewCache(userId);
   return document;
 }
 
@@ -80,6 +83,7 @@ export async function renameFolder(userId: string, folderId: string, name: strin
   const nextName = normaliseName(name);
   await assertNameIsAvailable(userId, nextName, folder.parentId, folderId);
   await createDatabase().update(folders).set({ name: nextName, updatedAt: new Date() }).where(and(eq(folders.id, folderId), eq(folders.userId, userId)));
+  invalidateOverviewCache(userId);
 }
 
 export async function renameDocument(userId: string, documentId: string, name: string) {
@@ -88,6 +92,7 @@ export async function renameDocument(userId: string, documentId: string, name: s
   const nextName = normaliseName(name);
   await assertNameIsAvailable(userId, nextName, document.folderId, documentId);
   await createDatabase().update(documents).set({ name: nextName, updatedAt: new Date() }).where(and(eq(documents.id, documentId), eq(documents.userId, userId)));
+  invalidateOverviewCache(userId);
 }
 
 export async function moveFolder(userId: string, folderId: string, destinationFolderId: string | null) {
@@ -96,6 +101,7 @@ export async function moveFolder(userId: string, folderId: string, destinationFo
   await assertParentIsAvailable(userId, destinationFolderId);
   await assertNameIsAvailable(userId, folder.name, destinationFolderId, folderId);
   await createDatabase().update(folders).set({ parentId: destinationFolderId, updatedAt: new Date() }).where(and(eq(folders.id, folderId), eq(folders.userId, userId)));
+  invalidateOverviewCache(userId);
 }
 
 export async function moveDocument(userId: string, documentId: string, destinationFolderId: string | null) {
@@ -104,6 +110,7 @@ export async function moveDocument(userId: string, documentId: string, destinati
   await assertParentIsAvailable(userId, destinationFolderId);
   await assertNameIsAvailable(userId, document.name, destinationFolderId, documentId);
   await createDatabase().update(documents).set({ folderId: destinationFolderId, updatedAt: new Date() }).where(and(eq(documents.id, documentId), eq(documents.userId, userId)));
+  invalidateOverviewCache(userId);
 }
 
 export async function softDeleteFolder(userId: string, folderId: string) {
@@ -116,11 +123,13 @@ export async function softDeleteFolder(userId: string, folderId: string) {
   const now = new Date();
   await createDatabase().update(folders).set({ deletedAt: now, updatedAt: now }).where(and(eq(folders.userId, userId), inArray(folders.id, [...ids])));
   await createDatabase().update(documents).set({ deletedAt: now, updatedAt: now }).where(and(eq(documents.userId, userId), inArray(documents.folderId, [...ids])));
+  invalidateOverviewCache(userId);
 }
 
 export async function softDeleteDocument(userId: string, documentId: string) {
   const result = await createDatabase().update(documents).set({ deletedAt: new Date(), updatedAt: new Date() }).where(and(activeDocumentScope(userId), eq(documents.id, documentId)));
   if (result.rowsAffected === 0) throw new MetadataNotFoundError("文档不存在。");
+  invalidateOverviewCache(userId);
 }
 
 async function buildFileTree(userId: string) {
@@ -200,6 +209,7 @@ export async function restoreDocument(userId: string, documentId: string) {
   await assertNameIsAvailable(userId, document.name, destinationFolderId, document.id);
   const now = new Date();
   await createDatabase().update(documents).set({ deletedAt: null, folderId: destinationFolderId, updatedAt: now }).where(and(eq(documents.id, documentId), eq(documents.userId, userId)));
+  invalidateOverviewCache(userId);
   return { folderId: destinationFolderId, id: document.id, name: document.name };
 }
 
@@ -229,6 +239,7 @@ export async function restoreFolder(userId: string, folderId: string) {
     await transaction.update(folders).set({ parentId: destinationParentId, updatedAt: now }).where(and(eq(folders.id, folder.id), eq(folders.userId, userId)));
     await transaction.update(documents).set({ deletedAt: null, updatedAt: now }).where(and(eq(documents.userId, userId), inArray(documents.folderId, [...subtreeIds]), isNotNull(documents.deletedAt)));
   });
+  invalidateOverviewCache(userId);
   return { id: folder.id, name: folder.name, parentId: destinationParentId };
 }
 
@@ -242,6 +253,7 @@ export async function permanentlyDeleteDocument(userId: string, documentId: stri
     }
     await transaction.delete(documents).where(and(eq(documents.id, document.id), eq(documents.userId, userId)));
   });
+  invalidateOverviewCache(userId);
   return { id: document.id, name: document.name };
 }
 
@@ -270,6 +282,7 @@ export async function permanentlyDeleteFolder(userId: string, folderId: string) 
     if (documentIds.length) await transaction.delete(documents).where(and(eq(documents.userId, userId), inArray(documents.id, documentIds)));
     await transaction.delete(folders).where(and(eq(folders.userId, userId), inArray(folders.id, folderIds)));
   });
+  invalidateOverviewCache(userId);
   return { id: folder.id, name: folder.name };
 }
 

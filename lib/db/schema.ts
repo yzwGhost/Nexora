@@ -70,7 +70,10 @@ export const documents = sqliteTable(
     createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
     updatedAt: integer("updated_at", { mode: "timestamp_ms" }).notNull(),
   },
-  (table) => [index("documents_user_folder_index").on(table.userId, table.folderId)],
+  (table) => [
+    index("documents_user_folder_index").on(table.userId, table.folderId),
+    index("documents_user_active_updated_index").on(table.userId, table.deletedAt, table.updatedAt),
+  ],
 );
 
 export const documentVersions = sqliteTable(
@@ -89,6 +92,7 @@ export const documentVersions = sqliteTable(
   (table) => [
     uniqueIndex("document_versions_document_version_unique").on(table.documentId, table.versionNumber),
     uniqueIndex("document_versions_storage_key_unique").on(table.storageKey),
+    index("document_versions_created_at_index").on(table.createdAt),
   ],
 );
 

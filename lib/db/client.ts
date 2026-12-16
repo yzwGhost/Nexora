@@ -26,11 +26,25 @@ function readDatabaseConfig() {
   return { authToken, url };
 }
 
+type SharedClient = ReturnType<typeof createClient>;
+
+let sharedClient: SharedClient | null = null;
+let sharedConfigKey = "";
+
+function getSharedClient() {
+  const config = readDatabaseConfig();
+  const key = `${config.url}\n${config.authToken}`;
+  if (!sharedClient || sharedConfigKey !== key) {
+    sharedClient = createClient({ authToken: config.authToken, url: config.url });
+    sharedConfigKey = key;
+  }
+  return sharedClient;
+}
+
 export function createDatabaseClient() {
-  const { authToken, url } = readDatabaseConfig();
-  return createClient({ authToken, url });
+  return getSharedClient();
 }
 
 export function createDatabase() {
-  return drizzle({ client: createDatabaseClient(), schema });
+  return drizzle({ client: getSharedClient(), schema });
 }

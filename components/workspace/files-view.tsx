@@ -7,11 +7,14 @@ import { useCallback, useEffect, useRef, useState, type FormEvent } from "react"
 import { ChevronDown, ChevronRight, FilePlus2, FolderPlus, LayoutGrid, List, MoreHorizontal, RotateCcw, Search, Upload, X } from "lucide-react";
 
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { Progress } from "@/components/ui/progress";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { FileTypeIcon } from "@/components/workspace/file-type-icon";
@@ -28,6 +31,9 @@ type SearchResults = { documents: SearchDocument[]; folders: SearchFolder[]; que
 type DisplayFolder = { id: string; name: string; parentId?: string | null; children?: Folder[]; documents?: Document[] };
 type DisplayDocument = Document & { snippet?: string };
 type ViewMode = "grid" | "list";
+type FormDialogKind = "create-document" | "create-folder" | "rename-document" | "rename-folder";
+type FormDialogState = { kind: FormDialogKind; id?: string; currentName?: string; title: string; description: string; label: string; placeholder: string; confirmLabel: string };
+type DeleteTarget = { kind: "folders" | "documents"; id: string; name: string };
 
 const supportedMimeTypes = new Set(["application/pdf", "image/png", "image/jpeg", "image/webp", "image/gif", "text/markdown"]);
 const fallbackMimeTypes: Record<string, string> = { gif: "image/gif", jpeg: "image/jpeg", jpg: "image/jpeg", markdown: "text/markdown", md: "text/markdown", pdf: "application/pdf", png: "image/png", webp: "image/webp" };
@@ -35,6 +41,12 @@ const linkActionClass = "rounded px-1 py-0.5 text-[11.5px] text-text-link transi
 const rowClass = "file-row border-border-subtle hover:bg-surface-hover";
 const cellClass = "px-[18px] py-2.5 text-text-secondary";
 const cardClass = "group/card relative flex min-h-[196px] min-w-0 flex-col items-center justify-center rounded-[10px] bg-transparent px-3.5 pt-[26px] pb-[18px] text-center transition-colors hover:bg-surface-hover";
+const MIN_DELETE_LOADING_MS = 600;
+
+function waitForMinimumLoading(startedAt: number) {
+  const remaining = MIN_DELETE_LOADING_MS - (Date.now() - startedAt);
+  return remaining > 0 ? new Promise<void>((resolve) => window.setTimeout(resolve, remaining)) : Promise.resolve();
+}
 
 function fileMimeType(file: File) {
   const declared = file.type.toLowerCase();
@@ -128,6 +140,10 @@ export function FilesView() {
   const [submittedQuery, setSubmittedQuery] = useState("");
   const [searchResults, setSearchResults] = useState<SearchResults | null>(null);
   const [isSearching, setIsSearching] = useState(false);
+  const [formDialog, setFormDialog] = useState<FormDialogState | null>(null);
+  const [formValue, setFormValue] = useState("");
+  const [formError, setFormError] = useState<string | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<DeleteTarget | null>(null);
 
   const load = useCallback(async (nextFolderId: string | null, refreshTree = false) => {
     const requestId = ++loadRequestId.current;
@@ -179,8 +195,57 @@ export function FilesView() {
     });
   }
 
-  async function create(kind: "folder" | "document") {
-    const name = window.prompt(kind === "folder" ? "新文件夹名称" : "新 Markdown 文档名称");
+  function openCreateDialog(kind: "folder" | "document") {
+    setFormValue("");
+    setFormError(null);
+    setFormDialog({
+      kind: kind === "folder" ? "create-folder" : "create-document",
+      title: kind === "folder" ? "新建文件夹" : "新建 Markdown 文档",
+      description: kind === "folder" ? "在当前文件夹下创建一个新文件夹。" : "创建 Markdown 文档后将自动进入编辑器。",
+      label: kind === "folder" ? "文件夹名称" : "文档名称",
+      placeholder: kind === "folder" ? "例如：项目文档" : "例如：会议记录.md",
+      confirmLabel: "创建",
+    });
+  }
+
+  function openRenameDialog(kind: "folders" | "documents", id: string, currentName: string) {
+    setFormValue(currentName);
+    setFormError(null);
+    setFormDialog({
+      kind: kind === "folders" ? "rename-folder" : "rename-document",
+      id,
+      currentName,
+      title: kind === "folders" ? "重命名文件夹" : "重命名文档",
+      description: "输入新的名称。",
+      label: "新名称",
+      placeholder: currentName,
+      confirmLabel: "保存",
+    });
+  }
+
+  async function submitForm(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!formDialog || pendingAction) return;
+    const name = formValue.trim();
+    if (!name) { setFormError("名称不能为空。"); return; }
+    const dialog = formDialog;
+    setFormError(null);
+    if ((dialog.kind === "rename-folder" || dialog.kind === "rename-document") && name === dialog.currentName) { setFormDialog(null); return; }
+    setFormDialog(null);
+    if (dialog.kind === "create-folder") { await create("folder", name); return; }
+    if (dialog.kind === "create-document") { await create("document", name); return; }
+    if (dialog.kind === "rename-folder" && dialog.id) { await rename("folders", dialog.id, name); return; }
+    if (dialog.kind === "rename-document" && dialog.id) { await rename("documents", dialog.id, name); }
+  }
+
+  async function confirmRemove() {
+    if (!deleteTarget || pendingAction) return;
+    const target = deleteTarget;
+    setDeleteTarget(null);
+    await remove(target.kind, target.id);
+  }
+
+  async function create(kind: "folder" | "document", name: string) {
     if (!name) return;
     setPendingAction(kind === "folder" ? "正在创建文件夹…" : "正在创建 Markdown…");
     try {
@@ -222,8 +287,8 @@ export function FilesView() {
     }
   }
 
-  async function rename(kind: "folders" | "documents", id: string, currentName: string) {
-    const name = window.prompt("新名称", currentName); if (!name || name === currentName) return;
+  async function rename(kind: "folders" | "documents", id: string, name: string) {
+    if (!name) return;
     setPendingAction("正在重命名…");
     try {
       const response = await fetch(`/api/metadata/${kind}/${id}`, { body: JSON.stringify({ name }), headers: { "Content-Type": "application/json" }, method: "PATCH" });
@@ -234,12 +299,13 @@ export function FilesView() {
   }
 
   async function remove(kind: "folders" | "documents", id: string) {
-    if (!window.confirm("确认移入回收站？")) return;
+    const startedAt = Date.now();
     setPendingAction("正在移入回收站…");
     try {
       const response = await fetch(`/api/metadata/${kind}/${id}`, { method: "DELETE" });
       if (!response.ok) { setError((await response.json().catch(() => ({ error: "删除失败" }))).error); return; } await load(folderId, true);
     } finally {
+      await waitForMinimumLoading(startedAt);
       setPendingAction(null);
     }
   }
@@ -287,8 +353,8 @@ export function FilesView() {
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
-        <DropdownMenuItem onSelect={() => void rename(kind, id, name)}>重命名</DropdownMenuItem>
-        <DropdownMenuItem className="text-error" onSelect={() => void remove(kind, id)}>删除</DropdownMenuItem>
+        <DropdownMenuItem onSelect={() => openRenameDialog(kind, id, name)}>重命名</DropdownMenuItem>
+        <DropdownMenuItem className="text-error" onSelect={() => setDeleteTarget({ kind, id, name })}>删除</DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
   );
@@ -347,10 +413,10 @@ export function FilesView() {
             文件
           </span>
           <div className="flex items-center gap-0.5">
-            <Button aria-label="新建文件夹" className="size-7 p-0 text-text-secondary" disabled={isMutating} onClick={() => void create("folder")} size="icon" type="button" variant="ghost">
+            <Button aria-label="新建文件夹" className="size-7 p-0 text-text-secondary" disabled={isMutating} onClick={() => openCreateDialog("folder")} size="icon" type="button" variant="ghost">
               <FolderPlus aria-hidden="true" />
             </Button>
-            <Button aria-label="新建 Markdown" className="size-7 p-0 text-text-secondary" disabled={isMutating} onClick={() => void create("document")} size="icon" type="button" variant="ghost">
+            <Button aria-label="新建 Markdown" className="size-7 p-0 text-text-secondary" disabled={isMutating} onClick={() => openCreateDialog("document")} size="icon" type="button" variant="ghost">
               <FilePlus2 aria-hidden="true" />
             </Button>
           </div>
@@ -439,11 +505,11 @@ export function FilesView() {
               {displayDocuments.length} 个文件
             </div>
             <div className="flex flex-wrap items-center gap-2">
-              <Button disabled={isMutating} onClick={() => void create("folder")} size="sm" type="button" variant="outline">
+              <Button disabled={isMutating} onClick={() => openCreateDialog("folder")} size="sm" type="button" variant="outline">
                 <FolderPlus aria-hidden="true" />
                 新建文件夹
               </Button>
-              <Button disabled={isMutating} onClick={() => void create("document")} size="sm" type="button" variant="outline">
+              <Button disabled={isMutating} onClick={() => openCreateDialog("document")} size="sm" type="button" variant="outline">
                 <FilePlus2 aria-hidden="true" />
                 新建 Markdown
               </Button>
@@ -590,6 +656,39 @@ export function FilesView() {
           ) : null}
         </div>
       </div>
+
+      <Dialog open={formDialog !== null} onOpenChange={(open) => { if (!open) { setFormDialog(null); setFormError(null); } }}>
+        <DialogContent className="border-border-default bg-surface-elevated sm:max-w-[420px]">
+          <form onSubmit={(event) => void submitForm(event)}>
+            <DialogHeader>
+              <DialogTitle>{formDialog?.title ?? ""}</DialogTitle>
+              <DialogDescription>{formDialog?.description ?? ""}</DialogDescription>
+            </DialogHeader>
+            <div className="grid gap-2 py-4">
+              <Label htmlFor="file-dialog-name">{formDialog?.label ?? "名称"}</Label>
+              <Input id="file-dialog-name" autoFocus onChange={(event) => { setFormValue(event.target.value); if (formError) setFormError(null); }} placeholder={formDialog?.placeholder} value={formValue} />
+              {formError ? <p className="m-0 text-xs text-error" role="alert">{formError}</p> : null}
+            </div>
+            <DialogFooter>
+              <Button onClick={() => { setFormDialog(null); setFormError(null); }} type="button" variant="outline">取消</Button>
+              <Button disabled={pendingAction !== null} type="submit">{formDialog?.confirmLabel ?? "确认"}</Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+
+      <AlertDialog open={deleteTarget !== null} onOpenChange={(open) => { if (!open) setDeleteTarget(null); }}>
+        <AlertDialogContent className="border-border-default bg-surface-elevated">
+          <AlertDialogHeader>
+            <AlertDialogTitle>移入回收站？</AlertDialogTitle>
+            <AlertDialogDescription>{deleteTarget ? `确认将“${deleteTarget.name}”移入回收站？可在回收站中恢复。` : ""}</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>取消</AlertDialogCancel>
+            <AlertDialogAction onClick={() => void confirmRemove()} variant="destructive">移入回收站</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </Card>
   );
 }

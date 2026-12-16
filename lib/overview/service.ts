@@ -1,26 +1,36 @@
 import "server-only";
 
-import { and, count, desc, eq, gt, isNull } from "drizzle-orm";
+import { and, desc, eq, isNull, sql } from "drizzle-orm";
 
 import { createDatabase } from "@/lib/db/client";
-import { documentVersions, documents, sessions } from "@/lib/db/schema";
+import { documentVersions, documents } from "@/lib/db/schema";
 import type { OverviewData } from "@/lib/overview/types";
 
-export async function getOverviewData(userId: string): Promise<OverviewData> {
+const OVERVIEW_CACHE_TTL_MS = 30_000;
+
+type OverviewCacheEntry = { data: OverviewData; expiresAt: number };
+const overviewCache = new Map<string, OverviewCacheEntry>();
+
+export function invalidateOverviewCache(userId: string) {
+  overviewCache.delete(userId);
+}
+
+export function invalidateAllOverviewCaches() {
+  overviewCache.clear();
+}
+
+async function loadOverviewData(userId: string): Promise<OverviewData> {
   const database = createDatabase();
-  const now = new Date();
+  const nowMs = Date.now();
   const activeDocumentScope = and(eq(documents.userId, userId), isNull(documents.deletedAt));
 
-  const [sessionCountRows, markdownCountRows, totalCountRows, recentDocumentRows, activityRows] = await Promise.all([
-    database
-      .select({ value: count() })
-      .from(sessions)
-      .where(and(eq(sessions.userId, userId), gt(sessions.expiresAt, now))),
-    database
-      .select({ value: count() })
-      .from(documents)
-      .where(and(activeDocumentScope, eq(documents.kind, "markdown"))),
-    database.select({ value: count() }).from(documents).where(activeDocumentScope),
+  const [countRow, recentDocumentRows, activityRows] = await Promise.all([
+    database.get<{ active_sessions: number; markdown_documents: number; total_documents: number }>(sql`
+      select
+        (select count(*) from sessions where user_id = ${userId} and expires_at > ${nowMs}) as active_sessions,
+        (select count(*) from documents where user_id = ${userId} and deleted_at is null and kind = 'markdown') as markdown_documents,
+        (select count(*) from documents where user_id = ${userId} and deleted_at is null) as total_documents
+    `),
     database
       .select({ id: documents.id, kind: documents.kind, name: documents.name, updatedAt: documents.updatedAt })
       .from(documents)
@@ -57,10 +67,19 @@ export async function getOverviewData(userId: string): Promise<OverviewData> {
       id: activity.id,
       versionNumber: activity.versionNumber,
     })),
-    activeSessions: Number(sessionCountRows[0]?.value ?? 0),
+    activeSessions: Number(countRow?.active_sessions ?? 0),
     lastSyncedAt: recentDocuments[0]?.updatedAt ?? null,
-    markdownDocuments: Number(markdownCountRows[0]?.value ?? 0),
+    markdownDocuments: Number(countRow?.markdown_documents ?? 0),
     recentDocuments,
-    totalDocuments: Number(totalCountRows[0]?.value ?? 0),
+    totalDocuments: Number(countRow?.total_documents ?? 0),
   };
+}
+
+export async function getOverviewData(userId: string): Promise<OverviewData> {
+  const cached = overviewCache.get(userId);
+  if (cached && cached.expiresAt > Date.now()) return cached.data;
+
+  const data = await loadOverviewData(userId);
+  overviewCache.set(userId, { data, expiresAt: Date.now() + OVERVIEW_CACHE_TTL_MS });
+  return data;
 }

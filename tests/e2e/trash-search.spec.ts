@@ -52,8 +52,8 @@ test("searches, restores versions, and restores or permanently deletes from tras
     await expect(history).toContainText("版本历史");
     await expect(history).toContainText("v2");
     await expect(history).toContainText("当前");
-    page.once("dialog", (dialog) => void dialog.accept());
     await history.getByRole("button", { name: "恢复" }).click();
+    await page.getByRole("alertdialog").getByRole("button", { name: "确认恢复" }).click();
     await expect(history).toContainText("v3", { timeout: 15000 });
     await expect(history.locator("li.current")).toContainText("v3", { timeout: 15000 });
 
@@ -81,8 +81,8 @@ test("searches, restores versions, and restores or permanently deletes from tras
     await page.goto("/trash");
     const permanentRow = page.locator(".trash-row", { hasText: name });
     await expect(permanentRow).toBeVisible();
-    page.once("dialog", (dialog) => void dialog.accept());
     await permanentRow.getByRole("button", { name: "永久删除" }).click();
+    await page.getByRole("alertdialog").getByRole("button", { name: "确认永久删除" }).click();
     await expect(permanentRow).toHaveCount(0);
     expect((await context.request.get(`/api/documents/${document.id}/edit`)).status()).toBe(404);
   } finally {
