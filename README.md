@@ -2,7 +2,7 @@
 
 Nexora 是一个仅 Web 端的个人数字工作空间，用于管理 Markdown、PDF 和图片。
 
-当前仓库已完成 **T09：版本历史、回收站与搜索**，下一阶段为 T10 双机验收与可靠性。快速查看当前执行位置请见 [开发进度](docs/PROGRESS.md)；完整路线图见 [开发计划](docs/DEVELOPMENT-PLAN.md)，视觉规范见 [UI 配色规范](docs/engineering/UI-COLOR-SPEC.md)。
+当前仓库已完成 **T10：双机验收、备份与交付**，项目全部阶段 T00–T10 已完成。真实第二台电脑可按 [交付与运维手册](docs/DELIVERY.md) 复核。快速查看当前执行位置请见 [开发进度](docs/PROGRESS.md)；完整路线图见 [开发计划](docs/DEVELOPMENT-PLAN.md)，视觉规范见 [UI 配色规范](docs/engineering/UI-COLOR-SPEC.md)。
 
 ## 本地运行
 
@@ -36,6 +36,10 @@ pnpm typecheck
 pnpm test
 pnpm build
 ```
+
+## 交付、备份与凭证轮换
+
+双机验收清单、数据导出/Turso 备份与凭证轮换恢复步骤见 [交付与运维手册](docs/DELIVERY.md)。
 
 ## 浏览器验收
 

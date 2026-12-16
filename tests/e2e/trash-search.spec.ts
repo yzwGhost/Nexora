@@ -38,7 +38,9 @@ test("searches, restores versions, and restores or permanently deletes from tras
     expect(versions.status()).toBe(200);
     await expect(versions.json()).resolves.toEqual(expect.objectContaining({ versions: expect.arrayContaining([expect.objectContaining({ versionNumber: 2, isCurrent: true }), expect.objectContaining({ versionNumber: 1, isCurrent: false })]) }));
 
+    const filesLoaded = page.waitForResponse((response) => response.url().includes("/api/metadata/folders") && response.ok());
     await page.goto("/files");
+    await filesLoaded;
     await page.locator("#file-search").fill(keyword);
     await page.getByRole("button", { name: "搜索", exact: true }).click();
     await expect(page.locator(".search-summary")).toContainText(keyword);

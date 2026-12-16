@@ -25,6 +25,7 @@ export function EditorView({ documentId }: { documentId?: string }) {
   const [loadToken, setLoadToken] = useState(0);
 
   const isDirty = content !== savedContent;
+  const downloadHref = documentId ? `/api/documents/${encodeURIComponent(documentId)}/download` : null;
 
   useEffect(() => {
     if (!documentId) return undefined;
@@ -129,6 +130,7 @@ export function EditorView({ documentId }: { documentId?: string }) {
           <span>{editorDocument?.name ?? "未选择文档"}</span>
           {editorDocument ? <span className="editor-state">{isSaving ? "正在保存…" : isDirty ? "有未保存更改" : "已保存"}</span> : null}
           {documentId && editorDocument ? <Link className="button" href={`/preview?documentId=${encodeURIComponent(documentId)}`}>历史版本</Link> : <button className="button" disabled type="button">历史版本</button>}
+          {documentId && editorDocument && downloadHref ? <a className="button" download href={downloadHref}>导出 Markdown</a> : null}
           {editorDocument ? <button className="button primary editor-save" disabled={isSaving || !isDirty} onClick={() => void save()} type="button">{isSaving ? "保存中…" : "保存"}</button> : null}
         </header>
         {!documentId ? (
