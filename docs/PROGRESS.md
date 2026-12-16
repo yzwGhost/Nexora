@@ -3,9 +3,9 @@
 > **用途：** 本文件是项目执行进度的单一、快速查看入口。每完成、暂停或恢复一个任务时都应同步更新；详细需求、边界与验收标准以 [DEVELOPMENT-PLAN.md](DEVELOPMENT-PLAN.md) 为准。
 >
 > **最后更新：** 2026-12-16
-> **当前阶段：** T09 — 版本历史、回收站与搜索（未开始）
+> **当前阶段：** T10 — 双机验收与可靠性（未开始）
 > **当前分支：** `main`
-> **最新本地提交：** `4f7c003 完成T06文件上传与T07预览下载功能`
+> **最新本地提交：** `b6dfc17 完成T08 Markdown编辑与保存冲突处理`
 
 ## 当前状态
 
@@ -20,23 +20,34 @@
 | T06 上传与文件库 | 已完成 | 受控上传意图、精确 Key/MIME/大小令牌、Kodo 对象复核、首版本元数据持久化；支持在指定文件夹上传并刷新列表。 |
 | T07 预览与下载 | 已完成 | 图片原色预览、PDF.js 分页预览、Markdown 服务端读取与代码高亮、短时签名 URL 自动刷新、受控下载及归属/版本校验。 |
 | T08 Markdown 编辑与冲突 | 已完成 | 新建/打开 Markdown、实时预览、显式保存、版本号乐观并发控制、Kodo 新对象 + 数据库事务更新当前版本与搜索索引、409 冲突重新加载 / 保留本地副本。 |
-| T09–T10 | 未开始 | 必须按 [开发计划](DEVELOPMENT-PLAN.md) 中的前置顺序执行。 |
+| T09 版本历史、回收站与搜索 | 已完成 | 版本历史查看与恢复为新版本、回收站 30 天保留/恢复/永久删除、名称搜索与 Markdown FTS5 全文搜索。 |
+| T10 | 未开始 | 双机验收、备份导出与可靠性检查。 |
 
-## 下一任务：T09 — 版本历史、回收站与搜索
+## 下一任务：T10 — 双机验收与可靠性
 
 开始前先阅读：
 
 1. [AGENTS.md](../AGENTS.md)
-2. [DEVELOPMENT-PLAN.md](DEVELOPMENT-PLAN.md) 中 T09 清单，以及 T06/T07/T08 的版本、对象和并发控制约束
+2. [DEVELOPMENT-PLAN.md](DEVELOPMENT-PLAN.md) 中 T10 清单，以及 T06–T09 的上传、预览、编辑、版本、回收站与搜索约束
 3. [README.md](../README.md)
 
 ### 实施边界
 
-- 显示 Markdown 与二进制文件版本历史；恢复历史版本时创建一个新的当前版本，不覆盖历史对象。
-- 回收站保留期限和永久删除二次确认。
-- 名称搜索为首版必做；Markdown 全文搜索使用 Turso 可支持的 FTS 方案，确认其迁移和中文分词限制。
+- 在两台电脑使用同一套远端 Turso 与 Kodo 配置验收上传、预览、下载、编辑、冲突、恢复和同步。
+- 验证登录退出、过期 Session、错误上传、Kodo 故障和 Turso 不可用提示。
+- 实现或记录数据导出：下载原文件、导出 Markdown；记录 Turso 备份/导出办法。
+- 记录凭证轮换与恢复步骤；检查 Git diff 确认不包含 `.env.local` 或密钥。
+- 在 1440px 与窄屏检查布局，确认无水平意外溢出、键盘可聚焦、关键状态不只由颜色传达、图片/PDF 保持原始颜色。
 - 写 Next.js 代码前，依照 `AGENTS.md` 阅读当前安装版本的 Next.js 文档。
-- 按 RED → GREEN → REFACTOR → 完整验证流程执行；除非用户明确要求，不自动提交或推送。
+- 除非用户明确要求，不自动提交或推送。
+
+### T09 完成记录
+
+- **版本历史：** 新增 `GET /api/documents/[documentId]/versions` 与 `POST /api/documents/[documentId]/versions/[versionId]/restore`；预览页展示版本列表、当前版本标记、历史版本查看与恢复。恢复时会读取历史对象字节并写入新的 Kodo 对象 key，插入新的版本记录并更新当前版本与搜索索引，不修改旧版本对象。
+- **回收站：** 软删除的文档与文件夹进入回收站，默认保留 30 天；`GET /api/trash` 列出条目并清理到期条目，支持按条目恢复（文件夹恢复子树）和永久删除（需二次确认，删除前将 Kodo 对象 key 写入 `storage_cleanup_queue`）。新增主导航“回收站”页面。
+- **搜索：** `GET /api/search?q=` 支持文件名/文件夹名搜索与 Markdown 正文搜索；全文索引使用 FTS5 `trigram`，通过触发器随 `markdown_search` 同步。查询长度 ≥3 使用 FTS，<3 回退到 `instr` 子串扫描；中文无空格文本按三元组子串匹配，未引入额外分词词典。
+- **迁移：** 新增自定义迁移 `drizzle/0003_markdown_fts.sql`，已执行 `pnpm db:migrate`。
+- **测试：** 新增 `tests/trash-search.test.mjs` 与 `tests/e2e/trash-search.spec.ts`，覆盖匿名拒绝、版本恢复保留历史、正文搜索、回收站恢复/永久删除与文件夹子树。
 
 ### T08 完成记录
 
@@ -63,19 +74,18 @@
 
 ## 已验证的质量门禁
 
-本次 T08 实际通过：
+本次 T09 实际通过：
 
 ```text
-pnpm db:generate
 pnpm db:migrate
 pnpm lint
 pnpm typecheck
-pnpm test       # 32/32
-pnpm test:e2e   # 15 passed
+pnpm test       # 35/35
+pnpm test:e2e   # 18 passed
 pnpm build
 ```
 
-浏览器实测覆盖：新建/打开 Markdown、首次保存 v1、另一设备保存 v2、旧版本保存返回 409 并展示 v2 与远端时间、保留本地副本下载、重新加载远端后保存 v3。
+浏览器实测覆盖：Markdown 正文搜索、版本历史恢复为 v3 且旧版本仍可读取、回收站恢复、永久删除二次确认、文件夹子树恢复与永久删除。
 
 ## 本机配置检查
 

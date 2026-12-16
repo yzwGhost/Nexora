@@ -5,13 +5,14 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 
-type WorkspaceView = "overview" | "files" | "editor" | "preview";
+type WorkspaceView = "overview" | "files" | "editor" | "preview" | "trash";
 
 const navigation: ReadonlyArray<{ href: string; label: string; view: WorkspaceView }> = [
   { href: "/", label: "概览", view: "overview" },
   { href: "/files", label: "文件", view: "files" },
   { href: "/editor", label: "编辑器", view: "editor" },
   { href: "/preview", label: "预览", view: "preview" },
+  { href: "/trash", label: "回收站", view: "trash" },
 ];
 
 export function WorkspaceShell({

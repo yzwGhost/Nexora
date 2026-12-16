@@ -128,7 +128,7 @@ export function EditorView({ documentId }: { documentId?: string }) {
         <header className="editor-toolbar">
           <span>{editorDocument?.name ?? "未选择文档"}</span>
           {editorDocument ? <span className="editor-state">{isSaving ? "正在保存…" : isDirty ? "有未保存更改" : "已保存"}</span> : null}
-          <button className="button" disabled type="button">历史版本</button>
+          {documentId && editorDocument ? <Link className="button" href={`/preview?documentId=${encodeURIComponent(documentId)}`}>历史版本</Link> : <button className="button" disabled type="button">历史版本</button>}
           {editorDocument ? <button className="button primary editor-save" disabled={isSaving || !isDirty} onClick={() => void save()} type="button">{isSaving ? "保存中…" : "保存"}</button> : null}
         </header>
         {!documentId ? (

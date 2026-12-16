@@ -1,9 +1,9 @@
 import "server-only";
 
-import { and, eq, inArray, isNull, ne } from "drizzle-orm";
+import { and, desc, eq, inArray, isNotNull, isNull, lt, ne } from "drizzle-orm";
 
 import { createDatabase } from "@/lib/db/client";
-import { documentKinds, documents, folders } from "@/lib/db/schema";
+import { documentKinds, documentVersions, documents, folders, storageCleanupQueue } from "@/lib/db/schema";
 
 export class MetadataConflictError extends Error {}
 export class MetadataNotFoundError extends Error {}
@@ -151,4 +151,133 @@ export async function getFolderContents(userId: string, folderId: string | null)
     getBreadcrumbs(userId, folderId),
   ]);
   return { breadcrumbs, documents: childDocuments, folders: childFolders };
+}
+
+export const TRASH_RETENTION_DAYS = 30;
+const TRASH_RETENTION_MS = TRASH_RETENTION_DAYS * 24 * 60 * 60 * 1000;
+
+export type TrashItem =
+  | { type: "folder"; id: string; name: string; parentId: string | null; deletedAt: string; expiresAt: string }
+  | { type: "document"; id: string; name: string; kind: (typeof documentKinds)[number]; mimeType: string; sizeBytes: number; folderId: string | null; deletedAt: string; expiresAt: string };
+
+async function getDeletedDocument(userId: string, documentId: string) {
+  const [document] = await createDatabase().select().from(documents).where(and(eq(documents.id, documentId), eq(documents.userId, userId), isNotNull(documents.deletedAt))).limit(1);
+  if (!document) throw new MetadataNotFoundError("回收站中不存在该文档。");
+  return document;
+}
+
+async function getDeletedFolder(userId: string, folderId: string) {
+  const [folder] = await createDatabase().select().from(folders).where(and(eq(folders.id, folderId), eq(folders.userId, userId), isNotNull(folders.deletedAt))).limit(1);
+  if (!folder) throw new MetadataNotFoundError("回收站中不存在该文件夹。");
+  return folder;
+}
+
+export async function restoreDocument(userId: string, documentId: string) {
+  const document = await getDeletedDocument(userId, documentId);
+  let destinationFolderId = document.folderId;
+  if (destinationFolderId) {
+    const [parent] = await createDatabase().select().from(folders).where(and(eq(folders.id, destinationFolderId), eq(folders.userId, userId), isNull(folders.deletedAt))).limit(1);
+    if (!parent) destinationFolderId = null;
+  }
+  await assertNameIsAvailable(userId, document.name, destinationFolderId, document.id);
+  const now = new Date();
+  await createDatabase().update(documents).set({ deletedAt: null, folderId: destinationFolderId, updatedAt: now }).where(and(eq(documents.id, documentId), eq(documents.userId, userId)));
+  return { folderId: destinationFolderId, id: document.id, name: document.name };
+}
+
+export async function restoreFolder(userId: string, folderId: string) {
+  const folder = await getDeletedFolder(userId, folderId);
+  const database = createDatabase();
+  let destinationParentId = folder.parentId;
+  if (destinationParentId) {
+    const [parent] = await database.select().from(folders).where(and(eq(folders.id, destinationParentId), eq(folders.userId, userId), isNull(folders.deletedAt))).limit(1);
+    if (!parent) destinationParentId = null;
+  }
+  await assertNameIsAvailable(userId, folder.name, destinationParentId, folder.id);
+  const allFolders = await database.select().from(folders).where(eq(folders.userId, userId));
+  const subtreeIds = new Set([folder.id]);
+  for (let changed = true; changed;) {
+    changed = false;
+    for (const candidate of allFolders) {
+      if (candidate.parentId && subtreeIds.has(candidate.parentId) && !subtreeIds.has(candidate.id)) {
+        subtreeIds.add(candidate.id);
+        changed = true;
+      }
+    }
+  }
+  const now = new Date();
+  await database.transaction(async (transaction) => {
+    await transaction.update(folders).set({ deletedAt: null, updatedAt: now }).where(and(eq(folders.userId, userId), inArray(folders.id, [...subtreeIds])));
+    await transaction.update(folders).set({ parentId: destinationParentId, updatedAt: now }).where(and(eq(folders.id, folder.id), eq(folders.userId, userId)));
+    await transaction.update(documents).set({ deletedAt: null, updatedAt: now }).where(and(eq(documents.userId, userId), inArray(documents.folderId, [...subtreeIds]), isNotNull(documents.deletedAt)));
+  });
+  return { id: folder.id, name: folder.name, parentId: destinationParentId };
+}
+
+export async function permanentlyDeleteDocument(userId: string, documentId: string) {
+  const document = await getDeletedDocument(userId, documentId);
+  const database = createDatabase();
+  const versions = await database.select({ storageKey: documentVersions.storageKey }).from(documentVersions).where(eq(documentVersions.documentId, documentId));
+  await database.transaction(async (transaction) => {
+    for (const version of versions) {
+      await transaction.insert(storageCleanupQueue).values({ createdAt: new Date(), id: crypto.randomUUID(), reason: "permanent-delete-document", storageKey: version.storageKey, userId }).onConflictDoNothing();
+    }
+    await transaction.delete(documents).where(and(eq(documents.id, document.id), eq(documents.userId, userId)));
+  });
+  return { id: document.id, name: document.name };
+}
+
+export async function permanentlyDeleteFolder(userId: string, folderId: string) {
+  const folder = await getDeletedFolder(userId, folderId);
+  const database = createDatabase();
+  const allFolders = await database.select().from(folders).where(eq(folders.userId, userId));
+  const subtreeIds = new Set([folder.id]);
+  for (let changed = true; changed;) {
+    changed = false;
+    for (const candidate of allFolders) {
+      if (candidate.parentId && subtreeIds.has(candidate.parentId) && !subtreeIds.has(candidate.id)) {
+        subtreeIds.add(candidate.id);
+        changed = true;
+      }
+    }
+  }
+  const folderIds = [...subtreeIds];
+  const childDocuments = await database.select({ id: documents.id }).from(documents).where(and(eq(documents.userId, userId), inArray(documents.folderId, folderIds)));
+  const documentIds = childDocuments.map((document) => document.id);
+  const versions = documentIds.length ? await database.select({ storageKey: documentVersions.storageKey }).from(documentVersions).where(inArray(documentVersions.documentId, documentIds)) : [];
+  await database.transaction(async (transaction) => {
+    for (const version of versions) {
+      await transaction.insert(storageCleanupQueue).values({ createdAt: new Date(), id: crypto.randomUUID(), reason: "permanent-delete-folder", storageKey: version.storageKey, userId }).onConflictDoNothing();
+    }
+    if (documentIds.length) await transaction.delete(documents).where(and(eq(documents.userId, userId), inArray(documents.id, documentIds)));
+    await transaction.delete(folders).where(and(eq(folders.userId, userId), inArray(folders.id, folderIds)));
+  });
+  return { id: folder.id, name: folder.name };
+}
+
+async function purgeExpiredTrash(userId: string) {
+  const cutoff = new Date(Date.now() - TRASH_RETENTION_MS);
+  const database = createDatabase();
+  const expiredFolders = await database.select({ id: folders.id }).from(folders).where(and(eq(folders.userId, userId), isNotNull(folders.deletedAt), lt(folders.deletedAt, cutoff)));
+  for (const expired of expiredFolders) {
+    try { await permanentlyDeleteFolder(userId, expired.id); } catch { /* already removed with a parent folder */ }
+  }
+  const expiredDocuments = await database.select({ id: documents.id }).from(documents).where(and(eq(documents.userId, userId), isNotNull(documents.deletedAt), lt(documents.deletedAt, cutoff)));
+  for (const expired of expiredDocuments) {
+    try { await permanentlyDeleteDocument(userId, expired.id); } catch { /* already removed with a parent folder */ }
+  }
+}
+
+export async function getTrashItems(userId: string) {
+  await purgeExpiredTrash(userId);
+  const database = createDatabase();
+  const [deletedFolders, deletedDocuments] = await Promise.all([
+    database.select().from(folders).where(and(eq(folders.userId, userId), isNotNull(folders.deletedAt))).orderBy(desc(folders.deletedAt)),
+    database.select().from(documents).where(and(eq(documents.userId, userId), isNotNull(documents.deletedAt))).orderBy(desc(documents.deletedAt)),
+  ]);
+  const items: TrashItem[] = [
+    ...deletedFolders.map((folder): TrashItem => ({ deletedAt: folder.deletedAt!.toISOString(), expiresAt: new Date(folder.deletedAt!.getTime() + TRASH_RETENTION_MS).toISOString(), id: folder.id, name: folder.name, parentId: folder.parentId, type: "folder" })),
+    ...deletedDocuments.map((document): TrashItem => ({ deletedAt: document.deletedAt!.toISOString(), expiresAt: new Date(document.deletedAt!.getTime() + TRASH_RETENTION_MS).toISOString(), folderId: document.folderId, id: document.id, kind: document.kind, mimeType: document.mimeType, name: document.name, sizeBytes: document.sizeBytes, type: "document" })),
+  ].sort((left, right) => right.deletedAt.localeCompare(left.deletedAt));
+  return { items, retentionDays: TRASH_RETENTION_DAYS };
 }

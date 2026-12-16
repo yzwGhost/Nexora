@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { MarkdownContent } from "@/components/workspace/markdown-content";
 import { PdfPreview } from "@/components/workspace/pdf-preview";
@@ -8,6 +9,7 @@ import { PdfPreview } from "@/components/workspace/pdf-preview";
 type PreviewBreadcrumb = { id: string; name: string };
 type DocumentMetadata = { id: string; name: string; kind: "image" | "markdown" | "pdf"; mimeType: string; sizeBytes: number; updatedAt: string };
 type VersionMetadata = { id: string; versionNumber: number; sizeBytes: number; createdAt: string };
+type VersionItem = { id: string; versionNumber: number; sizeBytes: number; createdAt: string; isCurrent: boolean };
 type PreviewPayload = {
   document: DocumentMetadata;
   version: VersionMetadata;
@@ -27,7 +29,11 @@ function typeLabel(document: DocumentMetadata) {
 }
 
 export function PreviewView({ documentId, versionId }: { documentId?: string; versionId?: string }) {
+  const router = useRouter();
   const [payload, setPayload] = useState<PreviewPayload | null>(null);
+  const [versions, setVersions] = useState<VersionItem[]>([]);
+  const [versionError, setVersionError] = useState<string | null>(null);
+  const [isRestoring, setIsRestoring] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [mediaError, setMediaError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
@@ -44,8 +50,16 @@ export function PreviewView({ documentId, versionId }: { documentId?: string; ve
       setIsLoading(true);
       setMediaError(null);
       try {
-        const response = await fetch(`/api/documents/${encodeURIComponent(documentId)}/preview${query}`, { cache: "no-store", signal: controller.signal });
+        const [response, versionsResponse] = await Promise.all([
+          fetch(`/api/documents/${encodeURIComponent(documentId)}/preview${query}`, { cache: "no-store", signal: controller.signal }),
+          fetch(`/api/documents/${encodeURIComponent(documentId)}/versions`, { cache: "no-store", signal: controller.signal }),
+        ]);
         const data = await response.json().catch(() => ({ error: "无法加载预览" })) as { error?: string };
+        const versionData = await versionsResponse.json().catch(() => ({ error: "无法加载版本历史" })) as { error?: string; versions?: VersionItem[] };
+        if (!cancelled) {
+          if (versionsResponse.ok && Array.isArray(versionData.versions)) { setVersions(versionData.versions); setVersionError(null); }
+          else { setVersions([]); setVersionError(versionData.error ?? "无法加载版本历史"); }
+        }
         if (!response.ok) throw new Error(data.error ?? "无法加载预览");
         if (!cancelled) {
           setPayload(data as PreviewPayload);
@@ -79,6 +93,24 @@ export function PreviewView({ documentId, versionId }: { documentId?: string; ve
     }
     setMediaError("预览加载失败，请重新获取链接或下载文件。");
   }, [isLoading, payload, refresh]);
+
+  async function restoreVersion(version: VersionItem) {
+    if (!documentId || isRestoring) return;
+    if (!window.confirm(`确认将 v${version.versionNumber} 恢复为新的当前版本？历史版本不会被覆盖。`)) return;
+    setIsRestoring(true);
+    setVersionError(null);
+    try {
+      const response = await fetch(`/api/documents/${encodeURIComponent(documentId)}/versions/${encodeURIComponent(version.id)}/restore`, { cache: "no-store", method: "POST" });
+      const data = await response.json().catch(() => ({ error: "恢复版本失败" })) as { error?: string };
+      if (!response.ok) throw new Error(data.error ?? "恢复版本失败");
+      if (versionId) router.replace(`/preview?documentId=${encodeURIComponent(documentId)}`);
+      refresh();
+    } catch (restoreError) {
+      setVersionError(restoreError instanceof Error ? restoreError.message : "恢复版本失败");
+    } finally {
+      setIsRestoring(false);
+    }
+  }
 
   const downloadHref = documentId ? `/api/documents/${encodeURIComponent(documentId)}/download${versionId ? `?versionId=${encodeURIComponent(versionId)}` : ""}` : null;
   const categoryLabel = payload ? typeLabel(payload.document) : "FILE";
@@ -114,6 +146,30 @@ export function PreviewView({ documentId, versionId }: { documentId?: string; ve
             <dd>{payload ? "已连接" : isLoading ? "加载中" : "等待选择"}</dd>
           </div>
         </dl>
+        {documentId ? (
+          <section aria-label="版本历史" className="version-history">
+            <h2>版本历史</h2>
+            {versions.length === 0 ? <p className="version-empty">暂无版本记录</p> : (
+              <ol>
+                {versions.map((version) => (
+                  <li className={version.isCurrent ? "current" : undefined} key={version.id}>
+                    <div className="version-heading">
+                      <strong>v{version.versionNumber}</strong>
+                      {version.isCurrent ? <span className="version-badge">当前</span> : null}
+                    </div>
+                    <time dateTime={version.createdAt}>{new Date(version.createdAt).toLocaleString("zh-CN")}</time>
+                    <span>{formatSize(version.sizeBytes)}</span>
+                    <div className="version-actions">
+                      <Link href={`/preview?documentId=${encodeURIComponent(documentId)}&versionId=${encodeURIComponent(version.id)}`}>查看</Link>
+                      {!version.isCurrent ? <button disabled={isRestoring} onClick={() => void restoreVersion(version)} type="button">恢复</button> : null}
+                    </div>
+                  </li>
+                ))}
+              </ol>
+            )}
+            {versionError ? <p className="version-error" role="alert">{versionError}</p> : null}
+          </section>
+        ) : null}
         {!documentId ? <p><Link href="/files">前往文件库选择文件</Link></p> : null}
       </aside>
       <div className="preview-main">

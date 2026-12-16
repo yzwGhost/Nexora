@@ -2,13 +2,16 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 
 type Folder = { id: string; name: string; parentId: string | null; children?: Folder[] };
 type Document = { id: string; name: string; kind: "image" | "markdown" | "pdf"; mimeType: string; sizeBytes: number; updatedAt: string };
 type Contents = { breadcrumbs: Array<{ id: string; name: string }>; folders: Folder[]; documents: Document[] };
 type UploadState = { kind: "error" | "idle" | "success" | "uploading"; message: string; progress: number };
 type UploadIntent = { credential: { key: string; token: string; uploadUrl: string }; intentId: string };
+type SearchFolder = { id: string; name: string; parentId: string | null };
+type SearchDocument = Document & { folderId: string | null; match: "content" | "name"; snippet?: string };
+type SearchResults = { documents: SearchDocument[]; folders: SearchFolder[]; query: string };
 
 const supportedMimeTypes = new Set(["application/pdf", "image/png", "image/jpeg", "image/webp", "image/gif", "text/markdown"]);
 const fallbackMimeTypes: Record<string, string> = { gif: "image/gif", jpeg: "image/jpeg", jpg: "image/jpeg", markdown: "text/markdown", md: "text/markdown", pdf: "application/pdf", png: "image/png", webp: "image/webp" };
@@ -56,6 +59,10 @@ export function FilesView() {
   const [error, setError] = useState<string | null>(null);
   const [pendingFile, setPendingFile] = useState<File | null>(null);
   const [upload, setUpload] = useState<UploadState>({ kind: "idle", message: "", progress: 0 });
+  const [searchQuery, setSearchQuery] = useState("");
+  const [submittedQuery, setSubmittedQuery] = useState("");
+  const [searchResults, setSearchResults] = useState<SearchResults | null>(null);
+  const [isSearching, setIsSearching] = useState(false);
 
   const load = useCallback(async (nextFolderId: string | null, refreshTree = false) => {
     const query = nextFolderId ? `?folderId=${encodeURIComponent(nextFolderId)}` : "?contents=1";
@@ -67,6 +74,7 @@ export function FilesView() {
       setTree(treePayload.folders);
     }
     setContents(contentsPayload); setFolderId(nextFolderId); setError(null);
+    setSearchQuery(""); setSubmittedQuery(""); setSearchResults(null);
   }, []);
 
   useEffect(() => {
@@ -124,6 +132,32 @@ export function FilesView() {
     if (!response.ok) { setError((await response.json().catch(() => ({ error: "删除失败" }))).error); return; } await load(folderId, kind === "folders");
   }
 
+  async function runSearch(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const query = searchQuery.trim();
+    if (!query) {
+      setSubmittedQuery(""); setSearchResults(null); setError(null);
+      return;
+    }
+    setIsSearching(true);
+    try {
+      const response = await fetch(`/api/search?q=${encodeURIComponent(query)}`, { cache: "no-store" });
+      const data = await response.json().catch(() => ({ error: "搜索失败" })) as SearchResults & { error?: string };
+      if (!response.ok) throw new Error(data.error ?? "搜索失败");
+      setSubmittedQuery(query);
+      setSearchResults({ documents: data.documents ?? [], folders: data.folders ?? [], query });
+      setError(null);
+    } catch (searchError) {
+      setError(searchError instanceof Error ? searchError.message : "搜索失败");
+    } finally {
+      setIsSearching(false);
+    }
+  }
+
+  function clearSearch() {
+    setSearchQuery(""); setSubmittedQuery(""); setSearchResults(null); setError(null);
+  }
+
   const renderTree = (items: Folder[]) => items.map((folder) => <li key={folder.id}><button className={folder.id === folderId ? "side-row active" : "side-row"} onClick={() => void load(folder.id)} type="button">{folder.name}</button>{folder.children?.length ? <ul>{renderTree(folder.children)}</ul> : null}</li>);
 
   return (
@@ -139,16 +173,31 @@ export function FilesView() {
           <input accept=".pdf,.png,.jpg,.jpeg,.webp,.gif,.md,.markdown,application/pdf,image/png,image/jpeg,image/webp,image/gif,text/markdown" className="visually-hidden" id="file-upload" onChange={(event) => { const file = event.currentTarget.files?.[0]; if (file) void startUpload(file); event.currentTarget.value = ""; }} ref={fileInput} type="file" />
           <button className="button" onClick={() => void create("folder")} type="button">新建文件夹</button>
           <button className="button" onClick={() => void create("document")} type="button">新建 Markdown</button>
-          <label className="visually-hidden" htmlFor="file-search">搜索文件</label>
-          <input disabled id="file-search" placeholder="搜索将在 T09 接入" type="search" />
+          <form className="file-search" onSubmit={(event) => void runSearch(event)}>
+            <label className="visually-hidden" htmlFor="file-search">搜索文件</label>
+            <input id="file-search" onChange={(event) => setSearchQuery(event.target.value)} placeholder="搜索名称或 Markdown 内容" type="search" value={searchQuery} />
+            <button className="button" disabled={isSearching} type="submit">{isSearching ? "搜索中…" : "搜索"}</button>
+            {submittedQuery ? <button className="button" onClick={clearSearch} type="button">清除</button> : null}
+          </form>
         </div>
         {upload.kind !== "idle" ? <div aria-live="polite" className={`upload-status ${upload.kind}`} role="status"><span>{upload.message}</span>{upload.kind === "uploading" ? <progress aria-label="上传进度" max="100" value={upload.progress}>{upload.progress}%</progress> : null}{upload.kind === "error" && pendingFile ? <button className="button" onClick={() => void startUpload(pendingFile)} type="button">重新尝试</button> : null}</div> : null}
         <div className="file-table" role="table">
           <div className="file-table-head" role="row"><span role="columnheader">名称</span><span role="columnheader">类型</span><span role="columnheader">修改时间</span><span role="columnheader">大小</span></div>
           {error ? <p className="login-error" role="alert">{error}</p> : null}
-          {contents.folders.map((folder) => <div className="file-row" key={folder.id} role="row"><span role="cell">📁 <button onClick={() => void load(folder.id)} type="button">{folder.name}</button></span><span role="cell">文件夹</span><span role="cell">—</span><span role="cell"><button onClick={() => void rename("folders", folder.id, folder.name)} type="button">重命名</button> <button onClick={() => void remove("folders", folder.id)} type="button">删除</button></span></div>)}
-          {contents.documents.map((document) => <div className="file-row" key={document.id} role="row"><span role="cell">📝 <Link href={`/preview?documentId=${encodeURIComponent(document.id)}`}>{document.name}</Link></span><span role="cell">{documentTypeLabel(document)}</span><span role="cell">{new Date(document.updatedAt).toLocaleString("zh-CN")}</span><span role="cell">{formatSize(document.sizeBytes)} <Link href={`/preview?documentId=${encodeURIComponent(document.id)}`}>预览</Link>{document.kind === "markdown" ? <> <Link href={`/editor?documentId=${encodeURIComponent(document.id)}`}>编辑</Link></> : null} <button onClick={() => void rename("documents", document.id, document.name)} type="button">重命名</button> <button onClick={() => void remove("documents", document.id)} type="button">删除</button></span></div>)}
-          {!contents.folders.length && !contents.documents.length ? <div className="file-empty" role="row"><div role="cell"><strong>此文件夹为空</strong><p>上传文件、创建文件夹或 Markdown 文档开始整理。</p></div></div> : null}
+          {submittedQuery && searchResults ? (
+            <>
+              <div className="search-summary">搜索 “{submittedQuery}” 的结果：{searchResults.folders.length + searchResults.documents.length} 项</div>
+              {searchResults.folders.map((folder) => <div className="file-row" key={folder.id} role="row"><span role="cell">📁 <button onClick={() => void load(folder.id)} type="button">{folder.name}</button></span><span role="cell">文件夹</span><span role="cell">—</span><span role="cell"><button onClick={() => void load(folder.id)} type="button">打开</button></span></div>)}
+              {searchResults.documents.map((document) => <div className="file-row" key={document.id} role="row"><span className="search-result-cell" role="cell">📝 <Link href={`/preview?documentId=${encodeURIComponent(document.id)}`}>{document.name}</Link>{document.snippet ? <span className="search-snippet">{document.snippet}</span> : null}</span><span role="cell">{documentTypeLabel(document)}</span><span role="cell">{new Date(document.updatedAt).toLocaleString("zh-CN")}</span><span role="cell">{formatSize(document.sizeBytes)} <Link href={`/preview?documentId=${encodeURIComponent(document.id)}`}>预览</Link>{document.kind === "markdown" ? <> <Link href={`/editor?documentId=${encodeURIComponent(document.id)}`}>编辑</Link></> : null}</span></div>)}
+              {!searchResults.folders.length && !searchResults.documents.length ? <div className="file-empty" role="row"><div role="cell"><strong>没有匹配结果</strong><p>尝试输入文件名称或 Markdown 正文中的关键词。</p></div></div> : null}
+            </>
+          ) : (
+            <>
+              {contents.folders.map((folder) => <div className="file-row" key={folder.id} role="row"><span role="cell">📁 <button onClick={() => void load(folder.id)} type="button">{folder.name}</button></span><span role="cell">文件夹</span><span role="cell">—</span><span role="cell"><button onClick={() => void rename("folders", folder.id, folder.name)} type="button">重命名</button> <button onClick={() => void remove("folders", folder.id)} type="button">删除</button></span></div>)}
+              {contents.documents.map((document) => <div className="file-row" key={document.id} role="row"><span role="cell">📝 <Link href={`/preview?documentId=${encodeURIComponent(document.id)}`}>{document.name}</Link></span><span role="cell">{documentTypeLabel(document)}</span><span role="cell">{new Date(document.updatedAt).toLocaleString("zh-CN")}</span><span role="cell">{formatSize(document.sizeBytes)} <Link href={`/preview?documentId=${encodeURIComponent(document.id)}`}>预览</Link>{document.kind === "markdown" ? <> <Link href={`/editor?documentId=${encodeURIComponent(document.id)}`}>编辑</Link></> : null} <button onClick={() => void rename("documents", document.id, document.name)} type="button">重命名</button> <button onClick={() => void remove("documents", document.id)} type="button">删除</button></span></div>)}
+              {!contents.folders.length && !contents.documents.length ? <div className="file-empty" role="row"><div role="cell"><strong>此文件夹为空</strong><p>上传文件、创建文件夹或 Markdown 文档开始整理。</p></div></div> : null}
+            </>
+          )}
         </div>
       </div>
     </section>

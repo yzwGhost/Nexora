@@ -1370,3 +1370,143 @@ input:disabled {
 .editor-empty-actions .button {
   text-decoration: none;
 }
+
+
+.file-search {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.file-search input {
+  color: var(--text-primary);
+}
+
+.search-summary {
+  padding: 10px 18px;
+  border-top: 1px solid var(--border-subtle);
+  color: var(--text-secondary);
+  font-size: 12px;
+}
+
+.file-row > .search-result-cell {
+  display: block;
+  min-width: 0;
+}
+
+.search-snippet {
+  display: block;
+  max-width: 100%;
+  margin-top: 2px;
+  overflow: hidden;
+  color: var(--text-muted);
+  font-size: 11px;
+  line-height: 1.5;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.preview-details {
+  overflow-y: auto;
+}
+
+.version-history {
+  margin-top: 24px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.version-history h2 {
+  margin: 0 0 10px;
+  color: var(--text-primary);
+  font-size: 13px;
+}
+
+.version-history ol {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.version-history li {
+  display: grid;
+  gap: 3px;
+  padding: 8px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 6px;
+  color: var(--text-secondary);
+  font-size: 11px;
+}
+
+.version-history li.current {
+  border-color: var(--primary);
+  background: var(--primary-subtle);
+}
+
+.version-heading {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-primary);
+}
+
+.version-badge {
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: var(--primary);
+  color: var(--primary-foreground);
+  font-size: 10px;
+}
+
+.version-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 3px;
+}
+
+.version-actions a,
+.version-actions button {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text-link);
+  font-size: 11px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.version-empty,
+.version-error {
+  margin: 6px 0 0;
+  color: var(--text-secondary);
+  font-size: 12px;
+}
+
+.version-error {
+  color: var(--error);
+}
+
+.trash-view {
+  min-height: calc(100vh - 56px);
+}
+
+.trash-retention {
+  margin-left: 10px;
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
+.trash-error {
+  padding: 10px 18px;
+}
+
+.trash-head,
+.trash-row {
+  grid-template-columns: minmax(0, 1.6fr) 0.55fr 0.9fr 0.9fr 0.75fr;
+}
+
+.trash-view .button {
+  text-decoration: none;
+}
