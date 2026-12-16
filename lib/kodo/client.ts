@@ -88,13 +88,13 @@ export function createUploadCredential(input: { documentId: string; mimeType: st
 export function createUploadCredentialForKey(input: { key: string; mimeType: string; sizeBytes?: number }) {
   const config = readKodoConfig();
   if (!ALLOWED_MIME_TYPES.includes(input.mimeType as (typeof ALLOWED_MIME_TYPES)[number])) throw new Error("Unsupported upload metadata.");
-  if (input.sizeBytes !== undefined && (!Number.isSafeInteger(input.sizeBytes) || input.sizeBytes < 1 || input.sizeBytes > MAX_UPLOAD_BYTES)) throw new Error("Unsupported upload metadata.");
+  if (input.sizeBytes !== undefined && (!Number.isSafeInteger(input.sizeBytes) || input.sizeBytes < 0 || input.sizeBytes > MAX_UPLOAD_BYTES)) throw new Error("Unsupported upload metadata.");
   createSdkConfig(config.zone);
   const mac = new qiniu.auth.digest.Mac(config.accessKey, config.secretKey);
   const policy = new qiniu.rs.PutPolicy({
     expires: UPLOAD_TOKEN_TTL_SECONDS,
-    fsizeLimit: input.sizeBytes ?? MAX_UPLOAD_BYTES,
-    ...(input.sizeBytes ? { fsizeMin: input.sizeBytes } : {}),
+    fsizeLimit: input.sizeBytes && input.sizeBytes > 0 ? input.sizeBytes : MAX_UPLOAD_BYTES,
+    ...(input.sizeBytes && input.sizeBytes > 0 ? { fsizeMin: input.sizeBytes } : {}),
     insertOnly: 1,
     mimeLimit: input.mimeType === "text/markdown" ? "text/markdown;text/plain;text/x-markdown;application/octet-stream" : input.mimeType,
     scope: `${config.bucket}:${input.key}`,

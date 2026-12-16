@@ -3,9 +3,9 @@
 > **用途：** 本文件是项目执行进度的单一、快速查看入口。每完成、暂停或恢复一个任务时都应同步更新；详细需求、边界与验收标准以 [DEVELOPMENT-PLAN.md](DEVELOPMENT-PLAN.md) 为准。
 >
 > **最后更新：** 2026-12-16
-> **当前阶段：** T08 — Markdown 创建与编辑（未开始）
+> **当前阶段：** T09 — 版本历史、回收站与搜索（未开始）
 > **当前分支：** `main`
-> **最新本地提交：** `9748570 完成核心功能迭代并集成本地字体`
+> **最新本地提交：** `4f7c003 完成T06文件上传与T07预览下载功能`
 
 ## 当前状态
 
@@ -19,24 +19,33 @@
 | T05 Kodo 私有存储接入 | 已完成 | 服务端 Kodo 签名模块、对象 Key 约定、域名自动发现和受保护 API。 |
 | T06 上传与文件库 | 已完成 | 受控上传意图、精确 Key/MIME/大小令牌、Kodo 对象复核、首版本元数据持久化；支持在指定文件夹上传并刷新列表。 |
 | T07 预览与下载 | 已完成 | 图片原色预览、PDF.js 分页预览、Markdown 服务端读取与代码高亮、短时签名 URL 自动刷新、受控下载及归属/版本校验。 |
-| T08–T10 | 未开始 | 必须按 [开发计划](DEVELOPMENT-PLAN.md) 中的前置顺序执行。 |
+| T08 Markdown 编辑与冲突 | 已完成 | 新建/打开 Markdown、实时预览、显式保存、版本号乐观并发控制、Kodo 新对象 + 数据库事务更新当前版本与搜索索引、409 冲突重新加载 / 保留本地副本。 |
+| T09–T10 | 未开始 | 必须按 [开发计划](DEVELOPMENT-PLAN.md) 中的前置顺序执行。 |
 
-## 下一任务：T08 — Markdown 编辑、保存与冲突
+## 下一任务：T09 — 版本历史、回收站与搜索
 
 开始前先阅读：
 
 1. [AGENTS.md](../AGENTS.md)
-2. [DEVELOPMENT-PLAN.md](DEVELOPMENT-PLAN.md) 中 T08 清单，以及 T06/T07 的对象读写与归属校验约束
+2. [DEVELOPMENT-PLAN.md](DEVELOPMENT-PLAN.md) 中 T09 清单，以及 T06/T07/T08 的版本、对象和并发控制约束
 3. [README.md](../README.md)
 
 ### 实施边界
 
-- 新建 Markdown 文档、编辑器、实时预览、显式保存。
-- 每次保存以版本号进行乐观并发控制；顺序为验证 Session → 验证版本 → 写入 Kodo 新对象 → 数据库事务更新当前版本与索引。
-- 若数据库事务失败，记录待清理的 Kodo 对象，不能把失败当作保存成功。
-- 409 冲突时展示远端时间和版本号，提供重新加载 / 保留本地副本两个明确选项。
+- 显示 Markdown 与二进制文件版本历史；恢复历史版本时创建一个新的当前版本，不覆盖历史对象。
+- 回收站保留期限和永久删除二次确认。
+- 名称搜索为首版必做；Markdown 全文搜索使用 Turso 可支持的 FTS 方案，确认其迁移和中文分词限制。
 - 写 Next.js 代码前，依照 `AGENTS.md` 阅读当前安装版本的 Next.js 文档。
 - 按 RED → GREEN → REFACTOR → 完整验证流程执行；除非用户明确要求，不自动提交或推送。
+
+### T08 完成记录
+
+- **编辑加载：** 新增 `GET /api/documents/[documentId]/edit`，校验用户与文档归属后读取当前版本对象内容；新建且尚无版本的 Markdown 返回空内容与版本 0。
+- **保存 API：** 新增 `POST /api/documents/[documentId]/save`，顺序执行 Session 校验 → 预期版本号校验 → 写入 Kodo 新版本对象 → 数据库事务插入版本、更新当前版本与大小、写入 `markdown_search` 纯文本索引。
+- **冲突处理：** 版本不匹配返回 409 与远端版本号/更新时间；事务内再次校验版本，冲突或事务失败时把已写入对象记录到 `storage_cleanup_queue`，不会当作保存成功。
+- **迁移：** 新增 `storage_cleanup_queue` 表及 `drizzle/0002_nervous_ultron.sql`，已执行 `pnpm db:migrate`。
+- **界面：** 编辑器支持新建 Markdown、打开已有文档、实时 Markdown/代码高亮预览、显式保存、脏状态提示、409 冲突提示，以及“重新加载远端”“保留本地副本”两个选择；文件库与编辑器均有入口。
+- **测试：** 新增 `tests/editor.test.mjs`、`tests/e2e/editor.spec.ts`，覆盖匿名拒绝、首次保存、基于旧版本保存返回 409、本地副本下载、重新加载远端后保存为新版本。
 
 ### T07 完成记录
 
@@ -54,17 +63,19 @@
 
 ## 已验证的质量门禁
 
-本次 T07 实际通过：
+本次 T08 实际通过：
 
 ```text
+pnpm db:generate
+pnpm db:migrate
 pnpm lint
 pnpm typecheck
-pnpm test       # 30/30
-pnpm test:e2e   # 13 passed
+pnpm test       # 32/32
+pnpm test:e2e   # 15 passed
 pnpm build
 ```
 
-并完成浏览器实测：Markdown 渲染与代码高亮、PNG 原色预览、PDF.js 渲染 1 页、受控下载 200、篡改 `versionId` 返回 404；测试文档均已清理。
+浏览器实测覆盖：新建/打开 Markdown、首次保存 v1、另一设备保存 v2、旧版本保存返回 409 并展示 v2 与远端时间、保留本地副本下载、重新加载远端后保存 v3。
 
 ## 本机配置检查
 

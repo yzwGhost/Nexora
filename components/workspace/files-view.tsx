@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 type Folder = { id: string; name: string; parentId: string | null; children?: Folder[] };
@@ -47,6 +48,7 @@ function uploadToKodo(uploadUrl: string, body: FormData, onProgress: (progress: 
 }
 
 export function FilesView() {
+  const router = useRouter();
   const fileInput = useRef<HTMLInputElement>(null);
   const [tree, setTree] = useState<Folder[]>([]);
   const [contents, setContents] = useState<Contents>({ breadcrumbs: [], documents: [], folders: [] });
@@ -76,7 +78,9 @@ export function FilesView() {
     const name = window.prompt(kind === "folder" ? "新文件夹名称" : "新 Markdown 文档名称");
     if (!name) return;
     const response = await fetch(kind === "folder" ? "/api/metadata/folders" : "/api/metadata/documents", { body: JSON.stringify(kind === "folder" ? { name, parentId: folderId } : { kind: "markdown", mimeType: "text/markdown", name, parentId: folderId }), headers: { "Content-Type": "application/json" }, method: "POST" });
-    if (!response.ok) { setError((await response.json().catch(() => ({ error: "创建失败" }))).error); return; }
+    const payload = await response.json().catch(() => ({ error: "创建失败" })) as { document?: { id: string }; error?: string };
+    if (!response.ok) { setError(payload.error ?? "创建失败"); return; }
+    if (kind === "document" && payload.document) { router.push(`/editor?documentId=${encodeURIComponent(payload.document.id)}`); return; }
     await load(folderId, true);
   }
 
@@ -143,7 +147,7 @@ export function FilesView() {
           <div className="file-table-head" role="row"><span role="columnheader">名称</span><span role="columnheader">类型</span><span role="columnheader">修改时间</span><span role="columnheader">大小</span></div>
           {error ? <p className="login-error" role="alert">{error}</p> : null}
           {contents.folders.map((folder) => <div className="file-row" key={folder.id} role="row"><span role="cell">📁 <button onClick={() => void load(folder.id)} type="button">{folder.name}</button></span><span role="cell">文件夹</span><span role="cell">—</span><span role="cell"><button onClick={() => void rename("folders", folder.id, folder.name)} type="button">重命名</button> <button onClick={() => void remove("folders", folder.id)} type="button">删除</button></span></div>)}
-          {contents.documents.map((document) => <div className="file-row" key={document.id} role="row"><span role="cell">📝 <Link href={`/preview?documentId=${encodeURIComponent(document.id)}`}>{document.name}</Link></span><span role="cell">{documentTypeLabel(document)}</span><span role="cell">{new Date(document.updatedAt).toLocaleString("zh-CN")}</span><span role="cell">{formatSize(document.sizeBytes)} <Link href={`/preview?documentId=${encodeURIComponent(document.id)}`}>预览</Link> <button onClick={() => void rename("documents", document.id, document.name)} type="button">重命名</button> <button onClick={() => void remove("documents", document.id)} type="button">删除</button></span></div>)}
+          {contents.documents.map((document) => <div className="file-row" key={document.id} role="row"><span role="cell">📝 <Link href={`/preview?documentId=${encodeURIComponent(document.id)}`}>{document.name}</Link></span><span role="cell">{documentTypeLabel(document)}</span><span role="cell">{new Date(document.updatedAt).toLocaleString("zh-CN")}</span><span role="cell">{formatSize(document.sizeBytes)} <Link href={`/preview?documentId=${encodeURIComponent(document.id)}`}>预览</Link>{document.kind === "markdown" ? <> <Link href={`/editor?documentId=${encodeURIComponent(document.id)}`}>编辑</Link></> : null} <button onClick={() => void rename("documents", document.id, document.name)} type="button">重命名</button> <button onClick={() => void remove("documents", document.id)} type="button">删除</button></span></div>)}
           {!contents.folders.length && !contents.documents.length ? <div className="file-empty" role="row"><div role="cell"><strong>此文件夹为空</strong><p>上传文件、创建文件夹或 Markdown 文档开始整理。</p></div></div> : null}
         </div>
       </div>

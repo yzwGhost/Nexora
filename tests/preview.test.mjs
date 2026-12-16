@@ -43,9 +43,11 @@ test("renders original-color images, PDF.js pages, and token-styled Markdown wit
 
   assert.match(view, /<img /);
   assert.match(view, /className="preview-image"/);
-  assert.match(view, /ReactMarkdown/);
-  assert.match(view, /rehypeHighlight/);
-  assert.match(view, /remarkGfm/);
+  assert.match(view, /MarkdownContent/);
+  const markdown = await readSource("components/workspace/markdown-content.tsx");
+  assert.match(markdown, /ReactMarkdown/);
+  assert.match(markdown, /rehypeHighlight/);
+  assert.match(markdown, /remarkGfm/);
   assert.match(view, /expiresAt/);
   assert.match(view, /window\.setTimeout\(refresh/);
   assert.match(view, /下载/);

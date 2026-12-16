@@ -1,4 +1,11 @@
 import { EditorView } from "@/components/workspace/editor-view";
-export default function EditorPage() {
-  return <EditorView />;
+
+type EditorPageProps = {
+  searchParams: Promise<{ documentId?: string | string[] }>;
+};
+
+export default async function EditorPage({ searchParams }: EditorPageProps) {
+  const query = await searchParams;
+  const documentId = typeof query.documentId === "string" && query.documentId ? query.documentId : undefined;
+  return <EditorView documentId={documentId} />;
 }

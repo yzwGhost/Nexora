@@ -121,3 +121,17 @@ export const markdownSearch = sqliteTable("markdown_search", {
   plainText: text("plain_text").notNull(),
   updatedAt: integer("updated_at", { mode: "timestamp_ms" }).notNull(),
 });
+
+export const storageCleanupQueue = sqliteTable(
+  "storage_cleanup_queue",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    storageKey: text("storage_key").notNull(),
+    reason: text("reason").notNull(),
+    createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
+  },
+  (table) => [uniqueIndex("storage_cleanup_queue_key_unique").on(table.storageKey)],
+);

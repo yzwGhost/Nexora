@@ -2,9 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
-import ReactMarkdown from "react-markdown";
-import rehypeHighlight from "rehype-highlight";
-import remarkGfm from "remark-gfm";
+import { MarkdownContent } from "@/components/workspace/markdown-content";
 import { PdfPreview } from "@/components/workspace/pdf-preview";
 
 type PreviewBreadcrumb = { id: string; name: string };
@@ -146,7 +144,7 @@ export function PreviewView({ documentId, versionId }: { documentId?: string; ve
           ) : null}
           {payload?.type === "markdown" ? (
             <article className="preview-markdown">
-              <ReactMarkdown rehypePlugins={[rehypeHighlight]} remarkPlugins={[remarkGfm]}>{payload.content}</ReactMarkdown>
+              <MarkdownContent content={payload.content} />
             </article>
           ) : null}
           {payload?.type === "url" && payload.document.kind === "image" && !mediaError ? (
