@@ -262,7 +262,7 @@
   }
 
   .workspace-content {
-    width: calc(100% - 160px);
+    width: calc(100% - 700px);
     max-width: none;
     margin: 0 auto;
     padding-block: 42px 64px;
