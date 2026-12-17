@@ -3,8 +3,6 @@ import type { ReactNode } from "react";
 import "./fonts";
 import "./typography.css";
 import "./globals.css";
-import "./ambient.css";
-import { AmbientBackground } from "@/components/ambient-background";
 import { TooltipProvider } from "@/components/ui/tooltip";
 
 export const metadata: Metadata = {
@@ -22,9 +20,8 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: Readonly<{ children: ReactNode }>) {
   return (
-    <html lang="zh-CN">
+    <html lang="zh-CN" suppressHydrationWarning>
       <body>
-        <AmbientBackground />
         <TooltipProvider>{children}</TooltipProvider>
       </body>
     </html>

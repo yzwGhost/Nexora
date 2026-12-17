@@ -4,6 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
+import { LetterGlitchBackdrop } from "@/components/letter-glitch-backdrop";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import {
@@ -56,7 +57,8 @@ export function WorkspaceShell({
   }
 
   return (
-    <div className={cn("workspace-shell", isFlush && "is-flush")}>
+    <div className={cn("workspace-shell relative isolate", isFlush && "is-flush")}>
+      <LetterGlitchBackdrop />
       {isLoading ? (
         <div className="fixed inset-0 z-[100] grid place-content-center justify-items-center gap-[15px] bg-background text-text-secondary" role="status" aria-live="polite">
           <Image alt="" height={96} loading="eager" src="/brand/nexora-loader.svg" unoptimized width={96} />
