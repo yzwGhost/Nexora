@@ -22,11 +22,10 @@ async function getReadableDocument(userId: string, documentId: string) {
   return document;
 }
 
-async function getDocumentVersion(document: typeof documents.$inferSelect, versionId?: string) {
-  const targetVersionId = versionId ?? document.currentVersionId;
-  if (!targetVersionId) throw new StorageNotFoundError("Document has no stored version.");
-  const [version] = await createDatabase().select().from(documentVersions).where(and(eq(documentVersions.id, targetVersionId), eq(documentVersions.documentId, document.id))).limit(1);
-  if (!version) throw new StorageNotFoundError("Document version not found.");
+async function getDocumentVersion(document: typeof documents.$inferSelect) {
+  if (!document.currentVersionId) throw new StorageNotFoundError("Document has no stored content.");
+  const [version] = await createDatabase().select().from(documentVersions).where(and(eq(documentVersions.id, document.currentVersionId), eq(documentVersions.documentId, document.id))).limit(1);
+  if (!version) throw new StorageNotFoundError("Document content not found.");
   return version;
 }
 
@@ -36,25 +35,24 @@ export async function createDocumentUploadCredential(userId: string, documentId:
   return createUploadCredential({ documentId, mimeType: document.mimeType, userId, versionNumber: (latestVersion?.versionNumber ?? 0) + 1 });
 }
 
-export async function createDocumentReadUrl(userId: string, documentId: string, versionId?: string) {
+export async function createDocumentReadUrl(userId: string, documentId: string) {
   const document = await getReadableDocument(userId, documentId);
-  const version = await getDocumentVersion(document, versionId);
+  const version = await getDocumentVersion(document);
   const signed = await createPrivateDownloadUrl(version.storageKey);
-  return { ...signed, documentId: document.id, versionId: version.id, versionNumber: version.versionNumber };
+  return { ...signed, documentId: document.id };
 }
 
 export type DocumentPreview = {
   document: { id: string; name: string; kind: "image" | "markdown" | "pdf"; mimeType: string; sizeBytes: number; updatedAt: string };
-  version: { id: string; versionNumber: number; sizeBytes: number; createdAt: string };
   breadcrumbs: Array<{ id: string; name: string }>;
 } & (
   | { type: "markdown"; content: string }
   | { type: "url"; url: string; expiresAt: string }
 );
 
-export async function getDocumentPreview(userId: string, documentId: string, versionId?: string): Promise<DocumentPreview> {
+export async function getDocumentPreview(userId: string, documentId: string): Promise<DocumentPreview> {
   const document = await getReadableDocument(userId, documentId);
-  const version = await getDocumentVersion(document, versionId);
+  const version = await getDocumentVersion(document);
   let breadcrumbs: Array<{ id: string; name: string }> = [];
   if (document.folderId) {
     try { breadcrumbs = await getBreadcrumbs(userId, document.folderId); } catch { breadcrumbs = []; }
@@ -62,7 +60,6 @@ export async function getDocumentPreview(userId: string, documentId: string, ver
   const metadata = {
     breadcrumbs,
     document: { id: document.id, kind: document.kind, mimeType: document.mimeType, name: document.name, sizeBytes: document.sizeBytes, updatedAt: document.updatedAt.toISOString() },
-    version: { createdAt: version.createdAt.toISOString(), id: version.id, sizeBytes: version.sizeBytes, versionNumber: version.versionNumber },
   };
   if (document.kind === "markdown") {
     const bytes = await getStoredObjectBytes(version.storageKey, version.sizeBytes);
@@ -78,9 +75,9 @@ export async function getDocumentPreview(userId: string, documentId: string, ver
   return { ...metadata, expiresAt: signed.expiresAt, type: "url", url: signed.url };
 }
 
-export async function createDocumentDownload(userId: string, documentId: string, versionId?: string) {
+export async function createDocumentDownload(userId: string, documentId: string) {
   const document = await getReadableDocument(userId, documentId);
-  const version = await getDocumentVersion(document, versionId);
+  const version = await getDocumentVersion(document);
   const { url } = await createPrivateDownloadUrl(version.storageKey);
   let response: Response;
   try {

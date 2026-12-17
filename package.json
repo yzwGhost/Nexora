@@ -23,6 +23,7 @@
     "cn": "^0.5.2",
     "drizzle-orm": "^0.45.4",
     "lucide-react": "^1.91.0",
+    "motion": "^15.0.3",
     "next": "latest",
     "pdfjs-dist": "^6.5.438",
     "proxy-agent": "^8.0.3",

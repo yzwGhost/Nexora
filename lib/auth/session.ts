@@ -13,7 +13,7 @@ import { invalidateOverviewCache } from "@/lib/overview/service";
 import { sessions, users } from "@/lib/db/schema";
 import { getSessionCookieOptions, readSessionSecret, SESSION_COOKIE_NAME, SESSION_DURATION_SECONDS } from "./config";
 
-export type CurrentUser = Readonly<{ id: string; username: string }> ;
+export type CurrentUser = Readonly<{ id: string; username: string; avatarUrl: string | null }>;
 
 function hashSessionToken(token: string) {
   return createHmac("sha256", readSessionSecret()).update(token).digest("base64url");
@@ -40,7 +40,7 @@ export async function getUserForSessionToken(token: string): Promise<CurrentUser
   const now = new Date();
   const sessionId = hashSessionToken(token);
   const [record] = await database
-    .select({ id: users.id, username: users.username })
+    .select({ id: users.id, username: users.username, avatarUrl: users.avatarUrl })
     .from(sessions)
     .innerJoin(users, eq(sessions.userId, users.id))
     .where(and(eq(sessions.id, sessionId), gt(sessions.expiresAt, now)))

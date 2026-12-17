@@ -11,7 +11,7 @@ type StorageUsageState = { status: "loading" } | { status: "error" } | { status:
 const LEVELS: Record<StorageUsageLevel, { indicatorClassName: string; label: string; textClassName: string }> = {
   critical: { indicatorClassName: "bg-error", label: "空间紧张，请尽快清理", textClassName: "text-error" },
   full: { indicatorClassName: "bg-error", label: "已达到存储预算", textClassName: "text-error" },
-  high: { indicatorClassName: "bg-warning", label: "建议清理回收站或历史版本", textClassName: "text-warning" },
+  high: { indicatorClassName: "bg-warning", label: "建议清理回收站", textClassName: "text-warning" },
   normal: { indicatorClassName: "bg-primary", label: "用量正常", textClassName: "text-text-secondary" },
   warning: { indicatorClassName: "bg-warning", label: "用量偏高，请留意", textClassName: "text-warning" },
 };
@@ -114,7 +114,7 @@ export function StorageUsageSummary() {
         <span className="whitespace-nowrap">已用 {percentLabel}</span>
       </div>
       <p className="mt-1 mb-0 text-[11px] text-text-secondary">
-        含回收站与历史版本{measuredAt ? ` · ${measuredAt} 统计` : ""}
+        含回收站{measuredAt ? ` · ${measuredAt} 统计` : ""}
       </p>
     </div>
   );

@@ -14,8 +14,6 @@ test("every protected upload, preview, download, edit, version, trash, search, a
     "app/api/documents/[documentId]/download/route.ts",
     "app/api/documents/[documentId]/edit/route.ts",
     "app/api/documents/[documentId]/save/route.ts",
-    "app/api/documents/[documentId]/versions/route.ts",
-    "app/api/documents/[documentId]/versions/[versionId]/restore/route.ts",
     "app/api/storage/read-url/route.ts",
     "app/api/storage/upload-token/route.ts",
     "app/api/storage/usage/route.ts",
@@ -40,7 +38,7 @@ test("keeps secrets out of git and documents controlled reliability errors", asy
   const completeRoute = await readSource("app/api/uploads/complete/route.ts");
   const uploadRoute = await readSource("app/api/uploads/route.ts");
   const healthRoute = await readSource("app/api/health/database/route.ts");
-  const editor = await readSource("components/workspace/editor-view.tsx");
+  const editor = await readSource("components/workspace/preview-dialog.tsx");
   const css = await readSource("app/globals.css");
 
   assert.match(gitignore, /\.env\*/);
@@ -53,7 +51,7 @@ test("keeps secrets out of git and documents controlled reliability errors", asy
   assert.match(uploadRoute, /KodoConfigurationError/);
   assert.match(uploadRoute, /503/);
   assert.doesNotMatch(healthRoute, /TURSO_AUTH_TOKEN\s*\)/);
-  assert.match(editor, /导出 Markdown/);
+  assert.match(editor, /下载/);
   assert.doesNotMatch(css, /filter:\s*invert/);
 });
 

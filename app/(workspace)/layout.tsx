@@ -5,5 +5,5 @@ import { requireCurrentUserCached } from "@/lib/auth/session";
 
 export default async function WorkspaceLayout({ children }: Readonly<{ children: ReactNode }>) {
   const user = await requireCurrentUserCached();
-  return <WorkspaceShell username={user.username}>{children}</WorkspaceShell>;
+  return <WorkspaceShell avatarUrl={user.avatarUrl} username={user.username}>{children}</WorkspaceShell>;
 }

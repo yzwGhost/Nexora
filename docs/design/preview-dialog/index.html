@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8" />
+<title>Nexora 预览弹窗设计稿</title>
+<style>
+  :root{--bg:#0A0A0A;--surface:#111111;--elevated:#191919;--primary:#FAB283;--primary-hover:#FFC49E;--accent:#9D7CD8;--text:#EEEEEE;--text2:#A0A0A0;--muted:#808080;--border:#2C2C2C;--subtle:#202020;--success:#7FD88F}
+  *{box-sizing:border-box}
+  html,body{margin:0;background:#050505;color:var(--text);font-family:"Inter","Noto Sans SC","Microsoft YaHei",system-ui,sans-serif}
+  body{padding:28px;display:flex;flex-direction:column;gap:14px;align-items:flex-start}
+  .title{display:flex;align-items:baseline;gap:14px}
+  .title h1{margin:0;font-size:20px;font-weight:600}
+  .title span{font-size:13px;color:var(--text2)}
+  .board{width:1440px}
+  .app{position:relative;width:1440px;height:860px;border:1px solid var(--border);border-radius:18px;overflow:hidden;background:
+    radial-gradient(1100px 480px at 78% 0%,rgba(250,178,131,.09),transparent 65%),
+    radial-gradient(900px 500px at 12% 100%,rgba(157,124,216,.07),transparent 65%),#0A0A0A}
+  .topbar{position:relative;z-index:10;display:flex;align-items:center;height:72px;padding:0 24px;background:#111;border-bottom:1px solid var(--border)}
+  .brand{display:flex;align-items:center;gap:10px;width:200px}
+  .logo-mark{width:24px;height:24px;border-radius:7px;background:conic-gradient(from 210deg,var(--primary),#fff1e2,var(--primary));box-shadow:0 0 18px rgba(250,178,131,.35)}
+  .logo-text{font-size:19px;font-weight:700;letter-spacing:.4px}
+  nav{display:flex;align-items:stretch;gap:4px;height:100%}
+  nav a{display:flex;align-items:center;padding:0 15px;color:var(--text2);font-size:14px;border-bottom:2px solid transparent}
+  nav a.active{color:var(--primary);border-bottom-color:var(--primary)}
+  .right{margin-left:auto;display:flex;align-items:center;gap:2.5}
+  .account{display:flex;align-items:center;gap:10px;height:44px;padding:0 6px 0 4px;border-radius:999px;border:1px solid transparent}
+  .avatar-ring{width:36px;height:36px;border-radius:50%;padding:2px;background:conic-gradient(from 200deg,var(--primary),#FFE4CC,var(--accent),var(--primary));display:grid;place-items:center;box-shadow:0 4px 12px rgba(0,0,0,.3)}
+  .avatar{width:32px;height:32px;border-radius:50%;overflow:hidden;display:block;background:#2B211B}
+  .avatar svg{width:100%;height:100%;display:block}
+  .account-name{font-size:14px;font-weight:500}
+  .chev{color:var(--text2);font-size:11px}
+  /* files page behind modal */
+  .page{display:grid;grid-template-columns:252px minmax(0,1fr);height:calc(100% - 72px);opacity:.9}
+  .tree{border-right:1px solid var(--border);padding:16px 10px;background:rgba(20,20,20,.55)}
+  .tree-head{display:flex;align-items:center;justify-content:space-between;padding:4px 8px 12px;font-size:13px;font-weight:600}
+  .tree-head .icons{color:var(--text2);font-size:14px;letter-spacing:6px}
+  .tree-item{display:flex;align-items:center;justify-content:space-between;padding:9px 10px;border-radius:8px;color:var(--text2);font-size:13px;margin-bottom:2px}
+  .tree-item.active{background:rgba(250,178,131,.10);color:var(--primary)}
+  .tree-item .count{font-family:ui-monospace,monospace;font-size:10px;padding:1px 6px;border-radius:5px;background:#1C1C1C;color:var(--text2)}
+  .tree-item.active .count{background:rgba(250,178,131,.15);color:var(--primary)}
+  .tree-sub{padding-left:22px;border-left:1px solid var(--subtle);margin-left:14px}
+  .tree-sub .tree-item{padding:7px 10px;font-size:12px}
+  .files-main{display:flex;flex-direction:column;min-width:0}
+  .files-head{height:54px;display:flex;align-items:center;justify-content:space-between;padding:0 20px;border-bottom:1px solid var(--subtle);color:var(--text2);font-size:13px}
+  .files-toolbar{display:flex;align-items:center;justify-content:space-between;padding:12px 20px;border-bottom:1px solid var(--subtle)}
+  .search{width:230px;height:34px;border:1px solid var(--border);border-radius:8px;background:#0A0A0A;display:flex;align-items:center;padding:0 10px;color:var(--muted);font-size:12px}
+  .btns{display:flex;gap:8px}
+  .btn{height:32px;padding:0 12px;border-radius:8px;border:1px solid var(--border);background:#141414;color:var(--text);font-size:12px;display:inline-flex;align-items:center;gap:6px}
+  .btn.primary{background:var(--primary);border-color:var(--primary);color:#141414;font-weight:600}
+  .file-row{display:grid;grid-template-columns:1fr 110px 110px 100px;align-items:center;padding:12px 20px;border-bottom:1px solid var(--subtle);font-size:13px;color:var(--text)}
+  .file-name{display:flex;align-items:center;gap:10px}
+  .type-icon{width:24px;height:24px;border-radius:6px;display:grid;place-items:center;font-size:9px;font-weight:700;font-family:ui-monospace,monospace}
+  .md{background:rgba(157,124,216,.18);color:#C099FF;border:1px solid rgba(157,124,216,.4)}
+  .pdf{background:rgba(224,108,117,.15);color:#E06C75;border:1px solid rgba(224,108,117,.35)}
+  .img{background:rgba(127,216,143,.14);color:#7FD88F;border:1px solid rgba(127,216,143,.35)}
+  .file-row .meta{color:var(--muted);font-size:12px}
+  .actions{display:flex;gap:12px;justify-content:flex-end;color:var(--primary);font-size:12px}
+  /* overlay + modal */
+  .overlay{position:absolute;inset:0;z-index:20;background:rgba(5,5,5,.62);backdrop-filter:blur(3px);display:grid;place-items:center;padding:36px}
+  .modal{width:1060px;height:680px;max-height:100%;display:flex;flex-direction:column;border:1px solid var(--border);border-radius:20px;background:rgba(25,25,25,.985);box-shadow:0 50px 120px -20px rgba(0,0,0,.85),0 0 0 1px rgba(255,255,255,.03) inset;overflow:hidden}
+  .modal-head{display:flex;align-items:center;gap:12px;min-height:68px;padding:0 20px;border-bottom:1px solid var(--border);background:#191919}
+  .modal-title{display:flex;align-items:center;gap:10px;min-width:0;flex:1}
+  .modal-title h2{margin:0;font-size:16px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .badge{display:inline-flex;align-items:center;height:22px;padding:0 8px;border-radius:6px;border:1px solid var(--border);background:#141414;color:var(--text2);font-size:11px;font-family:ui-monospace,monospace}
+  .badge.accent{border-color:rgba(250,178,131,.35);color:var(--primary);background:rgba(250,178,131,.08)}
+  .head-actions{display:flex;align-items:center;gap:8px}
+  .icon-btn{width:34px;height:34px;border-radius:9px;border:1px solid var(--border);background:#141414;color:var(--text2);display:grid;place-items:center;font-size:16px}
+  .modal-body{display:flex;min-height:0;flex:1}
+  .preview{flex:1;min-width:0;overflow:hidden;background:#0A0A0A;padding:34px 44px;position:relative}
+  .preview::after{content:"";position:absolute;left:0;right:0;bottom:0;height:56px;background:linear-gradient(transparent,rgba(10,10,10,.9));pointer-events:none}
+  .doc h1{margin:0 0 8px;font-size:28px;letter-spacing:-.3px}
+  .doc .doc-meta{color:var(--muted);font-size:12px;margin-bottom:26px;display:flex;gap:14px;font-family:ui-monospace,monospace}
+  .doc h2{margin:24px 0 10px;font-size:17px;color:var(--text)}
+  .doc p{margin:0 0 12px;color:#C9C9C9;font-size:13.5px;line-height:1.85}
+  .doc ul{margin:0 0 14px;padding-left:20px;color:#C9C9C9;font-size:13.5px;line-height:1.85}
+  .doc code{font-family:ui-monospace,Consolas,monospace;font-size:12px;padding:2px 6px;border-radius:5px;background:#1C1C1C;color:var(--primary-hover)}
+  .doc pre{margin:0 0 16px;padding:14px 16px;border-radius:10px;border:1px solid var(--subtle);background:#111;color:#D8D8D8;font-family:ui-monospace,Consolas,monospace;font-size:12px;line-height:1.7;overflow:hidden}
+  .doc table{width:100%;border-collapse:collapse;font-size:12.5px;margin-bottom:16px}
+  .doc th,.doc td{border:1px solid var(--subtle);padding:8px 10px;text-align:left}
+  .doc th{background:#141414;color:var(--text2);font-weight:500}
+  .doc td{color:#C9C9C9}
+  .side{width:268px;flex:0 0 auto;border-left:1px solid var(--border);background:#141414;padding:18px 16px;display:flex;flex-direction:column;gap:18px}
+  .side h3{margin:0 0 10px;font-size:12px;font-weight:600;color:var(--text2);letter-spacing:.4px}
+  .version{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;padding:10px 10px;border-radius:9px;border:1px solid transparent;margin-bottom:4px}
+  .version.current{background:rgba(250,178,131,.08);border-color:rgba(250,178,131,.25)}
+  .version strong{display:block;font-size:12.5px;font-weight:600;color:var(--text)}
+  .version small{display:block;margin-top:3px;color:var(--muted);font-size:11px}
+  .version .tag{font-size:10px;padding:2px 6px;border-radius:5px;background:rgba(250,178,131,.15);color:var(--primary)}
+  .version .restore{font-size:11px;color:var(--primary);white-space:nowrap}
+  .meta-row{display:flex;justify-content:space-between;gap:10px;padding:7px 2px;border-bottom:1px solid var(--subtle);font-size:12px;color:var(--text2)}
+  .meta-row:last-child{border-bottom:0}
+  .meta-row strong{color:var(--text);font-weight:500}
+  .side-tip{margin-top:auto;padding:12px;border-radius:10px;border:1px dashed var(--border);color:var(--muted);font-size:11px;line-height:1.7}
+  .caption{display:flex;flex-wrap:wrap;gap:8px 24px;font-size:12.5px;color:var(--text2);padding:0 2px}
+  .caption b{color:var(--text);font-weight:600}
+  .dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--primary);box-shadow:0 0 10px var(--primary);margin-right:6px}
+</style></head>
+<body>
+  <div class="title"><h1>预览改为弹窗 · 设计稿</h1><span>导航栏移除“预览”Tab，文件列表点击“预览”打开居中弹窗</span></div>
+  <div class="board">
+    <div class="app">
+      <header class="topbar">
+        <div class="brand"><span class="logo-mark"></span><span class="logo-text">Nexora</span></div>
+        <nav><a>概览</a><a class="active">文件</a><a>编辑器</a><a>回收站</a></nav>
+        <div class="right">
+          <div class="account"><span class="avatar-ring"><span class="avatar"><svg viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="avsky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3e78c9"/><stop offset=".55" stop-color="#9cc7f0"/><stop offset="1" stop-color="#f3c7a2"/></linearGradient></defs><rect width="64" height="64" fill="url(#avsky)"/><path d="M0 50 L16 34 L27 45 L40 24 L64 50 V64 H0Z" fill="#20344f"/><path d="M0 56 L20 42 L34 54 L48 40 L64 54 V64 H0Z" fill="#121c2c"/><circle cx="46" cy="15" r="6" fill="#ffe1c2"/></svg></span></span><span class="account-name">ghost666</span><span class="chev">▾</span></div>
+        </div>
+      </header>
+
+      <div class="page">
+        <aside class="tree">
+          <div class="tree-head"><span>文件</span><span class="icons">＋ ▤</span></div>
+          <div class="tree-item active"><span>全部文件</span><span class="count">128</span></div>
+          <div class="tree-sub">
+            <div class="tree-item"><span>产品设计</span><span class="count">6</span></div>
+            <div class="tree-item"><span>会议记录</span><span class="count">9</span></div>
+          </div>
+          <div class="tree-item"><span>产品文档</span><span class="count">24</span></div>
+          <div class="tree-item"><span>素材图片</span><span class="count">38</span></div>
+          <div class="tree-item"><span>项目资料</span><span class="count">14</span></div>
+        </aside>
+        <main class="files-main">
+          <div class="files-head"><span>文件 / 项目文档 / 产品需求说明.md</span><span>搜索：⌕</span></div>
+          <div class="files-toolbar">
+            <div class="search">⌕ 搜索名称或 Markdown 内容</div>
+            <div class="btns"><span class="btn">新建文件夹</span><span class="btn">新建 Markdown</span><span class="btn primary">上传文件</span></div>
+          </div>
+          <div class="file-row"><span class="file-name"><i class="type-icon md">MD</i>产品需求说明.md</span><span class="meta">Markdown</span><span class="meta">今天 10:24</span><span class="actions">预览 · 编辑 · ⋯</span></div>
+          <div class="file-row"><span class="file-name"><i class="type-icon pdf">PDF</i>设计评审记录.pdf</span><span class="meta">PDF</span><span class="meta">昨天 18:02</span><span class="actions">预览 · ⋯</span></div>
+          <div class="file-row"><span class="file-name"><i class="type-icon img">IMG</i>品牌头像素材.png</span><span class="meta">图片</span><span class="meta">12-15 09:40</span><span class="actions">预览 · ⋯</span></div>
+          <div class="file-row"><span class="file-name"><i class="type-icon md">MD</i>会议记录-12月.md</span><span class="meta">Markdown</span><span class="meta">12-14 16:18</span><span class="actions">预览 · 编辑 · ⋯</span></div>
+          <div class="file-row"><span class="file-name"><i class="type-icon pdf">PDF</i>验收清单.pdf</span><span class="meta">PDF</span><span class="meta">12-12 11:05</span><span class="actions">预览 · ⋯</span></div>
+        </main>
+      </div>
+
+      <div class="overlay">
+        <section class="modal" role="dialog" aria-label="文件预览">
+          <header class="modal-head">
+            <div class="modal-title">
+              <i class="type-icon md">MD</i>
+              <h2>产品需求说明.md</h2>
+              <span class="badge accent">v3 当前</span>
+              <span class="badge">Markdown</span>
+            </div>
+            <div class="head-actions">
+              <span class="btn">↓ 下载</span>
+              <span class="btn">历史版本</span>
+              <span class="icon-btn">✕</span>
+            </div>
+          </header>
+          <div class="modal-body">
+            <div class="preview">
+              <div class="doc">
+                <h1>Nexora 产品需求说明</h1>
+                <div class="doc-meta"><span>项目文档 / 产品</span><span>更新时间 今天 10:24</span><span>18.4 KB</span></div>
+                <h2>目标</h2>
+                <p>Nexora 是一个仅 Web 端的个人数字工作空间，用于统一管理 Markdown、PDF 和图片。预览不再占用独立导航入口，改为在文件库中直接打开弹窗完成查看。</p>
+                <h2>核心交互</h2>
+                <ul>
+                  <li>文件列表中点击“预览”，在当前页面打开居中预览弹窗，不离开文件库上下文</li>
+                  <li>弹窗内支持 Markdown、PDF、图片三类内容，以及历史版本切换与下载</li>
+                  <li>点击遮罩、右上角关闭按钮或按 <code>Esc</code> 关闭弹窗，返回原文件位置</li>
+                </ul>
+                <h2>示例配置</h2>
+                <pre>preview.mode = "dialog"
+preview.closeOnBackdrop = true
+preview.historyPanel = "right"</pre>
+                <table>
+                  <tr><th>内容类型</th><th>预览方式</th><th>支持版本</th></tr>
+                  <tr><td>Markdown</td><td>富文本渲染</td><td>✓</td></tr>
+                  <tr><td>PDF</td><td>内置 PDF 阅读器</td><td>✓</td></tr>
+                  <tr><td>图片</td><td>原色图片预览</td><td>✓</td></tr>
+                </table>
+              </div>
+            </div>
+            <aside class="side">
+              <div>
+                <h3>版本历史</h3>
+                <div class="version current"><div><strong>v3 · 当前版本</strong><small>今天 10:24 · 18.4 KB</small></div><span class="tag">当前</span></div>
+                <div class="version"><div><strong>v2</strong><small>昨天 18:02 · 17.9 KB</small></div><span class="restore">恢复</span></div>
+                <div class="version"><div><strong>v1</strong><small>12-14 09:30 · 16.2 KB</small></div><span class="restore">恢复</span></div>
+              </div>
+              <div>
+                <h3>文件信息</h3>
+                <div class="meta-row"><span>类型</span><strong>Markdown</strong></div>
+                <div class="meta-row"><span>大小</span><strong>18.4 KB</strong></div>
+                <div class="meta-row"><span>文件夹</span><strong>项目文档</strong></div>
+                <div class="meta-row"><span>更新时间</span><strong>今天 10:24</strong></div>
+              </div>
+              <div class="side-tip">弹窗关闭后停留在文件库当前位置，不丢失滚动位置与筛选状态。</div>
+            </aside>
+          </div>
+        </section>
+      </div>
+    </div>
+  </div>
+  <div class="caption">
+    <span><span class="dot"></span><b>导航栏：</b>移除“预览”Tab，仅保留 概览 / 文件 / 编辑器 / 回收站</span>
+    <span><b>打开方式：</b>文件列表“预览”按钮 / 双击文件行</span>
+    <span><b>关闭方式：</b>右上角关闭按钮、遮罩点击、Esc</span>
+    <span><b>弹窗结构：</b>头部文件信息与操作 + 中央预览 + 右侧版本历史/文件信息</span>
+  </div>
+</body></html>

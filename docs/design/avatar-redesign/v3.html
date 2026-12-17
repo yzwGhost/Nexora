@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8" />
+<title>Nexora 头像交互设计 v3</title>
+<style>
+  :root{--bg:#0A0A0A;--surface:#111111;--elevated:#191919;--primary:#FAB283;--primary-hover:#FFC49E;--accent:#9D7CD8;--text:#EEEEEE;--text2:#A0A0A0;--muted:#808080;--border:#2C2C2C;--subtle:#202020}
+  *{box-sizing:border-box}
+  html,body{margin:0;background:#050505;color:var(--text);font-family:"Inter","Noto Sans SC","Microsoft YaHei",system-ui,sans-serif}
+  body{padding:28px;display:flex;flex-direction:column;gap:30px;align-items:flex-start}
+  .board{width:1440px}
+  .board-title{display:flex;align-items:baseline;gap:14px;margin-bottom:12px}
+  .board-title h2{margin:0;font-size:20px;font-weight:600}
+  .board-title span{font-size:13px;color:var(--text2)}
+  .app{position:relative;width:1440px;height:540px;border:1px solid var(--border);border-radius:18px;overflow:hidden;background:
+    radial-gradient(1100px 480px at 78% 0%,rgba(250,178,131,.09),transparent 65%),
+    radial-gradient(900px 500px at 12% 100%,rgba(157,124,216,.07),transparent 65%),#0A0A0A}
+  .topbar{position:relative;z-index:10;display:flex;align-items:center;height:72px;padding:0 28px;background:#111;border-bottom:1px solid var(--border)}
+  .brand{display:flex;align-items:center;gap:10px;width:200px}
+  .logo-mark{width:24px;height:24px;border-radius:7px;background:conic-gradient(from 210deg,var(--primary),#fff1e2,var(--primary));box-shadow:0 0 18px rgba(250,178,131,.35)}
+  .logo-text{font-size:19px;font-weight:700;letter-spacing:.4px}
+  nav{display:flex;align-items:stretch;gap:4px;height:100%}
+  nav a{display:flex;align-items:center;padding:0 15px;color:var(--text2);font-size:14px;border-bottom:2px solid transparent}
+  nav a.active{color:var(--primary);border-bottom-color:var(--primary)}
+  .right{margin-left:auto;display:flex;align-items:center;gap:12px}
+  .icon-btn{width:32px;height:32px;border-radius:50%;border:1px solid var(--subtle);background:var(--elevated);display:grid;place-items:center;color:var(--text2);font-size:14px}
+  .account-trigger{display:flex;align-items:center;gap:10px;height:44px;padding:0 6px 0 4px;border-radius:999px;border:1px solid transparent;background:transparent;color:var(--text);cursor:pointer;transition:background .2s ease,border-color .2s ease}
+  .avatar-orb{display:inline-grid;place-items:center;width:36px;height:36px;border-radius:50%;padding:2px;background:conic-gradient(from 200deg,var(--primary),#FFE4CC,var(--accent),var(--primary));transition:transform .22s cubic-bezier(.22,1,.36,1),box-shadow .22s ease}
+  .avatar-orb .avatar{width:32px;height:32px;border-radius:50%;overflow:hidden;display:block}
+  .avatar{width:100%;height:100%;border-radius:50%;overflow:hidden;display:block}
+  .avatar svg{width:100%;height:100%;display:block}
+  .account-name{font-size:14px;font-weight:500;letter-spacing:.1px;color:var(--text);transition:color .2s ease}
+  .chev{font-size:11px;color:var(--text2);margin-left:-2px}
+  .content{position:relative;padding:0 64px}
+  .hero{margin-top:42px;display:flex;align-items:flex-end;justify-content:space-between}
+  .hero h1{margin:0;font-size:28px;letter-spacing:-.3px}
+  .hero p{margin:8px 0 0;color:var(--text2);font-size:14px}
+  .date{color:var(--muted);font-size:12.5px;font-family:ui-monospace,Consolas,monospace}
+  .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:26px}
+  .stat{border:1px solid var(--border);border-radius:14px;padding:18px 20px;background:rgba(20,20,20,.78)}
+  .stat label{display:block;color:var(--text2);font-size:12px;margin-bottom:10px}
+  .stat strong{font-size:25px;font-weight:600;letter-spacing:-.4px}
+  .stat small{margin-left:6px;color:var(--muted);font-size:12px}
+  /* hover */
+  #v3b .account-trigger.hover{background:rgba(250,178,131,.07);border-color:rgba(250,178,131,.28)}
+  #v3b .account-trigger.hover .avatar-orb{transform:scale(1.1);box-shadow:0 0 0 4px rgba(250,178,131,.12),0 0 22px rgba(250,178,131,.5)}
+  #v3b .account-trigger.hover .account-name{color:#FFFFFF}
+  /* open */
+  #v3c .account-trigger{opacity:0;pointer-events:none}
+  .dropdown{position:absolute;right:0;top:0;width:320px;border-left:1px solid var(--border);border-bottom:1px solid var(--border);border-radius:0 18px 18px 18px;background:#111;box-shadow:0 30px 60px -22px rgba(0,0,0,.55);overflow:hidden;z-index:30}
+  .dd-head{display:flex;align-items:center;justify-content:flex-start;gap:10px;height:72px;padding:0 20px;border-bottom:1px solid var(--border);background:transparent}
+  .dd-avatar-orb{width:36px;height:36px;padding:2px;border-radius:50%;background:conic-gradient(from 200deg,var(--primary),#FFE4CC,var(--accent),var(--primary));box-shadow:0 4px 14px rgba(0,0,0,.4);display:grid;place-items:center;flex:0 0 auto}
+  .dd-avatar-orb .avatar{width:32px;height:32px;border-radius:50%;overflow:hidden;display:block}
+  .dd-name{font-size:14px;font-weight:600;color:var(--text)}
+  .dd-section{padding:12px 20px;border-bottom:1px solid var(--subtle)}
+  .dd-rowline{display:flex;justify-content:space-between;color:var(--text2);font-size:12px;margin-bottom:8px}
+  .dd-rowline strong{color:var(--text);font-weight:600}
+  .bar{height:5px;border-radius:999px;background:#2A2A2A;overflow:hidden}
+  .bar i{display:block;width:21%;height:100%;background:linear-gradient(90deg,var(--primary),var(--primary-hover));border-radius:999px}
+  .dd-item{display:flex;align-items:center;justify-content:space-between;padding:12px 20px;font-size:13.5px;color:var(--text)}
+  .dd-item.active{background:rgba(250,178,131,.10);color:var(--primary-hover)}
+  .dd-item:last-child{color:var(--text2);border-top:1px solid var(--subtle)}
+  .dd-chev{color:var(--muted);font-size:12px}
+  .caption{margin-top:14px;font-size:12.5px;color:var(--text2)}
+  .caption b{color:var(--text);font-weight:600}
+</style></head>
+<body>
+
+  <div class="board" id="v3a">
+    <div class="board-title"><h2>默认状态</h2><span>36px 头像 + 用户名，完整放在导航栏内</span></div>
+    <div class="app">
+      
+      <header class="topbar ">
+        <div class="brand"><span class="logo-mark"></span><span class="logo-text">Nexora</span></div>
+        <nav><a class="active">概览</a><a>文件</a><a>编辑器</a><a>预览</a><a>回收站</a></nav>
+        <div class="right"><div class="icon-btn">⌕</div><button class="account-trigger" aria-label="个人空间"><span class="avatar-orb"><span class="avatar"><svg viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="avsky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3e78c9"/><stop offset=".55" stop-color="#9cc7f0"/><stop offset="1" stop-color="#f3c7a2"/></linearGradient></defs><rect width="64" height="64" fill="url(#avsky)"/><path d="M0 50 L16 34 L27 45 L40 24 L64 50 V64 H0Z" fill="#20344f"/><path d="M0 56 L20 42 L34 54 L48 40 L64 54 V64 H0Z" fill="#121c2c"/><circle cx="46" cy="15" r="6" fill="#ffe1c2"/></svg></span></span><span class="account-name">ghost666</span><span class="chev">▾</span></button></div>
+      </header>
+      
+      <div class="content">
+        <div class="hero"><div><h1>概览</h1><p>欢迎回来，继续整理你的个人数字工作空间。</p></div><div class="date">2026-12-17 · 周四</div></div>
+        <div class="stats">
+          <div class="stat"><label>全部文件</label><strong>128</strong><small>个文档</small></div>
+          <div class="stat"><label>文件夹</label><strong>12</strong><small>个分组</small></div>
+          <div class="stat"><label>存储空间</label><strong>19.1</strong><small>MB / 9 GB</small></div>
+        </div>
+      </div>
+    </div>
+    <div class="caption"><b>默认：</b>头像 36px，右侧用户名固定字号，不放大、不位移。</div>
+  </div>
+
+  <div class="board" id="v3b">
+    <div class="board-title"><h2>鼠标移入</h2><span>仅头像放大到 1.1× 并出现高光，用户名保持原大小</span></div>
+    <div class="app">
+      
+      <header class="topbar ">
+        <div class="brand"><span class="logo-mark"></span><span class="logo-text">Nexora</span></div>
+        <nav><a class="active">概览</a><a>文件</a><a>编辑器</a><a>预览</a><a>回收站</a></nav>
+        <div class="right"><div class="icon-btn">⌕</div><button class="account-trigger hover" aria-label="个人空间"><span class="avatar-orb"><span class="avatar"><svg viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="avsky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3e78c9"/><stop offset=".55" stop-color="#9cc7f0"/><stop offset="1" stop-color="#f3c7a2"/></linearGradient></defs><rect width="64" height="64" fill="url(#avsky)"/><path d="M0 50 L16 34 L27 45 L40 24 L64 50 V64 H0Z" fill="#20344f"/><path d="M0 56 L20 42 L34 54 L48 40 L64 54 V64 H0Z" fill="#121c2c"/><circle cx="46" cy="15" r="6" fill="#ffe1c2"/></svg></span></span><span class="account-name">ghost666</span><span class="chev">▾</span></button></div>
+      </header>
+      
+      <div class="content">
+        <div class="hero"><div><h1>概览</h1><p>欢迎回来，继续整理你的个人数字工作空间。</p></div><div class="date">2026-12-17 · 周四</div></div>
+        <div class="stats">
+          <div class="stat"><label>全部文件</label><strong>128</strong><small>个文档</small></div>
+          <div class="stat"><label>文件夹</label><strong>12</strong><small>个分组</small></div>
+          <div class="stat"><label>存储空间</label><strong>19.1</strong><small>MB / 9 GB</small></div>
+        </div>
+      </div>
+    </div>
+    <div class="caption"><b>悬停：</b>头像 36px → 约 39.6px，品牌色光环变亮；用户名不缩放，只轻微提亮；触发区背景微亮。</div>
+  </div>
+
+  <div class="board" id="v3c">
+    <div class="board-title"><h2>点击展开</h2><span>下拉面板与导航栏同底色、同边框，从顶栏右侧无缝向下延伸，不再像悬浮卡片</span></div>
+    <div class="app">
+      
+      <header class="topbar ">
+        <div class="brand"><span class="logo-mark"></span><span class="logo-text">Nexora</span></div>
+        <nav><a class="active">概览</a><a>文件</a><a>编辑器</a><a>预览</a><a>回收站</a></nav>
+        <div class="right"><div class="icon-btn">⌕</div><button class="account-trigger" aria-label="个人空间"><span class="avatar-orb"><span class="avatar"><svg viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="avsky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3e78c9"/><stop offset=".55" stop-color="#9cc7f0"/><stop offset="1" stop-color="#f3c7a2"/></linearGradient></defs><rect width="64" height="64" fill="url(#avsky)"/><path d="M0 50 L16 34 L27 45 L40 24 L64 50 V64 H0Z" fill="#20344f"/><path d="M0 56 L20 42 L34 54 L48 40 L64 54 V64 H0Z" fill="#121c2c"/><circle cx="46" cy="15" r="6" fill="#ffe1c2"/></svg></span></span><span class="account-name">ghost666</span><span class="chev">▾</span></button></div>
+      </header>
+      <div class="dropdown">
+        <div class="dd-head"><span class="dd-avatar-orb"><span class="avatar"><svg viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="avsky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3e78c9"/><stop offset=".55" stop-color="#9cc7f0"/><stop offset="1" stop-color="#f3c7a2"/></linearGradient></defs><rect width="64" height="64" fill="url(#avsky)"/><path d="M0 50 L16 34 L27 45 L40 24 L64 50 V64 H0Z" fill="#20344f"/><path d="M0 56 L20 42 L34 54 L48 40 L64 54 V64 H0Z" fill="#121c2c"/><circle cx="46" cy="15" r="6" fill="#ffe1c2"/></svg></span></span><span class="dd-name">ghost666</span></div>
+        <div class="dd-section"><div class="dd-rowline"><span>存储空间</span><strong>19.1 MB / 9 GB</strong></div><div class="bar"><i></i></div></div>
+        <div class="dd-item active"><span>个人空间</span><span class="dd-chev">›</span></div>
+        <div class="dd-item"><span>退出登录</span></div>
+      </div>
+      
+      <div class="content">
+        <div class="hero"><div><h1>概览</h1><p>欢迎回来，继续整理你的个人数字工作空间。</p></div><div class="date">2026-12-17 · 周四</div></div>
+        <div class="stats">
+          <div class="stat"><label>全部文件</label><strong>128</strong><small>个文档</small></div>
+          <div class="stat"><label>文件夹</label><strong>12</strong><small>个分组</small></div>
+          <div class="stat"><label>存储空间</label><strong>19.1</strong><small>MB / 9 GB</small></div>
+        </div>
+      </div>
+    </div>
+    <div class="caption"><b>展开：</b>面板与顶栏共用 #111 底色和边框，顶边贴合导航栏顶部、右边贴合界面边缘；顶栏底边线与面板头部底边对齐贯通；头像与用户名位于面板头部左侧，整体是导航栏的自然延伸。</div>
+  </div>
+
+</body></html>

@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8" />
+<title>Nexora 头像与导航栏设计稿 v2</title>
+<style>
+  :root{--bg:#0A0A0A;--surface:#111111;--elevated:#191919;--primary:#FAB283;--primary-hover:#FFC49E;--accent:#9D7CD8;--text:#EEEEEE;--text2:#A0A0A0;--muted:#808080;--border:#2C2C2C;--subtle:#202020}
+  *{box-sizing:border-box}
+  html,body{margin:0;background:#050505;color:var(--text);font-family:"Inter","Noto Sans SC","Microsoft YaHei",system-ui,sans-serif}
+  body{padding:28px;display:flex;flex-direction:column;gap:28px;align-items:flex-start}
+  .board{width:1440px}
+  .board-title{display:flex;align-items:baseline;gap:14px;margin-bottom:12px}
+  .board-title h2{margin:0;font-size:20px;font-weight:600}
+  .board-title span{font-size:13px;color:var(--text2)}
+  .app{position:relative;width:1440px;height:620px;border:1px solid var(--border);border-radius:18px;overflow:hidden;background:
+    radial-gradient(1100px 480px at 78% 0%,rgba(250,178,131,.09),transparent 65%),
+    radial-gradient(900px 500px at 12% 100%,rgba(157,124,216,.07),transparent 65%),#0A0A0A}
+  .topbar{position:relative;z-index:10;display:flex;align-items:center;height:72px;padding:0 28px;background:#111;border-bottom:1px solid var(--border)}
+  .brand{display:flex;align-items:center;gap:10px;width:200px}
+  .logo-mark{width:24px;height:24px;border-radius:7px;background:conic-gradient(from 210deg,var(--primary),#fff1e2,var(--primary));box-shadow:0 0 18px rgba(250,178,131,.35)}
+  .logo-text{font-size:19px;font-weight:700;letter-spacing:.4px}
+  nav{display:flex;align-items:stretch;gap:4px;height:100%}
+  nav a{display:flex;align-items:center;padding:0 15px;color:var(--text2);font-size:14px;border-bottom:2px solid transparent}
+  nav a.active{color:var(--primary);border-bottom-color:var(--primary)}
+  .right{margin-left:auto;display:flex;align-items:center;gap:12px}
+  .icon-btn{width:32px;height:32px;border-radius:50%;border:1px solid var(--subtle);background:var(--elevated);display:grid;place-items:center;color:var(--text2);font-size:14px}
+  .avatar{width:100%;height:100%;border-radius:50%;overflow:hidden;display:block}
+  .avatar svg{width:100%;height:100%;display:block}
+  .content{padding:0 64px;position:relative}
+  .hero{margin-top:42px;display:flex;align-items:flex-end;justify-content:space-between}
+  .hero h1{margin:0;font-size:28px;letter-spacing:-.3px}
+  .hero p{margin:8px 0 0;color:var(--text2);font-size:14px}
+  .date{color:var(--muted);font-size:12.5px;font-family:ui-monospace,Consolas,monospace}
+  .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:26px}
+  .stat{border:1px solid var(--border);border-radius:14px;padding:18px 20px;background:rgba(20,20,20,.78)}
+  .stat label{display:block;color:var(--text2);font-size:12px;margin-bottom:10px}
+  .stat strong{font-size:25px;font-weight:600;letter-spacing:-.4px}
+  .stat small{margin-left:6px;color:var(--muted);font-size:12px}
+  .panel{margin-top:18px;border:1px solid var(--border);border-radius:14px;background:rgba(20,20,20,.78);overflow:hidden}
+  .panel-head{display:flex;justify-content:space-between;padding:13px 18px;border-bottom:1px solid var(--subtle);color:var(--text2);font-size:12.5px}
+  .row{display:grid;grid-template-columns:1fr 120px 100px;align-items:center;padding:12px 18px;border-bottom:1px solid var(--subtle);font-size:13px;color:var(--text)}
+  .row:last-child{border-bottom:0}
+  .row span:not(:first-child){color:var(--muted);font-size:12px}
+  .file{display:flex;align-items:center;gap:10px}
+  .dot{width:18px;height:18px;border-radius:5px;background:rgba(250,178,131,.18);border:1px solid rgba(250,178,131,.5)}
+  .caption{display:flex;gap:26px;align-items:center;margin-top:14px;padding:0 2px}
+  .spec{display:flex;align-items:center;gap:12px;font-size:12.5px;color:var(--text2)}
+  .spec .tag{display:inline-flex;align-items:center;height:22px;padding:0 8px;border-radius:999px;background:#1C1C1C;color:var(--text2);font-size:11px;border:1px solid var(--border)}
+  .spec-note{color:var(--muted);font-size:12px}
+  .hover-line{margin-left:auto;color:var(--text2);font-size:12px}
+  .chip-glow{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--primary);box-shadow:0 0 10px var(--primary)}
+  .mini{width:48px;height:48px;display:grid;place-items:center;position:relative}
+  .hover-glow{position:absolute;inset:-8px;border-radius:50%;background:radial-gradient(circle,rgba(250,178,131,.25),transparent 68%)}
+  /* A: minimal ring, 44px avatar inside 72px bar */
+  #v2a .avatar-frame{width:46px;height:46px;border-radius:50%;padding:2px;background:conic-gradient(from 200deg,var(--primary),#FFE4CC,var(--accent),var(--primary));display:grid;place-items:center;box-shadow:0 6px 18px rgba(0,0,0,.45)}
+  #v2a .avatar-btn{width:42px;height:42px;border-radius:50%;border:0;padding:0;background:transparent;overflow:hidden;cursor:pointer}
+  #v2a .mini .avatar-frame{width:46px;height:46px}
+  /* B: glass account pill */
+  #v2b .topbar{background:rgba(17,17,17,.72);backdrop-filter:blur(16px);border-bottom-color:rgba(44,44,44,.65)}
+  #v2b .account-pill{display:flex;align-items:center;gap:10px;height:46px;padding:0 14px 0 5px;border-radius:999px;border:1px solid rgba(255,255,255,.08);background:rgba(255,255,255,.04);box-shadow:inset 0 1px 0 rgba(255,255,255,.04)}
+  #v2b .avatar-btn{width:36px;height:36px;border-radius:50%;border:1.5px solid rgba(250,178,131,.75);padding:0;background:transparent;overflow:hidden;cursor:pointer}
+  #v2b .account-pill strong{font-size:13px;font-weight:600}
+  #v2b .account-pill .chev{color:var(--text2);font-size:11px}
+  #v2b .account-pill.hover{border-color:rgba(250,178,131,.45);background:rgba(250,178,131,.08);box-shadow:0 0 0 4px rgba(250,178,131,.06),0 8px 24px rgba(0,0,0,.35)}
+  /* C: squircle badge + account popover */
+  #v2c .badge-frame{width:48px;height:48px;border-radius:16px;padding:2px;background:linear-gradient(150deg,var(--primary),rgba(250,178,131,.1) 55%,rgba(157,124,216,.6));display:grid;place-items:center;position:relative}
+  #v2c .avatar-btn{width:44px;height:44px;border-radius:13px;border:0;padding:0;background:transparent;overflow:hidden;cursor:pointer}
+  #v2c .badge-frame .avatar{width:100%;height:100%;border-radius:13px;overflow:hidden}
+  #v2c .avatar{width:100%;height:100%;border-radius:50%;overflow:hidden;display:block}
+  #v2c .badge-frame .avatar{border-radius:13px}
+  #v2c .status-dot{position:absolute;right:-2px;bottom:-2px;width:11px;height:11px;border-radius:50%;background:#7FD88F;border:2px solid #111}
+  #v2c .mini .badge-frame{width:48px;height:48px}
+  #v2c .popover{position:absolute;right:28px;top:82px;width:288px;border:1px solid var(--border);border-radius:18px;background:rgba(25,25,25,.96);backdrop-filter:blur(16px);box-shadow:0 24px 60px rgba(0,0,0,.6);overflow:hidden;z-index:30}
+  #v2c .pop-head{display:flex;align-items:center;gap:12px;padding:16px;border-bottom:1px solid var(--subtle)}
+  #v2c .pop-avatar{width:48px;height:48px;border-radius:14px;overflow:hidden;border:1.5px solid rgba(250,178,131,.75);flex:0 0 auto}
+  #v2c .pop-name{font-size:14px;font-weight:600}
+  #v2c .pop-sub{font-size:11.5px;color:var(--text2);margin-top:3px}
+  #v2c .pop-section{padding:12px 16px;border-bottom:1px solid var(--subtle)}
+  #v2c .pop-section .rowline{display:flex;justify-content:space-between;font-size:12px;color:var(--text2);margin-bottom:8px}
+  #v2c .pop-section .rowline strong{color:var(--text);font-weight:600}
+  #v2c .bar{height:5px;border-radius:999px;background:#2A2A2A;overflow:hidden}
+  #v2c .bar i{display:block;width:21%;height:100%;background:linear-gradient(90deg,var(--primary),var(--primary-hover));border-radius:999px}
+  #v2c .pop-item{display:flex;align-items:center;justify-content:space-between;padding:11px 16px;font-size:13px;color:var(--text)}
+  #v2c .pop-item.active{background:rgba(250,178,131,.10);color:var(--primary-hover)}
+  #v2c .pop-item:last-child{color:var(--text2);border-top:1px solid var(--subtle)}
+  #v2c .pop-chev{color:var(--muted);font-size:12px}
+  #v2c .hover-glow.sq{border-radius:16px}
+</style></head>
+<body>
+
+  <div class="board" id="v2a">
+    <div class="board-title"><h2>方案 A · 极简光环</h2><span>72px 导航栏，44px 头像完整放在栏内，光环描边作为唯一装饰</span></div>
+    <div class="app">
+      
+      <header class="topbar ">
+        <div class="brand"><span class="logo-mark"></span><span class="logo-text">Nexora</span></div>
+        <nav><a class="active">概览</a><a>文件</a><a>编辑器</a><a>预览</a><a>回收站</a></nav>
+        <div class="right"><div class="icon-btn">⌕</div><div class="avatar-frame"><button class="avatar-btn" aria-label="个人空间"><span class="avatar"><svg viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="avsky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3e78c9"/><stop offset=".55" stop-color="#9cc7f0"/><stop offset="1" stop-color="#f3c7a2"/></linearGradient></defs><rect width="64" height="64" fill="url(#avsky)"/><path d="M0 50 L16 34 L27 45 L40 24 L64 50 V64 H0Z" fill="#20344f"/><path d="M0 56 L20 42 L34 54 L48 40 L64 54 V64 H0Z" fill="#121c2c"/><circle cx="46" cy="15" r="6" fill="#ffe1c2"/></svg></span></button></div></div>
+      </header>
+      <div class="content">
+        <div class="hero"><div><h1>概览</h1><p>欢迎回来，继续整理你的个人数字工作空间。</p></div><div class="date">2026-12-17 · 周四</div></div>
+        <div class="stats">
+          <div class="stat"><label>全部文件</label><strong>128</strong><small>个文档</small></div>
+          <div class="stat"><label>文件夹</label><strong>12</strong><small>个分组</small></div>
+          <div class="stat"><label>存储空间</label><strong>19.1</strong><small>MB / 9 GB</small></div>
+        </div>
+        <div class="panel">
+          <div class="panel-head"><span>最近编辑</span><span>查看全部</span></div>
+          <div class="row"><span class="file"><i class="dot"></i>产品需求说明.md</span><span>Markdown</span><span>12 分钟前</span></div>
+          <div class="row"><span class="file"><i class="dot"></i>设计评审记录.pdf</span><span>PDF</span><span>2 小时前</span></div>
+          <div class="row"><span class="file"><i class="dot"></i>品牌头像素材.png</span><span>图片</span><span>昨天</span></div>
+        </div></div>
+    </div>
+    <div class="caption">
+      <div class="spec"><span class="tag">默认</span><div class="mini"><div class="avatar-frame"><button class="avatar-btn" tabindex="-1"><span class="avatar"><svg viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="avsky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3e78c9"/><stop offset=".55" stop-color="#9cc7f0"/><stop offset="1" stop-color="#f3c7a2"/></linearGradient></defs><rect width="64" height="64" fill="url(#avsky)"/><path d="M0 50 L16 34 L27 45 L40 24 L64 50 V64 H0Z" fill="#20344f"/><path d="M0 56 L20 42 L34 54 L48 40 L64 54 V64 H0Z" fill="#121c2c"/><circle cx="46" cy="15" r="6" fill="#ffe1c2"/></svg></span></button></div></div></div>
+      <div class="spec"><span class="tag">悬停 1.08×</span><div class="mini"><div class="hover-glow"></div><div class="avatar-frame" style="transform:scale(1.08);box-shadow:0 0 0 4px rgba(250,178,131,.12),0 0 22px rgba(250,178,131,.45),0 8px 22px rgba(0,0,0,.5)"><button class="avatar-btn" tabindex="-1"><span class="avatar"><svg viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="avsky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3e78c9"/><stop offset=".55" stop-color="#9cc7f0"/><stop offset="1" stop-color="#f3c7a2"/></linearGradient></defs><rect width="64" height="64" fill="url(#avsky)"/><path d="M0 50 L16 34 L27 45 L40 24 L64 50 V64 H0Z" fill="#20344f"/><path d="M0 56 L20 42 L34 54 L48 40 L64 54 V64 H0Z" fill="#121c2c"/><circle cx="46" cy="15" r="6" fill="#ffe1c2"/></svg></span></button></div></div></div>
+      <div class="spec-note">44px 头像 · 渐变光环 2px · 柔和投影 · hover 微放大 + 光环变亮</div>
+      <div class="hover-line"><span class="chip-glow"></span> 克制、干净</div>
+    </div>
+  </div>
+
+  <div class="board" id="v2b">
+    <div class="board-title"><h2>方案 B · 玻璃账号胶囊</h2><span>72px 玻璃导航栏，头像与用户名整合为胶囊入口，头像仍在栏内</span></div>
+    <div class="app">
+      
+      <header class="topbar ">
+        <div class="brand"><span class="logo-mark"></span><span class="logo-text">Nexora</span></div>
+        <nav><a class="active">概览</a><a>文件</a><a>编辑器</a><a>预览</a><a>回收站</a></nav>
+        <div class="right"><div class="icon-btn">⌕</div><div class="account-pill"><button class="avatar-btn" aria-label="个人空间"><span class="avatar"><svg viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="avsky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3e78c9"/><stop offset=".55" stop-color="#9cc7f0"/><stop offset="1" stop-color="#f3c7a2"/></linearGradient></defs><rect width="64" height="64" fill="url(#avsky)"/><path d="M0 50 L16 34 L27 45 L40 24 L64 50 V64 H0Z" fill="#20344f"/><path d="M0 56 L20 42 L34 54 L48 40 L64 54 V64 H0Z" fill="#121c2c"/><circle cx="46" cy="15" r="6" fill="#ffe1c2"/></svg></span></button><strong>ghost666</strong><span class="chev">▾</span></div></div>
+      </header>
+      <div class="content">
+        <div class="hero"><div><h1>概览</h1><p>欢迎回来，继续整理你的个人数字工作空间。</p></div><div class="date">2026-12-17 · 周四</div></div>
+        <div class="stats">
+          <div class="stat"><label>全部文件</label><strong>128</strong><small>个文档</small></div>
+          <div class="stat"><label>文件夹</label><strong>12</strong><small>个分组</small></div>
+          <div class="stat"><label>存储空间</label><strong>19.1</strong><small>MB / 9 GB</small></div>
+        </div>
+        <div class="panel">
+          <div class="panel-head"><span>最近编辑</span><span>查看全部</span></div>
+          <div class="row"><span class="file"><i class="dot"></i>产品需求说明.md</span><span>Markdown</span><span>12 分钟前</span></div>
+          <div class="row"><span class="file"><i class="dot"></i>设计评审记录.pdf</span><span>PDF</span><span>2 小时前</span></div>
+          <div class="row"><span class="file"><i class="dot"></i>品牌头像素材.png</span><span>图片</span><span>昨天</span></div>
+        </div></div>
+    </div>
+    <div class="caption">
+      <div class="spec"><span class="tag">默认</span><div class="account-pill" style="display:flex;align-items:center;gap:10px;height:46px;padding:0 14px 0 5px;border-radius:999px;border:1px solid rgba(255,255,255,.08);background:rgba(255,255,255,.04)"><button class="avatar-btn" style="width:36px;height:36px;border-radius:50%;border:1.5px solid rgba(250,178,131,.75);padding:0;background:transparent;overflow:hidden"><span class="avatar"><svg viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="avsky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3e78c9"/><stop offset=".55" stop-color="#9cc7f0"/><stop offset="1" stop-color="#f3c7a2"/></linearGradient></defs><rect width="64" height="64" fill="url(#avsky)"/><path d="M0 50 L16 34 L27 45 L40 24 L64 50 V64 H0Z" fill="#20344f"/><path d="M0 56 L20 42 L34 54 L48 40 L64 54 V64 H0Z" fill="#121c2c"/><circle cx="46" cy="15" r="6" fill="#ffe1c2"/></svg></span></button><strong style="font-size:13px;font-weight:600">ghost666</strong><span style="color:#A0A0A0;font-size:11px">▾</span></div></div>
+      <div class="spec"><span class="tag">悬停 1.08×</span><div class="account-pill hover" style="display:flex;align-items:center;gap:10px;height:46px;padding:0 14px 0 5px;border-radius:999px;border:1px solid rgba(250,178,131,.45);background:rgba(250,178,131,.08);box-shadow:0 0 0 4px rgba(250,178,131,.06),0 8px 24px rgba(0,0,0,.35)"><button class="avatar-btn" style="width:36px;height:36px;border-radius:50%;border:1.5px solid #FFC49E;padding:0;background:transparent;overflow:hidden;transform:scale(1.08)"><span class="avatar"><svg viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="avsky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3e78c9"/><stop offset=".55" stop-color="#9cc7f0"/><stop offset="1" stop-color="#f3c7a2"/></linearGradient></defs><rect width="64" height="64" fill="url(#avsky)"/><path d="M0 50 L16 34 L27 45 L40 24 L64 50 V64 H0Z" fill="#20344f"/><path d="M0 56 L20 42 L34 54 L48 40 L64 54 V64 H0Z" fill="#121c2c"/><circle cx="46" cy="15" r="6" fill="#ffe1c2"/></svg></span></button><strong style="font-size:13px;font-weight:600">ghost666</strong><span style="color:#A0A0A0;font-size:11px">▾</span></div></div>
+      <div class="spec-note">36px 头像 · 用户名 + 下拉箭头 · hover 胶囊高亮、头像放大</div>
+      <div class="hover-line"><span class="chip-glow"></span> 清晰、现代</div>
+    </div>
+  </div>
+
+  <div class="board" id="v2c">
+    <div class="board-title"><h2>方案 C · 方形徽章 + 个人空间浮层</h2><span>72px 导航栏，圆角方形头像徽章；点击后展开重新设计的账号浮层</span></div>
+    <div class="app">
+      
+      <header class="topbar ">
+        <div class="brand"><span class="logo-mark"></span><span class="logo-text">Nexora</span></div>
+        <nav><a class="active">概览</a><a>文件</a><a>编辑器</a><a>预览</a><a>回收站</a></nav>
+        <div class="right"><div class="icon-btn">⌕</div><div class="badge-frame"><button class="avatar-btn" aria-label="个人空间"><span class="avatar"><svg viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="avsky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3e78c9"/><stop offset=".55" stop-color="#9cc7f0"/><stop offset="1" stop-color="#f3c7a2"/></linearGradient></defs><rect width="64" height="64" fill="url(#avsky)"/><path d="M0 50 L16 34 L27 45 L40 24 L64 50 V64 H0Z" fill="#20344f"/><path d="M0 56 L20 42 L34 54 L48 40 L64 54 V64 H0Z" fill="#121c2c"/><circle cx="46" cy="15" r="6" fill="#ffe1c2"/></svg></span></button><span class="status-dot"></span></div></div>
+      </header>
+      <div class="popover">
+        <div class="pop-head"><div class="pop-avatar"><span class="avatar"><svg viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="avsky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3e78c9"/><stop offset=".55" stop-color="#9cc7f0"/><stop offset="1" stop-color="#f3c7a2"/></linearGradient></defs><rect width="64" height="64" fill="url(#avsky)"/><path d="M0 50 L16 34 L27 45 L40 24 L64 50 V64 H0Z" fill="#20344f"/><path d="M0 56 L20 42 L34 54 L48 40 L64 54 V64 H0Z" fill="#121c2c"/><circle cx="46" cy="15" r="6" fill="#ffe1c2"/></svg></span></div><div><div class="pop-name">ghost666</div><div class="pop-sub">个人工作空间</div></div></div>
+        <div class="pop-section"><div class="rowline"><span>存储空间</span><strong>19.1 MB / 9 GB</strong></div><div class="bar"><i></i></div></div>
+        <div class="pop-item active"><span>个人空间</span><span class="pop-chev">›</span></div>
+        <div class="pop-item"><span>退出登录</span></div>
+      </div>
+      <div class="content">
+        <div class="hero"><div><h1>概览</h1><p>欢迎回来，继续整理你的个人数字工作空间。</p></div><div class="date">2026-12-17 · 周四</div></div>
+        <div class="stats">
+          <div class="stat"><label>全部文件</label><strong>128</strong><small>个文档</small></div>
+          <div class="stat"><label>文件夹</label><strong>12</strong><small>个分组</small></div>
+          <div class="stat"><label>存储空间</label><strong>19.1</strong><small>MB / 9 GB</small></div>
+        </div>
+        <div class="panel">
+          <div class="panel-head"><span>最近编辑</span><span>查看全部</span></div>
+          <div class="row"><span class="file"><i class="dot"></i>产品需求说明.md</span><span>Markdown</span><span>12 分钟前</span></div>
+          <div class="row"><span class="file"><i class="dot"></i>设计评审记录.pdf</span><span>PDF</span><span>2 小时前</span></div>
+          <div class="row"><span class="file"><i class="dot"></i>品牌头像素材.png</span><span>图片</span><span>昨天</span></div>
+        </div></div>
+    </div>
+    <div class="caption">
+      <div class="spec"><span class="tag">默认</span><div class="mini"><div class="badge-frame"><button class="avatar-btn" tabindex="-1"><span class="avatar"><svg viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="avsky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3e78c9"/><stop offset=".55" stop-color="#9cc7f0"/><stop offset="1" stop-color="#f3c7a2"/></linearGradient></defs><rect width="64" height="64" fill="url(#avsky)"/><path d="M0 50 L16 34 L27 45 L40 24 L64 50 V64 H0Z" fill="#20344f"/><path d="M0 56 L20 42 L34 54 L48 40 L64 54 V64 H0Z" fill="#121c2c"/><circle cx="46" cy="15" r="6" fill="#ffe1c2"/></svg></span></button></div></div></div>
+      <div class="spec"><span class="tag">悬停 1.06×</span><div class="mini"><div class="hover-glow sq"></div><div class="badge-frame" style="transform:scale(1.06);box-shadow:0 0 22px rgba(250,178,131,.45),0 8px 22px rgba(0,0,0,.5)"><button class="avatar-btn" tabindex="-1"><span class="avatar"><svg viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="avsky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3e78c9"/><stop offset=".55" stop-color="#9cc7f0"/><stop offset="1" stop-color="#f3c7a2"/></linearGradient></defs><rect width="64" height="64" fill="url(#avsky)"/><path d="M0 50 L16 34 L27 45 L40 24 L64 50 V64 H0Z" fill="#20344f"/><path d="M0 56 L20 42 L34 54 L48 40 L64 54 V64 H0Z" fill="#121c2c"/><circle cx="46" cy="15" r="6" fill="#ffe1c2"/></svg></span></button></div></div></div>
+      <div class="spec-note">44px 圆角方形头像 · 渐变描边 + 在线状态点 · hover 放大/微光 · 点击展开账号浮层</div>
+      <div class="hover-line"><span class="chip-glow"></span> 个性、有层次</div>
+    </div>
+  </div>
+
+</body></html>

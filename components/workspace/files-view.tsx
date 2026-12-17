@@ -1,23 +1,20 @@
 "use client";
 
 import Image from "next/image";
-import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
-import { ChevronDown, ChevronRight, FilePlus2, FolderPlus, LayoutGrid, List, MoreHorizontal, RotateCcw, Search, Upload, X } from "lucide-react";
+import { useCallback, useEffect, useRef, useState, type CSSProperties, type FormEvent, type KeyboardEvent, type PointerEvent as ReactPointerEvent } from "react";
+import { ChevronDown, ChevronRight, FilePlus2, FolderPlus, LayoutGrid, List, RotateCcw, Search, Upload, X } from "lucide-react";
 
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Progress } from "@/components/ui/progress";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { FileTypeIcon } from "@/components/workspace/file-type-icon";
+import { PreviewDialog } from "@/components/workspace/preview-dialog";
 import { cn } from "@/lib/utils";
 
 type Folder = { id: string; name: string; parentId: string | null; children?: Folder[]; documents?: Document[] };
@@ -42,6 +39,10 @@ const rowClass = "file-row border-border-subtle hover:bg-surface-hover";
 const cellClass = "px-[18px] py-2.5 text-text-secondary";
 const cardClass = "group/card relative flex min-h-[196px] min-w-0 flex-col items-center justify-center rounded-[10px] bg-transparent px-3.5 pt-[26px] pb-[18px] text-center transition-colors hover:bg-surface-hover";
 const MIN_DELETE_LOADING_MS = 600;
+const DEFAULT_TREE_WIDTH = 252;
+const MIN_TREE_WIDTH = 180;
+const MAX_TREE_WIDTH = 440;
+const TREE_WIDTH_STORAGE_KEY = "nexora.files.treeWidth";
 
 function waitForMinimumLoading(startedAt: number) {
   const remaining = MIN_DELETE_LOADING_MS - (Date.now() - startedAt);
@@ -63,12 +64,6 @@ function formatSize(sizeBytes: number) {
 
 function documentTypeLabel(document: Document) {
   return document.kind === "pdf" ? "PDF" : document.kind === "image" ? document.mimeType.replace("image/", "").toUpperCase() : "Markdown";
-}
-
-function documentHref(document: Document) {
-  return document.kind === "markdown"
-    ? `/editor?documentId=${encodeURIComponent(document.id)}`
-    : `/preview?documentId=${encodeURIComponent(document.id)}`;
 }
 
 function countTreeItems(folders: Folder[]): number {
@@ -122,7 +117,6 @@ function EmptyRow({ description, title }: Readonly<{ description: string; title:
 }
 
 export function FilesView() {
-  const router = useRouter();
   const fileInput = useRef<HTMLInputElement>(null);
   const loadRequestId = useRef(0);
   const [isLoading, setIsLoading] = useState(true);
@@ -144,6 +138,11 @@ export function FilesView() {
   const [formValue, setFormValue] = useState("");
   const [formError, setFormError] = useState<string | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<DeleteTarget | null>(null);
+  const [previewDocumentId, setPreviewDocumentId] = useState<string | null>(null);
+  const [previewMode, setPreviewMode] = useState<"preview" | "edit">("preview");
+  const [treeWidth, setTreeWidth] = useState(DEFAULT_TREE_WIDTH);
+  const [isResizingTree, setIsResizingTree] = useState(false);
+  const treeResizeDrag = useRef<{ pointerId: number; startX: number; startWidth: number } | null>(null);
 
   const load = useCallback(async (nextFolderId: string | null, refreshTree = false) => {
     const requestId = ++loadRequestId.current;
@@ -175,9 +174,92 @@ export function FilesView() {
   }, []);
 
   useEffect(() => {
-    const frame = window.requestAnimationFrame(() => { void load(null, true); });
+    const frame = window.requestAnimationFrame(() => {
+      const params = new URLSearchParams(window.location.search);
+      const requestedDocumentId = params.get("documentId");
+      if (requestedDocumentId) {
+        setPreviewDocumentId(requestedDocumentId);
+        setPreviewMode(params.get("mode") === "edit" ? "edit" : "preview");
+      }
+      void load(null, true);
+    });
     return () => window.cancelAnimationFrame(frame);
   }, [load]);
+
+  useEffect(() => {
+    const frame = window.requestAnimationFrame(() => {
+      try {
+        const saved = Number(window.localStorage.getItem(TREE_WIDTH_STORAGE_KEY));
+        if (Number.isFinite(saved) && saved >= MIN_TREE_WIDTH && saved <= MAX_TREE_WIDTH) setTreeWidth(saved);
+      } catch {
+        // localStorage may be unavailable; keep the default width.
+      }
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, []);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(TREE_WIDTH_STORAGE_KEY, String(treeWidth));
+    } catch {
+      // localStorage may be unavailable; the current session still works.
+    }
+  }, [treeWidth]);
+
+  useEffect(() => {
+    if (upload.kind !== "success" && upload.kind !== "error") return undefined;
+    const timeout = window.setTimeout(() => {
+      setUpload((current) =>
+        current.kind === upload.kind && current.message === upload.message
+          ? { kind: "idle", message: "", progress: 0 }
+          : current,
+      );
+    }, upload.kind === "success" ? 4000 : 6000);
+    return () => window.clearTimeout(timeout);
+  }, [upload.kind, upload.message]);
+
+  function handleTreeResizeStart(event: ReactPointerEvent<HTMLDivElement>) {
+    if (event.button !== 0) return;
+    event.preventDefault();
+    event.currentTarget.setPointerCapture(event.pointerId);
+    treeResizeDrag.current = { pointerId: event.pointerId, startX: event.clientX, startWidth: treeWidth };
+    setIsResizingTree(true);
+  }
+
+  function handleTreeResizeMove(event: ReactPointerEvent<HTMLDivElement>) {
+    const drag = treeResizeDrag.current;
+    if (!drag || drag.pointerId !== event.pointerId) return;
+    const nextWidth = Math.min(MAX_TREE_WIDTH, Math.max(MIN_TREE_WIDTH, Math.round(drag.startWidth + event.clientX - drag.startX)));
+    setTreeWidth(nextWidth);
+  }
+
+  function endTreeResize(event: ReactPointerEvent<HTMLDivElement>) {
+    const drag = treeResizeDrag.current;
+    if (!drag || drag.pointerId !== event.pointerId) return;
+    treeResizeDrag.current = null;
+    setIsResizingTree(false);
+    if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId);
+  }
+
+  function handleTreeResizeKey(event: KeyboardEvent<HTMLDivElement>) {
+    if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+    event.preventDefault();
+    const delta = event.key === "ArrowLeft" ? -16 : 16;
+    setTreeWidth((current) => Math.min(MAX_TREE_WIDTH, Math.max(MIN_TREE_WIDTH, current + delta)));
+  }
+
+  function openPreview(id: string, mode: "preview" | "edit" = "preview") {
+    setPreviewDocumentId(id);
+    setPreviewMode(mode);
+  }
+
+  function closePreview() {
+    setPreviewDocumentId(null);
+    if (typeof window !== "undefined" && window.location.search) {
+      const params = new URLSearchParams(window.location.search);
+      if (params.has("documentId")) window.history.replaceState(null, "", window.location.pathname);
+    }
+  }
 
   function selectFolder(nextFolderId: string | null) {
     if (nextFolderId) {
@@ -252,7 +334,7 @@ export function FilesView() {
       const response = await fetch(kind === "folder" ? "/api/metadata/folders" : "/api/metadata/documents", { body: JSON.stringify(kind === "folder" ? { name, parentId: folderId } : { kind: "markdown", mimeType: "text/markdown", name, parentId: folderId }), headers: { "Content-Type": "application/json" }, method: "POST" });
       const payload = await response.json().catch(() => ({ error: "创建失败" })) as { document?: { id: string }; error?: string };
       if (!response.ok) { setError(payload.error ?? "创建失败"); return; }
-      if (kind === "document" && payload.document) { router.push(`/editor?documentId=${encodeURIComponent(payload.document.id)}`); return; }
+      if (kind === "document" && payload.document) { openPreview(payload.document.id, "edit"); await load(folderId, true); return; }
       await load(folderId, true);
     } finally {
       setPendingAction(null);
@@ -345,26 +427,26 @@ export function FilesView() {
   const isMutating = pendingAction !== null;
   const busyLabel = pendingAction ?? (isSearching ? "正在搜索…" : "正在加载…");
 
-  const renderMoreMenu = (kind: "folders" | "documents", id: string, name: string, triggerClassName = "size-7 shrink-0 p-0 text-text-secondary") => (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <Button aria-label="更多操作" className={triggerClassName} size="icon" variant="ghost">
-          <MoreHorizontal aria-hidden="true" />
-        </Button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end">
-        <DropdownMenuItem onSelect={() => openRenameDialog(kind, id, name)}>重命名</DropdownMenuItem>
-        <DropdownMenuItem className="text-error" onSelect={() => setDeleteTarget({ kind, id, name })}>删除</DropdownMenuItem>
-      </DropdownMenuContent>
-    </DropdownMenu>
+  const renderItemActions = (kind: "folders" | "documents", id: string, name: string) => (
+    <div className="flex items-center justify-end gap-2">
+      <button className={linkActionClass} onClick={() => openRenameDialog(kind, id, name)} type="button">重命名</button>
+      <button className={cn(linkActionClass, "text-error hover:bg-error-background hover:text-error")} onClick={() => setDeleteTarget({ kind, id, name })} type="button">删除</button>
+    </div>
+  );
+
+  const renderCardActions = (kind: "folders" | "documents", id: string, name: string) => (
+    <div className="absolute top-2 right-2 z-10 flex items-center gap-1 rounded-md border border-border-default bg-surface-overlay px-1.5 py-1 text-[11px] opacity-0 transition-opacity group-hover/card:opacity-100 focus-within:opacity-100 max-md:opacity-100">
+      <button className="rounded px-1 py-0.5 text-text-secondary hover:text-text-primary" onClick={() => openRenameDialog(kind, id, name)} type="button">重命名</button>
+      <button className="rounded px-1 py-0.5 text-error hover:bg-error-background" onClick={() => setDeleteTarget({ kind, id, name })} type="button">删除</button>
+    </div>
   );
 
   const renderTreeFile = (document: Document) => (
     <li key={document.id}>
-      <Link className="flex min-h-[30px] items-center gap-2 rounded-md px-2 py-1.5 text-[12.5px] text-text-secondary transition-colors hover:bg-surface-hover hover:text-text-primary" href={documentHref(document)}>
+      <button className="flex min-h-[30px] w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-[12.5px] text-text-secondary transition-colors hover:bg-surface-hover hover:text-text-primary" onClick={() => openPreview(document.id)} type="button">
         <FileTypeIcon kind={document.kind} size={17} />
         <span className="min-w-0 truncate">{document.name}</span>
-      </Link>
+      </button>
     </li>
   );
 
@@ -405,8 +487,12 @@ export function FilesView() {
   });
 
   return (
-    <Card className="mx-4 my-4 grid min-h-[calc(100vh-88px)] grid-cols-1 gap-0 overflow-hidden rounded-xl border border-border-default py-0 shadow-none md:mx-0 md:my-6 md:min-h-[calc(100vh-104px)] md:grid-cols-[252px_minmax(0,1fr)]">
-      <aside aria-label="文件夹导航" className="hidden min-w-0 flex-col border-r border-border-default md:flex">
+    <section
+      aria-label="文件库"
+      className={cn("grid min-h-[calc(100vh-72px)] grid-cols-1 gap-0 overflow-hidden border-x-0 border-t-0 border-b-0 bg-surface py-0 md:grid-cols-[var(--file-tree-width)_minmax(0,1fr)]", isResizingTree && "cursor-col-resize select-none")}
+      style={{ "--file-tree-width": `${treeWidth}px` } as CSSProperties}
+    >
+      <aside aria-label="文件夹导航" className="relative hidden min-w-0 flex-col border-r border-border-default md:flex">
         <div className="flex h-[54px] items-center justify-between border-b border-border-subtle pl-4 pr-3">
           <span className="inline-flex items-center gap-2 text-sm font-semibold text-text-primary">
             <FileTypeIcon kind="file" size={16} />
@@ -441,6 +527,25 @@ export function FilesView() {
         <div className="flex items-center justify-between gap-2 border-t border-border-subtle px-3.5 py-2.5 text-[11px] text-text-muted">
           <span className="min-w-0 truncate">当前文件夹：{selectedFolderName}</span>
           <span className="shrink-0">{contents.folders.length + contents.documents.length} 项</span>
+        </div>
+        <div
+          aria-label="调整文件树宽度"
+          aria-orientation="vertical"
+          aria-valuemax={MAX_TREE_WIDTH}
+          aria-valuemin={MIN_TREE_WIDTH}
+          aria-valuenow={treeWidth}
+          className="group absolute inset-y-0 -right-1 z-20 hidden w-2 cursor-col-resize touch-none select-none md:block"
+          onDoubleClick={() => setTreeWidth(DEFAULT_TREE_WIDTH)}
+          onKeyDown={handleTreeResizeKey}
+          onPointerCancel={endTreeResize}
+          onPointerDown={handleTreeResizeStart}
+          onPointerMove={handleTreeResizeMove}
+          onPointerUp={endTreeResize}
+          role="separator"
+          tabIndex={0}
+          title="拖动调整文件树宽度"
+        >
+          <span className="pointer-events-none absolute inset-y-0 right-1 w-px bg-transparent transition-colors group-hover:bg-primary/60 group-focus-visible:bg-primary/60" />
         </div>
       </aside>
 
@@ -578,10 +683,7 @@ export function FilesView() {
                   <TableCell className={cn(cellClass, "hidden lg:table-cell")}>—</TableCell>
                   <TableCell className={cn(cellClass, "hidden lg:table-cell")}>—</TableCell>
                   <TableCell className={cellClass}>
-                    <div className="flex items-center justify-end gap-1">
-                      <button className={linkActionClass} onClick={() => selectFolder(folder.id)} type="button">打开</button>
-                      {renderMoreMenu("folders", folder.id, folder.name)}
-                    </div>
+                    {renderItemActions("folders", folder.id, folder.name)}
                   </TableCell>
                 </TableRow>
               ))}
@@ -590,7 +692,7 @@ export function FilesView() {
                   <TableCell className={cn(cellClass, "whitespace-normal text-text-primary")}>
                     <span className="inline-flex items-center gap-1.5">
                       <FileTypeIcon kind={document.kind} size={18} />
-                      <Link className="text-primary underline-offset-2 hover:underline" href={`/preview?documentId=${encodeURIComponent(document.id)}`}>{document.name}</Link>
+                      <button className="text-left text-primary underline-offset-2 hover:underline" onClick={() => openPreview(document.id)} type="button">{document.name}</button>
                     </span>
                     {document.snippet ? <span className="search-snippet">{document.snippet}</span> : null}
                   </TableCell>
@@ -598,11 +700,7 @@ export function FilesView() {
                   <TableCell className={cn(cellClass, "hidden lg:table-cell")}>{new Date(document.updatedAt).toLocaleString("zh-CN")}</TableCell>
                   <TableCell className={cn(cellClass, "hidden lg:table-cell")}>{formatSize(document.sizeBytes)}</TableCell>
                   <TableCell className={cellClass}>
-                    <div className="flex items-center justify-end gap-1">
-                      <Link className={linkActionClass} href={`/preview?documentId=${encodeURIComponent(document.id)}`}>预览</Link>
-                      {document.kind === "markdown" ? <Link className={linkActionClass} href={`/editor?documentId=${encodeURIComponent(document.id)}`}>编辑</Link> : null}
-                      {renderMoreMenu("documents", document.id, document.name)}
-                    </div>
+                    {renderItemActions("documents", document.id, document.name)}
                   </TableCell>
                 </TableRow>
               ))}
@@ -615,7 +713,7 @@ export function FilesView() {
               <div className="grid grid-cols-[repeat(auto-fill,minmax(190px,1fr))] gap-3.5">
                 {displayFolders.map((folder) => (
                   <article className={cardClass} key={folder.id}>
-                    {renderMoreMenu("folders", folder.id, folder.name, "absolute top-2 right-2 z-10 size-7 rounded-md border border-border-default bg-surface-overlay p-0 text-text-secondary opacity-0 transition-opacity group-hover/card:opacity-100 focus-visible:opacity-100 data-[state=open]:opacity-100 max-md:opacity-100")}
+                    {renderCardActions("folders", folder.id, folder.name)}
                     <button className="flex w-full flex-col items-center" onClick={() => selectFolder(folder.id)} type="button">
                       <span className="grid size-[78px] place-items-center">
                         <FileTypeIcon kind="file" size={78} />
@@ -626,13 +724,13 @@ export function FilesView() {
                 ))}
                 {displayDocuments.map((document) => (
                   <article className={cardClass} key={document.id}>
-                    {renderMoreMenu("documents", document.id, document.name, "absolute top-2 right-2 z-10 size-7 rounded-md border border-border-default bg-surface-overlay p-0 text-text-secondary opacity-0 transition-opacity group-hover/card:opacity-100 focus-visible:opacity-100 data-[state=open]:opacity-100 max-md:opacity-100")}
-                    <Link className="flex w-full flex-col items-center" href={documentHref(document)}>
+                    {renderCardActions("documents", document.id, document.name)}
+                    <button className="flex w-full flex-col items-center" onClick={() => openPreview(document.id)} type="button">
                       <span className="grid size-[78px] place-items-center">
                         <FileTypeIcon kind={document.kind} size={78} />
                       </span>
                       <span className="mt-3.5 line-clamp-2 min-h-[38px] max-w-full text-[13px] font-semibold text-text-primary">{document.name}</span>
-                    </Link>
+                    </button>
                   </article>
                 ))}
               </div>
@@ -689,6 +787,8 @@ export function FilesView() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-    </Card>
+
+      <PreviewDialog documentId={previewDocumentId} initialMode={previewMode} key={`${previewDocumentId ?? "closed"}-${previewMode}`} onClose={closePreview} />
+    </section>
   );
 }

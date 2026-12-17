@@ -29,7 +29,7 @@ test.describe("Nexora application shell", () => {
     await page.goto("/");
 
     const topbar = page.locator(".topbar");
-    await expect(topbar).toHaveCSS("height", "56px");
+    await expect(topbar).toHaveCSS("height", "72px");
     const topbarBox = await topbar.boundingBox();
     const contentBox = await page.locator(".workspace-content").boundingBox();
 
@@ -49,7 +49,7 @@ test.describe("Nexora application shell", () => {
     for (const route of ["/files", "/editor", "/preview"]) {
       await page.goto(route);
       await expect(page.locator(".workspace-view--flush")).toHaveCount(1);
-      await expect(page.locator(".workspace-view--flush")).toHaveCSS("min-height", "844px");
+      await expect(page.locator(".workspace-view--flush")).toHaveCSS("min-height", "828px");
     }
   });
 

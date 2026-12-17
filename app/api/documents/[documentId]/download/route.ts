@@ -5,13 +5,12 @@ import { createDocumentDownload, StorageForbiddenError, StorageNotFoundError } f
 
 type Context = { params: Promise<{ documentId: string }> };
 
-export async function GET(request: NextRequest, { params }: Context) {
+export async function GET(_request: NextRequest, { params }: Context) {
   const user = await requireRouteUser();
   if (!user) return NextResponse.json({ error: "未登录" }, { status: 401 });
   const { documentId } = await params;
-  const versionId = request.nextUrl.searchParams.get("versionId") ?? undefined;
   try {
-    const { body, contentLength, document } = await createDocumentDownload(user.id, documentId, versionId);
+    const { body, contentLength, document } = await createDocumentDownload(user.id, documentId);
     const encodedName = encodeURIComponent(document.name);
     const headers: Record<string, string> = {
       "Cache-Control": "private, no-store",

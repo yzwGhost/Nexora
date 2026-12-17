@@ -6,7 +6,7 @@ import test from "node:test";
 const root = path.resolve(import.meta.dirname, "..");
 const readSource = (relativePath) => readFile(path.join(root, relativePath), "utf8");
 
-test("authorizes previews and downloads against document ownership and version membership", async () => {
+test("authorizes previews and downloads against document ownership without version selection", async () => {
   const service = await readSource("lib/kodo/service.ts");
   const previewRoute = await readSource("app/api/documents/[documentId]/preview/route.ts");
   const downloadRoute = await readSource("app/api/documents/[documentId]/download/route.ts");
@@ -15,14 +15,14 @@ test("authorizes previews and downloads against document ownership and version m
   assert.match(service, /eq\(documents\.userId, userId\)/);
   assert.match(service, /document\.userId !== userId/);
   assert.match(service, /eq\(documentVersions\.documentId, document\.id\)/);
-  assert.match(service, /versionId \?\? document\.currentVersionId/);
+  assert.doesNotMatch(service, /versionId/);
   assert.match(service, /getStoredObjectBytes\(version\.storageKey, version\.sizeBytes\)/);
   assert.match(service, /createPrivateDownloadUrl\(version\.storageKey\)/);
   assert.match(service, /new TextDecoder\("utf-8", \{ fatal: true \}\)/);
 
   for (const source of [previewRoute, downloadRoute, readUrlRoute]) {
     assert.match(source, /requireRouteUser/);
-    assert.match(source, /versionId/);
+    assert.doesNotMatch(source, /versionId/);
     assert.match(source, /401/);
   }
   assert.match(previewRoute, /StorageForbiddenError/);
@@ -31,16 +31,16 @@ test("authorizes previews and downloads against document ownership and version m
   assert.match(downloadRoute, /private, no-store/);
   assert.match(downloadRoute, /Content-Disposition/);
   assert.match(downloadRoute, /filename\*=UTF-8''/);
-  assert.match(readUrlRoute, /createDocumentReadUrl\(user\.id, documentId, versionId\)/);
+  assert.match(readUrlRoute, /createDocumentReadUrl\(user\.id, documentId\)/);
 });
 
-test("renders original-color images, PDF.js pages, and token-styled Markdown with refreshable URLs", async () => {
-  const view = await readSource("components/workspace/preview-view.tsx");
+test("renders the preview in a dialog with original-color images, PDF.js pages, and token-styled Markdown", async () => {
+  const view = await readSource("components/workspace/preview-dialog.tsx");
   const pdf = await readSource("components/workspace/pdf-preview.tsx");
   const css = await readSource("app/globals.css");
   const filesView = await readSource("components/workspace/files-view.tsx");
-  const previewPage = await readSource("app/(workspace)/preview/page.tsx");
 
+  assert.match(view, /<Dialog open=/);
   assert.match(view, /<img /);
   assert.match(view, /className="preview-image"/);
   assert.match(view, /MarkdownContent/);
@@ -51,6 +51,7 @@ test("renders original-color images, PDF.js pages, and token-styled Markdown wit
   assert.match(view, /expiresAt/);
   assert.match(view, /window\.setTimeout\(refresh/);
   assert.match(view, /下载/);
+  assert.doesNotMatch(view, /版本历史|版本恢复|versions\//);
   assert.doesNotMatch(view, /localStorage|sessionStorage/);
   assert.doesNotMatch(view, /invert\(/);
 
@@ -65,7 +66,6 @@ test("renders original-color images, PDF.js pages, and token-styled Markdown wit
   assert.match(css, /\.preview-markdown \.hljs-string[\s\S]*var\(--syntax-string\)/);
   assert.match(css, /\.preview-markdown \.hljs-function[\s\S]*var\(--syntax-function\)|\.preview-markdown \.hljs-title[\s\S]*var\(--syntax-function\)/);
   assert.match(css, /\.pdf-page[\s\S]*background:/);
-  assert.match(filesView, /href={`\/preview\?documentId=/);
-  assert.match(previewPage, /searchParams/);
-  assert.match(previewPage, /versionId/);
+  assert.match(filesView, /<PreviewDialog/);
+  assert.doesNotMatch(filesView, /\/preview\?documentId=/);
 });

@@ -33,9 +33,9 @@ test("renders the approved brand navigation and keyboard-visible focus treatment
   assert.match(shell, /aria-label="主导航"/);
   assert.match(shell, /概览/);
   assert.match(shell, /文件/);
-  assert.match(shell, /编辑器/);
-  assert.match(shell, /预览/);
-  assert.match(css, /\.topbar[\s\S]*height:\s*56px/);
+  assert.doesNotMatch(shell, /label: "编辑器"/);
+  assert.doesNotMatch(shell, /label: "预览"/);
+  assert.match(css, /\.topbar[\s\S]*height:\s*72px/);
   assert.match(css, /\.topbar[\s\S]*padding:\s*0 24px/);
   assert.match(css, /:focus-visible[\s\S]*outline:\s*2px solid var\(--border-focus\)/);
 });
@@ -55,15 +55,15 @@ test("keeps the files, editor, and preview screens flush below the top bar", asy
   const css = await readSource("app/globals.css");
   const filesPage = await readSource("app/(workspace)/files/page.tsx");
   const editorPage = await readSource("app/(workspace)/editor/page.tsx");
-  const previewPage = await readSource("app/(workspace)/preview/page.tsx");
+  const previewDialog = await readSource("components/workspace/preview-dialog.tsx");
   const workspaceLayout = await readSource("app/(workspace)/layout.tsx");
   const shell = await readSource("components/workspace/workspace-shell.tsx");
 
   assert.match(css, /\.workspace-shell\.is-flush[\s\S]*padding-block:\s*0/);
-  assert.match(css, /\.workspace-view--flush[\s\S]*min-height:\s*calc\(100vh - 56px\)/);
+  assert.match(css, /\.workspace-view--flush[\s\S]*min-height:\s*calc\(100vh - 72px\)/);
   assert.match(filesPage, /FilesView/);
-  assert.match(editorPage, /EditorView/);
-  assert.match(previewPage, /PreviewView/);
+  assert.match(editorPage, /redirect/);
+  assert.match(previewDialog, /PreviewDialog/);
   assert.match(workspaceLayout, /requireCurrentUser/);
   assert.match(workspaceLayout, /WorkspaceShell/);
   assert.match(shell, /usePathname/);
@@ -89,7 +89,7 @@ test("shows real storage usage in the account menu without placeholder data", as
   assert.match(summary, /fetch\("\/api\/storage\/usage"/);
   assert.match(summary, /正在读取用量/);
   assert.match(summary, /用量暂不可用/);
-  assert.match(summary, /含回收站与历史版本/);
+  assert.match(summary, /含回收站/);
   assert.match(route, /requireRouteUser/);
   assert.match(route, /getStorageUsage\(user\.id\)/);
   assert.match(route, /Cache-Control/);

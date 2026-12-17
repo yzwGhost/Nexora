@@ -24,7 +24,7 @@ test(
       }
 
       const migrationResult = await client.execute("select count(*) as count from __drizzle_migrations");
-      assert.equal(Number(migrationResult.rows[0].count), 5);
+      assert.equal(Number(migrationResult.rows[0].count), 6);
     } finally {
       await client.close();
     }

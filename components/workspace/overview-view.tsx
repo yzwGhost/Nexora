@@ -1,11 +1,15 @@
+"use client";
+
 import Link from "next/link";
+import { useState } from "react";
 import { ArrowRight, Clock, FileText, FolderOpen, HardDrive, History } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { FileTypeIcon } from "@/components/workspace/file-type-icon";
-import type { OverviewData, OverviewDocument } from "@/lib/overview/types";
+import { PreviewDialog } from "@/components/workspace/preview-dialog";
+import type { OverviewData } from "@/lib/overview/types";
 
 function formatRelative(iso: string | null) {
   if (!iso) return "—";
@@ -22,13 +26,8 @@ function formatDateTime(iso: string) {
   return new Date(iso).toLocaleString("zh-CN", { day: "2-digit", hour: "2-digit", minute: "2-digit", month: "2-digit" });
 }
 
-function documentHref(document: OverviewDocument) {
-  return document.kind === "markdown"
-    ? `/editor?documentId=${encodeURIComponent(document.id)}`
-    : `/preview?documentId=${encodeURIComponent(document.id)}`;
-}
-
 export function OverviewView({ data }: { data: OverviewData }) {
+  const [previewDocumentId, setPreviewDocumentId] = useState<string | null>(null);
   const metrics = [
     {
       detail: data.activeSessions > 0 ? "当前有效登录会话" : "暂无有效会话",
@@ -85,13 +84,13 @@ export function OverviewView({ data }: { data: OverviewData }) {
             <ul className="divide-y divide-border-subtle">
               {data.recentDocuments.map((document) => (
                 <li key={document.id}>
-                  <Link className="flex items-center justify-between gap-3 px-[18px] py-3 text-text-primary no-underline transition-colors hover:bg-surface-hover" href={documentHref(document)}>
+                  <button className="flex w-full items-center justify-between gap-3 px-[18px] py-3 text-left text-text-primary transition-colors hover:bg-surface-hover" onClick={() => setPreviewDocumentId(document.id)} type="button">
                     <span className="flex min-w-0 items-center gap-2.5">
                       <FileTypeIcon decorative={false} kind={document.kind} size={20} />
                       <span className="truncate text-sm">{document.name}</span>
                     </span>
                     <span className="shrink-0 text-xs text-text-muted">{formatRelative(document.updatedAt)}</span>
-                  </Link>
+                  </button>
                 </li>
               ))}
             </ul>
@@ -120,15 +119,12 @@ export function OverviewView({ data }: { data: OverviewData }) {
                     <History aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-text-muted" />
                     <span className="min-w-0 text-sm text-text-secondary">
                       更新了{" "}
-                      <Link className="text-text-primary underline-offset-2 hover:underline" href={`/preview?documentId=${encodeURIComponent(activity.documentId)}`}>
+                      <button className="text-left text-text-primary underline-offset-2 hover:underline" onClick={() => setPreviewDocumentId(activity.documentId)} type="button">
                         {activity.documentName}
-                      </Link>
+                      </button>
                     </span>
                   </span>
-                  <span className="flex shrink-0 items-center gap-2">
-                    <Badge className="font-mono text-[10px] text-text-secondary" variant="outline">v{activity.versionNumber}</Badge>
-                    <span className="text-xs whitespace-nowrap text-text-muted">{formatRelative(activity.createdAt)}</span>
-                  </span>
+                  <span className="shrink-0 text-xs whitespace-nowrap text-text-muted">{formatRelative(activity.createdAt)}</span>
                 </li>
               ))}
             </ol>
@@ -138,11 +134,13 @@ export function OverviewView({ data }: { data: OverviewData }) {
                 <History className="size-4" />
               </span>
               <h2 className="m-0 text-base font-semibold text-text-primary">工作记录将在这里出现</h2>
-              <p className="mx-auto mt-1.5 mb-0 max-w-[300px] text-[13px] leading-relaxed text-text-secondary">上传、保存和版本恢复都会保留清晰的活动记录。</p>
+              <p className="mx-auto mt-1.5 mb-0 max-w-[300px] text-[13px] leading-relaxed text-text-secondary">上传和保存都会保留清晰的活动记录。</p>
             </CardContent>
           )}
         </Card>
       </section>
+
+      <PreviewDialog documentId={previewDocumentId} onClose={() => setPreviewDocumentId(null)} />
     </div>
   );
 }

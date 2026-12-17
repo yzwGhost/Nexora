@@ -85,7 +85,7 @@ export function createUploadCredential(input: { documentId: string; mimeType: st
   return createUploadCredentialForKey({ key, mimeType: input.mimeType });
 }
 
-export function createUploadCredentialForKey(input: { key: string; mimeType: string; sizeBytes?: number }) {
+export function createUploadCredentialForKey(input: { key: string; mimeType: string; sizeBytes?: number; overwrite?: boolean }) {
   const config = readKodoConfig();
   if (!ALLOWED_MIME_TYPES.includes(input.mimeType as (typeof ALLOWED_MIME_TYPES)[number])) throw new Error("Unsupported upload metadata.");
   if (input.sizeBytes !== undefined && (!Number.isSafeInteger(input.sizeBytes) || input.sizeBytes < 0 || input.sizeBytes > MAX_UPLOAD_BYTES)) throw new Error("Unsupported upload metadata.");
@@ -95,7 +95,7 @@ export function createUploadCredentialForKey(input: { key: string; mimeType: str
     expires: UPLOAD_TOKEN_TTL_SECONDS,
     fsizeLimit: input.sizeBytes && input.sizeBytes > 0 ? input.sizeBytes : MAX_UPLOAD_BYTES,
     ...(input.sizeBytes && input.sizeBytes > 0 ? { fsizeMin: input.sizeBytes } : {}),
-    insertOnly: 1,
+    insertOnly: input.overwrite ? 0 : 1,
     mimeLimit: input.mimeType === "text/markdown" ? "text/markdown;text/plain;text/x-markdown;application/octet-stream" : input.mimeType,
     scope: `${config.bucket}:${input.key}`,
   });
@@ -106,6 +106,14 @@ export function createUploadCredentialForKey(input: { key: string; mimeType: str
     token: uploadToken,
     uploadUrl: config.uploadHost.startsWith("http://") || config.uploadHost.startsWith("https://") ? config.uploadHost : `https://${config.uploadHost}`,
   };
+}
+
+export async function deleteStoredObject(key: string) {
+  const config = readKodoConfig();
+  const mac = new qiniu.auth.digest.Mac(config.accessKey, config.secretKey);
+  const bucketManager = new qiniu.rs.BucketManager(mac, createSdkConfig(config.zone)) as unknown as { delete: (bucket: string, objectKey: string) => Promise<{ ok: () => boolean }> };
+  const result = await bucketManager.delete(config.bucket, key);
+  if (!result.ok()) throw new KodoObjectValidationError();
 }
 
 export async function getStoredObjectMetadata(key: string) {
@@ -127,7 +135,8 @@ export async function getStoredObjectBytes(key: string, expectedSizeBytes: numbe
   }
   if (!response.ok) throw new KodoObjectValidationError();
   const bytes = new Uint8Array(await response.arrayBuffer());
-  if (bytes.byteLength !== expectedSizeBytes || bytes.byteLength > MAX_UPLOAD_BYTES) throw new KodoObjectValidationError();
+  void expectedSizeBytes;
+  if (bytes.byteLength > MAX_UPLOAD_BYTES) throw new KodoObjectValidationError();
   return bytes;
 }
 

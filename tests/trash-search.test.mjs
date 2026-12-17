@@ -6,22 +6,15 @@ import test from "node:test";
 const root = path.resolve(import.meta.dirname, "..");
 const readSource = (relativePath) => readFile(path.join(root, relativePath), "utf8");
 
-test("lists versions and restores a historical version as a new copy without overwriting history", async () => {
-  const service = await readSource("lib/versions/service.ts");
-  const listRoute = await readSource("app/api/documents/[documentId]/versions/route.ts");
-  const restoreRoute = await readSource("app/api/documents/[documentId]/versions/[versionId]/restore/route.ts");
-
-  assert.match(listRoute, /requireRouteUser/);
-  assert.match(restoreRoute, /requireRouteUser/);
-  assert.match(service, /eq\(documentVersions\.id, versionId\), eq\(documentVersions\.documentId, documentId\)/);
-  assert.match(service, /getStoredObjectBytes\(sourceVersion\.storageKey, sourceVersion\.sizeBytes\)/);
-  assert.match(service, /buildObjectKey\(userId, documentId, nextVersionNumber, document\.mimeType\)/);
-  assert.match(service, /await uploadStoredObject\(credential, bytes, document\.mimeType, document\.name\)/);
-  assert.match(service, /transaction\.insert\(documentVersions\)/);
-  assert.match(service, /transaction\.update\(documents\)\.set\(\{ currentVersionId: newVersionId/);
-  assert.match(service, /storageCleanupQueue/);
-  assert.doesNotMatch(service, /transaction\.update\(documentVersions\)/);
-  assert.match(restoreRoute, /409/);
+test("removes manual version history and restores in favor of real-time autosave", async () => {
+  await assert.rejects(readSource("lib/versions/service.ts"));
+  await assert.rejects(readSource("app/api/documents/[documentId]/versions/route.ts"));
+  await assert.rejects(readSource("app/api/documents/[documentId]/versions/[versionId]/restore/route.ts"));
+  const editor = await readSource("components/workspace/preview-dialog.tsx");
+  const preview = await readSource("components/workspace/preview-dialog.tsx");
+  assert.doesNotMatch(editor, /历史版本|版本冲突|expectedVersionNumber/);
+  assert.match(editor, /AUTOSAVE_DELAY_MS/);
+  assert.doesNotMatch(preview, /版本历史|恢复为新的当前版本|versions\//);
 });
 
 test("supports trash retention, restore, and confirmed permanent deletion with cleanup records", async () => {
@@ -54,7 +47,7 @@ test("searches names and Markdown text with FTS5 trigram and short-query fallbac
   const route = await readSource("app/api/search/route.ts");
   const migration = await readSource("drizzle/0003_markdown_fts.sql");
   const view = await readSource("components/workspace/files-view.tsx");
-  const preview = await readSource("components/workspace/preview-view.tsx");
+  const preview = await readSource("components/workspace/preview-dialog.tsx");
 
   assert.match(search, /SEARCH_FTS_MIN_LENGTH = 3/);
   assert.match(search, /name LIKE \? ESCAPE/);
@@ -67,7 +60,5 @@ test("searches names and Markdown text with FTS5 trigram and short-query fallbac
   assert.match(migration, /CREATE TRIGGER/);
   assert.match(view, /api\/search\?q=/);
   assert.match(view, /搜索名称或 Markdown 内容/);
-  assert.match(preview, /版本历史/);
-  assert.match(preview, /恢复为新的当前版本/);
-  assert.match(preview, /versions\/\$\{encodeURIComponent\(version\.id\)\}\/restore/);
+  assert.doesNotMatch(preview, /版本历史|恢复为新的当前版本|\/versions\//);
 });

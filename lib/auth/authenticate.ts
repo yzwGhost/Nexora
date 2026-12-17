@@ -5,7 +5,6 @@ import { eq } from "drizzle-orm";
 import { createDatabase } from "@/lib/db/client";
 import { users } from "@/lib/db/schema";
 import { initializeAdminIfNeeded } from "./bootstrap";
-import { ADMIN_USERNAME } from "./config";
 import { verifyPassword } from "./password";
 import { createSessionForUser } from "./session";
 
@@ -21,7 +20,7 @@ export async function authenticateAndCreateSession(username: string, password: s
     .limit(1);
   const passwordMatches = await verifyPassword(password, user?.passwordHash ?? DUMMY_PASSWORD_HASH);
 
-  if (!user || user.username !== ADMIN_USERNAME || !passwordMatches) {
+  if (!user || !passwordMatches) {
     return null;
   }
 
