@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ArrowLeft, Download, RefreshCw } from "lucide-react";
 
@@ -31,6 +31,9 @@ export function DocumentView({
   documentId,
   initialMode = "preview",
 }: Readonly<{ documentId: string; initialMode?: "preview" | "edit" }>) {
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const fromFolderId = searchParams.get("from");
   const [mode, setMode] = useState<"preview" | "edit">(initialMode);
   const [payload, setPayload] = useState<PreviewPayload | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -226,12 +229,20 @@ export function DocumentView({
   const isDirty = content !== savedContent;
   const statusLabel = isSaving ? "正在保存…" : editError ? "自动保存失败" : isDirty ? "正在编辑…" : "已自动保存";
 
+  function handleBack() {
+    if (typeof window !== "undefined" && window.history.length > 1) {
+      router.back();
+      return;
+    }
+    router.push(fromFolderId ? `/files?folderId=${encodeURIComponent(fromFolderId)}` : "/files");
+  }
+
   return (
     <section className="document-view" aria-label="文件">
       <header className="document-view-header">
         <div className="flex min-w-0 flex-1 items-center gap-2.5">
-          <Button asChild size="icon" variant="ghost" className="size-8 shrink-0">
-            <Link aria-label="返回上一级" href="/files"><ArrowLeft aria-hidden="true" /></Link>
+          <Button aria-label="返回上一级" className="size-8 shrink-0" onClick={handleBack} size="icon" type="button" variant="ghost">
+            <ArrowLeft aria-hidden="true" />
           </Button>
           <FileTypeIcon kind={payload?.document.kind ?? "file"} size={20} />
           <h1 className="m-0 min-w-0 truncate text-[15px] font-semibold text-text-primary">{payload?.document.name ?? editDocument?.name ?? "文件"}</h1>

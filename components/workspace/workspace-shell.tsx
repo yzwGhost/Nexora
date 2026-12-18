@@ -11,12 +11,13 @@ import { AccountDialog } from "@/components/workspace/account-dialog";
 import { WorkspaceAccountContext } from "@/components/workspace/account-context";
 import { cn } from "@/lib/utils";
 
-type WorkspaceView = "overview" | "files";
+type WorkspaceView = "overview" | "files" | "images";
 type AccountProfile = { avatarUrl: string | null; username: string };
 
 const navigation: ReadonlyArray<{ href: string; label: string; view: WorkspaceView }> = [
   { href: "/", label: "概览", view: "overview" },
   { href: "/files", label: "文件", view: "files" },
+  { href: "/images", label: "图片库", view: "images" },
 ];
 
 export function WorkspaceShell({
@@ -31,7 +32,7 @@ export function WorkspaceShell({
   const [isActionsOpen, setIsActionsOpen] = useState(false);
   const [isLeaving, startLeaving] = useTransition();
   const actionsRef = useRef<HTMLDivElement>(null);
-  const activeView = navigation.find((item) => item.href === pathname)?.view ?? "overview";
+  const activeView = navigation.find((item) => item.href === pathname)?.view ?? (pathname.startsWith("/images") ? "images" : pathname.startsWith("/files") ? "files" : "overview");
   const [isLoading, setIsLoading] = useState(true);
   const isFlush = pathname !== "/";
   const accountValue = useMemo(() => ({ openAccount: () => setIsAccountOpen(true), profile, setProfile }), [profile]);

@@ -33,6 +33,8 @@ test("renders the approved brand navigation and keyboard-visible focus treatment
   assert.match(shell, /aria-label="主导航"/);
   assert.match(shell, /概览/);
   assert.match(shell, /文件/);
+  assert.match(shell, /图片库/);
+  assert.match(shell, /href: "\/images"/);
   assert.doesNotMatch(shell, /label: "编辑器"/);
   assert.doesNotMatch(shell, /label: "预览"/);
   assert.doesNotMatch(shell, /<header className="topbar">/);

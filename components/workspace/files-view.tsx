@@ -416,7 +416,8 @@ export function FilesView() {
 
   useEffect(() => {
     const frame = window.requestAnimationFrame(() => {
-      void load(null, true);
+      const requestedFolderId = new URLSearchParams(window.location.search).get("folderId");
+      void load(requestedFolderId ?? null, true);
     });
     return () => window.cancelAnimationFrame(frame);
   }, [load]);
@@ -484,13 +485,18 @@ export function FilesView() {
   }
 
   function openDocument(id: string) {
-    router.push(`/files/${encodeURIComponent(id)}`);
+    const suffix = folderId ? `?from=${encodeURIComponent(folderId)}` : "";
+    router.push(`/files/${encodeURIComponent(id)}${suffix}`);
   }
 
-  function selectFolder(nextFolderId: string | null) {
+  function selectFolder(nextFolderId: string | null, updateUrl = true) {
     if (nextFolderId) {
       const path = findFolderPath(tree, nextFolderId);
       if (path) setExpandedIds((current) => { const next = new Set(current); for (const id of path) next.add(id); return next; });
+    }
+    if (updateUrl && typeof window !== "undefined") {
+      const url = nextFolderId ? `/files?folderId=${encodeURIComponent(nextFolderId)}` : "/files";
+      window.history.replaceState(null, "", url);
     }
     void load(nextFolderId);
   }
