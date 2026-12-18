@@ -4,7 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
-import { ChevronDown } from "lucide-react";
+import { ChevronDown, Trash2 } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { LetterGlitchBackdrop } from "@/components/letter-glitch-backdrop";
 import { AccountDialog } from "@/components/workspace/account-dialog";
@@ -12,14 +12,13 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { StorageUsageSummary } from "@/components/workspace/storage-usage-summary";
 import { cn } from "@/lib/utils";
 
-type WorkspaceView = "overview" | "files" | "trash";
+type WorkspaceView = "overview" | "files";
 type AccountProfile = { avatarUrl: string | null; username: string };
 const EASE_OUT = [0.22, 1, 0.36, 1] as const;
 
 const navigation: ReadonlyArray<{ href: string; label: string; view: WorkspaceView }> = [
   { href: "/", label: "概览", view: "overview" },
   { href: "/files", label: "文件", view: "files" },
-  { href: "/trash", label: "回收站", view: "trash" },
 ];
 
 function ProfileAvatar({ profile }: Readonly<{ profile: AccountProfile }>) {
@@ -49,7 +48,7 @@ export function WorkspaceShell({
   const accountPanelRef = useRef<HTMLDivElement>(null);
   const activeView = navigation.find((item) => item.href === pathname)?.view ?? "overview";
   const [isLoading, setIsLoading] = useState(true);
-  const isFlush = activeView !== "overview";
+  const isFlush = pathname !== "/";
 
   useEffect(() => {
     const finishLoading = () => setIsLoading(false);
@@ -251,6 +250,19 @@ export function WorkspaceShell({
       <main className="workspace-content">
         <div className={cn("workspace-view", isFlush && "workspace-view--flush")}>{children}</div>
       </main>
+
+      <Link
+        aria-current={pathname === "/trash" ? "page" : undefined}
+        aria-label="回收站"
+        className={cn(
+          "fixed right-6 bottom-6 z-40 grid size-12 place-items-center rounded-full border border-border-default bg-surface-elevated text-primary shadow-[0_12px_32px_rgba(0,0,0,0.45)] transition-[transform,border-color,background-color,color] duration-200 hover:scale-105 hover:border-primary/50 hover:bg-primary-subtle focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background",
+          pathname === "/trash" && "border-primary/50 bg-primary-subtle",
+        )}
+        data-trash-button
+        href="/trash"
+      >
+        <Trash2 aria-hidden="true" className="size-5" />
+      </Link>
 
       {isAccountOpen ? (
         <AccountDialog

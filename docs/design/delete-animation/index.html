@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8" />
+<title>删除拉长吸入动画设计稿</title>
+<style>
+  :root{--bg:#0A0A0A;--surface:#111;--elevated:#191919;--primary:#FAB283;--primary2:#FFC49E;--accent:#9D7CD8;--text:#EEEEEE;--text2:#A0A0A0;--muted:#808080;--border:#2C2C2C;--subtle:#202020}
+  *{box-sizing:border-box}
+  html,body{margin:0;background:#050505;color:var(--text);font-family:"Inter","Noto Sans SC","Microsoft YaHei",system-ui,sans-serif}
+  body{padding:24px;display:flex;flex-direction:column;gap:14px;align-items:flex-start}
+  .stage{position:relative;width:1100px;height:620px;border:1px solid var(--border);border-radius:18px;overflow:hidden;background:radial-gradient(900px 420px at 80% 0%,rgba(250,178,131,.10),transparent 65%),#0A0A0A}
+  .topbar{height:72px;display:flex;align-items:center;gap:18px;padding:0 24px;background:#111;border-bottom:1px solid var(--border);font-size:14px;color:var(--text2)}
+  .logo{display:flex;align-items:center;gap:10px;color:var(--text);font-size:19px;font-weight:700;width:180px}
+  .logo i{width:24px;height:24px;border-radius:7px;background:conic-gradient(from 210deg,var(--primary),#fff1e2,var(--primary));display:block;box-shadow:0 0 18px rgba(250,178,131,.35)}
+  .topbar .active{color:var(--primary);border-bottom:2px solid var(--primary);height:72px;display:flex;align-items:center;padding:0 12px;margin-bottom:-1px}
+  .topbar span{padding:0 12px}
+  .files{margin:26px 32px;border:1px solid var(--border);border-radius:14px;background:rgba(20,20,20,.78);overflow:hidden}
+  .row{height:56px;display:flex;align-items:center;gap:12px;padding:0 18px;border-bottom:1px solid var(--subtle);font-size:13px}
+  .row:last-child{border-bottom:0}
+  .row .name{flex:1;color:var(--text)}
+  .row .meta{width:120px;color:var(--muted);font-size:12px}
+  .type-icon{width:26px;height:26px;border-radius:7px;display:grid;place-items:center;font-size:9px;font-weight:700;font-family:ui-monospace,monospace;background:rgba(157,124,216,.18);color:#C099FF;border:1px solid rgba(157,124,216,.4)}
+  .target{visibility:hidden}
+  .trash{position:absolute;right:84px;bottom:48px;width:56px;height:56px;border-radius:50%;display:grid;place-items:center;color:var(--primary);background:var(--elevated);border:1px solid var(--border);box-shadow:0 12px 32px rgba(0,0,0,.45);z-index:5}
+  .trash svg{width:22px;height:22px}
+  #fx{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:4}
+  .controls{display:flex;align-items:center;gap:12px;font-size:13px;color:var(--text2)}
+  .controls button{height:34px;padding:0 16px;border-radius:8px;border:1px solid var(--border);background:var(--elevated);color:var(--text);cursor:pointer}
+  .controls input{width:320px}
+  .hint{color:var(--muted);font-size:12px}
+</style></head>
+<body>
+  <div class="stage" id="stage">
+    <div class="topbar"><div class="logo"><i></i>Nexora</div><span>概览</span><span class="active">文件</span></div>
+    <div class="files">
+      <div class="row"><i class="type-icon">PDF</i><span class="name">设计评审记录.pdf</span><span class="meta">PDF</span><span class="meta">2 小时前</span></div>
+      <div class="row target"><i class="type-icon">MD</i><span class="name">产品需求说明.md</span><span class="meta">Markdown</span><span class="meta">今天 10:24</span></div>
+      <div class="row"><i class="type-icon">IMG</i><span class="name">品牌头像素材.png</span><span class="meta">图片</span><span class="meta">昨天</span></div>
+      <div class="row"><i class="type-icon">MD</i><span class="name">会议记录-12月.md</span><span class="meta">Markdown</span><span class="meta">12-14</span></div>
+    </div>
+    <canvas id="fx" width="2200" height="1240"></canvas>
+    <div class="trash" id="trash"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l1 14H6L5 6"/><path d="M10 11v5M14 11v5"/></svg></div>
+  </div>
+  <div class="controls">
+    <button id="play">播放动画</button>
+    <input id="scrub" type="range" min="0" max="1" step="0.001" value="0" />
+    <span id="percent">0%</span>
+    <span class="hint">拖动滑杆查看物体被拉长、弯曲、吸进垃圾桶的过程</span>
+  </div>
+  <script>
+    const DPR = 2;
+    const canvas = document.getElementById("fx");
+    const ctx = canvas.getContext("2d");
+    const trash = document.getElementById("trash");
+    const scrub = document.getElementById("scrub");
+    const percent = document.getElementById("percent");
+    const TRASH = { x: 988, y: 544 };
+    const MOUTH = { x: TRASH.x, y: TRASH.y - 28 };
+    const RECT = { x: 64, y: 140, w: 620, h: 56 };
+    const BACK = { x: RECT.x, y: RECT.y + RECT.h / 2 };
+    const FRONT = { x: RECT.x + RECT.w, y: RECT.y + RECT.h / 2 };
+    const TAIL_R0 = Math.hypot(BACK.x - MOUTH.x, BACK.y - MOUTH.y);
+    const TAIL_A0 = Math.atan2(BACK.y - MOUTH.y, BACK.x - MOUTH.x);
+    const HEAD_R0 = Math.hypot(FRONT.x - MOUTH.x, FRONT.y - MOUTH.y);
+    const HEAD_A0 = Math.atan2(FRONT.y - MOUTH.y, FRONT.x - MOUTH.x);
+    const SPIN = 3.0;
+    const TEX = document.createElement("canvas");
+    TEX.width = RECT.w * DPR;
+    TEX.height = RECT.h * DPR;
+    const tex = TEX.getContext("2d");
+    tex.scale(DPR, DPR);
+    const bg = tex.createLinearGradient(0, 0, RECT.w, 0);
+    bg.addColorStop(0, "#2A1E17");
+    bg.addColorStop(0.36, "#1B1B1B");
+    bg.addColorStop(1, "#181818");
+    tex.fillStyle = bg;
+    tex.beginPath();
+    tex.roundRect(0.5, 0.5, RECT.w - 1, RECT.h - 1, 10);
+    tex.fill();
+    tex.strokeStyle = "rgba(250,178,131,.55)";
+    tex.lineWidth = 1;
+    tex.stroke();
+    tex.fillStyle = "rgba(157,124,216,.18)";
+    tex.strokeStyle = "rgba(157,124,216,.45)";
+    tex.beginPath();
+    tex.roundRect(18, 15, 26, 26, 7);
+    tex.fill();
+    tex.stroke();
+    tex.fillStyle = "#C099FF";
+    tex.font = "700 9px ui-monospace, Consolas, monospace";
+    tex.textAlign = "center";
+    tex.textBaseline = "middle";
+    tex.fillText("MD", 31, 28.5);
+    tex.fillStyle = "#EEEEEE";
+    tex.font = "500 13px Inter, 'Microsoft YaHei', sans-serif";
+    tex.textAlign = "left";
+    tex.textBaseline = "middle";
+    tex.fillText("产品需求说明.md", 58, 28);
+    tex.fillStyle = "#808080";
+    tex.font = "12px Inter, 'Microsoft YaHei', sans-serif";
+    tex.textAlign = "right";
+    tex.fillText("Markdown    今天 10:24", RECT.w - 18, 28);
+    function spiral(startR, startA, progress) {
+      const radius = Math.max(0, startR * Math.pow(1 - progress, 1.9));
+      const angle = startA + SPIN * Math.pow(progress, 1.35);
+      return { x: MOUTH.x + Math.cos(angle) * radius, y: MOUTH.y + Math.sin(angle) * radius };
+    }
+    function renderAt(t) {
+      t = Math.max(0, Math.min(1, t));
+      scrub.value = String(t);
+      percent.textContent = Math.round(t * 100) + "%";
+      ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+      ctx.clearRect(0, 0, 1100, 620);
+
+      if (t < 1) {
+        if (t <= 0.0001) {
+          ctx.drawImage(TEX, RECT.x, RECT.y, RECT.w, RECT.h);
+        } else {
+          const head = spiral(HEAD_R0, HEAD_A0, Math.pow(t, 0.55));
+          const tail = spiral(TAIL_R0, TAIL_A0, Math.pow(t, 2.1));
+          const dx = head.x - tail.x, dy = head.y - tail.y;
+          const chord = Math.max(1, Math.hypot(dx, dy));
+          const px = -dy / chord, py = dx / chord;
+          const bend = chord * 0.34 * Math.sin(Math.min(1, t * 1.25) * Math.PI);
+          const c1x = tail.x + dx * 0.33 - px * bend;
+          const c1y = tail.y + dy * 0.33 - py * bend;
+          const c2x = tail.x + dx * 0.67 - px * bend * 0.45;
+          const c2y = tail.y + dy * 0.67 - py * bend * 0.45;
+          const cubic = (s) => {
+            const m = 1 - s;
+            const a = m * m * m, b = 3 * m * m * s, c = 3 * m * s * s, d = s * s * s;
+            return { x: a * tail.x + b * c1x + c * c2x + d * head.x, y: a * tail.y + b * c1y + c * c2y + d * head.y };
+          };
+          const samples = 90;
+          const points = [];
+          for (let i = 0; i <= samples; i++) {
+            const s = i / samples;
+            const p = cubic(s);
+            const p2 = cubic(Math.min(1, s + 0.004));
+            const tx = p2.x - p.x, ty = p2.y - p.y;
+            const len = Math.max(0.001, Math.hypot(tx, ty));
+            // front is sucked thinner than the tail, whole object loses height as it stretches
+            const taper = (1 - 0.78 * s) * (1 - 0.12 * Math.sin(s * Math.PI));
+            const thickness = Math.max(1.6, RECT.h * Math.pow(1 - t, 0.9) * taper * 0.95);
+            points.push({ x: p.x, y: p.y, tx: tx / len, ty: ty / len, thickness });
+          }
+          const totalLen = points.reduce((sum, p, i) => i === 0 ? 0 : sum + Math.hypot(p.x - points[i - 1].x, p.y - points[i - 1].y), 0);
+          let accumulated = 0;
+          for (let i = 0; i < points.length - 1; i++) {
+            const p0 = points[i], p1 = points[i + 1];
+            const segLen = Math.hypot(p1.x - p0.x, p1.y - p0.y);
+            const s0 = accumulated / totalLen, s1 = (accumulated + segLen) / totalLen;
+            accumulated += segLen;
+            const srcX = s0 * TEX.width;
+            const srcW = Math.max(0.5, (s1 - s0) * TEX.width);
+            const midX = (p0.x + p1.x) / 2, midY = (p0.y + p1.y) / 2;
+            const angle = Math.atan2(p1.y - p0.y, p1.x - p0.x);
+            ctx.save();
+            ctx.translate(midX, midY);
+            ctx.rotate(angle);
+            ctx.drawImage(TEX, srcX, 0, srcW, TEX.height, -segLen / 2 - 0.4, -(p0.thickness + p1.thickness) / 4, segLen + 0.8, (p0.thickness + p1.thickness) / 2);
+            ctx.restore();
+          }
+        }
+      }
+
+      let scale = 1, rotate = 0;
+      if (t > 0.7) {
+        const q = (t - 0.7) / 0.3;
+        const pulse = Math.sin(q * Math.PI);
+        scale = 1 + 0.22 * pulse;
+        rotate = Math.sin(q * Math.PI * 2) * 7;
+      }
+      trash.style.transform = "scale(" + scale.toFixed(3) + ") rotate(" + rotate.toFixed(2) + "deg)";
+      return t;
+    }
+    window.renderAt = renderAt;
+    let raf = 0, playing = false, startTime = 0;
+    function step(now) {
+      if (!playing) return;
+      const elapsed = (now - startTime) / 650;
+      if (elapsed >= 1) {
+        renderAt(1);
+        playing = false;
+        setTimeout(() => { if (!playing) renderAt(0); }, 700);
+        return;
+      }
+      renderAt(elapsed);
+      raf = requestAnimationFrame(step);
+    }
+    document.getElementById("play").addEventListener("click", () => {
+      cancelAnimationFrame(raf);
+      playing = true;
+      startTime = performance.now();
+      raf = requestAnimationFrame(step);
+    });
+    scrub.addEventListener("input", () => { playing = false; cancelAnimationFrame(raf); renderAt(Number(scrub.value)); });
+    renderAt(0);
+  </script>
+</body></html>

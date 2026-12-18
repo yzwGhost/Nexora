@@ -39,7 +39,9 @@ test("supports trash retention, restore, and confirmed permanent deletion with c
   assert.match(trashView, /永久删除/);
   assert.match(trashView, /恢复/);
   assert.match(trashView, /保留 \{retentionDays\} 天/);
-  assert.match(shell, /href: "\/trash", label: "回收站"/);
+  assert.match(shell, /data-trash-button/);
+  assert.match(shell, /aria-label="回收站"/);
+  assert.doesNotMatch(shell, /label: "回收站"/);
 });
 
 test("searches names and Markdown text with FTS5 trigram and short-query fallback", async () => {
@@ -49,16 +51,14 @@ test("searches names and Markdown text with FTS5 trigram and short-query fallbac
   const view = await readSource("components/workspace/files-view.tsx");
   const preview = await readSource("components/workspace/preview-dialog.tsx");
 
-  assert.match(search, /SEARCH_FTS_MIN_LENGTH = 3/);
   assert.match(search, /name LIKE \? ESCAPE/);
-  assert.match(search, /markdown_fts MATCH \?/);
-  assert.match(search, /instr\(lower\(markdown_search\.plain_text\)/);
-  assert.match(search, /d\.user_id = \? AND d\.deleted_at IS NULL/);
+  assert.doesNotMatch(search, /markdown_fts|markdown_search|plain_text|SEARCH_FTS_MIN_LENGTH/);
+  assert.match(search, /documents WHERE user_id = \? AND deleted_at IS NULL AND name LIKE \? ESCAPE/);
   assert.match(route, /requireRouteUser/);
   assert.match(migration, /USING fts5/);
   assert.match(migration, /tokenize='trigram'/);
   assert.match(migration, /CREATE TRIGGER/);
   assert.match(view, /api\/search\?q=/);
-  assert.match(view, /搜索名称或 Markdown 内容/);
+  assert.match(view, /placeholder="搜索文件名称"/);
   assert.doesNotMatch(preview, /版本历史|恢复为新的当前版本|\/versions\//);
 });

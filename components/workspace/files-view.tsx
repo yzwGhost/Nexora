@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type FormEvent, type KeyboardEvent, type PointerEvent as ReactPointerEvent } from "react";
-import { ChevronDown, ChevronRight, FilePlus2, FolderPlus, LayoutGrid, List, RotateCcw, Search, Upload, X } from "lucide-react";
+import { ChevronDown, ChevronRight, FilePlus2, FolderPlus, LayoutGrid, List, Pencil, RotateCcw, Search, Trash2, Upload, X } from "lucide-react";
 
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
@@ -38,15 +38,256 @@ const linkActionClass = "rounded px-1 py-0.5 text-[11.5px] text-text-link transi
 const rowClass = "file-row border-border-subtle hover:bg-surface-hover";
 const cellClass = "px-[18px] py-2.5 text-text-secondary";
 const cardClass = "group/card relative flex min-h-[196px] min-w-0 flex-col items-center justify-center rounded-[10px] bg-transparent px-3.5 pt-[26px] pb-[18px] text-center transition-colors hover:bg-surface-hover";
-const MIN_DELETE_LOADING_MS = 600;
 const DEFAULT_TREE_WIDTH = 252;
 const MIN_TREE_WIDTH = 180;
 const MAX_TREE_WIDTH = 440;
 const TREE_WIDTH_STORAGE_KEY = "nexora.files.treeWidth";
+const DELETE_SUCTION_MAX_MS = 650;
 
-function waitForMinimumLoading(startedAt: number) {
-  const remaining = MIN_DELETE_LOADING_MS - (Date.now() - startedAt);
-  return remaining > 0 ? new Promise<void>((resolve) => window.setTimeout(resolve, remaining)) : Promise.resolve();
+function prefersReducedMotion() {
+  return typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+}
+
+function getItemTypeLabel(name: string) {
+  const extension = name.split(".").pop()?.toLowerCase() ?? "";
+  if (extension === "md" || extension === "markdown") return "MD";
+  if (extension === "pdf") return "PDF";
+  if (["png", "jpg", "jpeg", "webp", "gif"].includes(extension)) return "IMG";
+  return "文件";
+}
+
+function createItemTexture(rect: DOMRect, name: string) {
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const texture = document.createElement("canvas");
+  texture.width = Math.max(1, Math.round(rect.width * dpr));
+  texture.height = Math.max(1, Math.round(rect.height * dpr));
+  const x = texture.getContext("2d");
+  if (!x) return texture;
+  x.scale(dpr, dpr);
+  const w = rect.width;
+  const h = rect.height;
+  const radius = Math.min(12, h / 2, w / 2);
+  x.beginPath();
+  x.roundRect(0.5, 0.5, w - 1, h - 1, radius);
+  const background = x.createLinearGradient(0, 0, w, 0);
+  background.addColorStop(0, "rgba(43,33,27,0.98)");
+  background.addColorStop(0.42, "rgba(25,25,25,0.98)");
+  background.addColorStop(1, "rgba(22,22,22,0.98)");
+  x.fillStyle = background;
+  x.fill();
+  x.strokeStyle = "rgba(250,178,131,0.55)";
+  x.lineWidth = 1;
+  x.stroke();
+  const type = getItemTypeLabel(name);
+  const compact = h < 90;
+  if (compact) {
+    const iconSize = Math.min(26, h - 20);
+    x.fillStyle = "rgba(157,124,216,0.18)";
+    x.strokeStyle = "rgba(157,124,216,0.45)";
+    x.beginPath();
+    x.roundRect(16, (h - iconSize) / 2, iconSize, iconSize, 6);
+    x.fill();
+    x.stroke();
+    x.fillStyle = "#C099FF";
+    x.font = `700 ${Math.max(8, iconSize * 0.35)}px ui-monospace, Consolas, monospace`;
+    x.textAlign = "center";
+    x.textBaseline = "middle";
+    x.fillText(type, 16 + iconSize / 2, h / 2 + 0.5);
+    x.fillStyle = "#EEEEEE";
+    x.font = "500 13px Inter, 'Microsoft YaHei', sans-serif";
+    x.textAlign = "left";
+    const maxWidth = Math.max(20, w - iconSize - 60);
+    let label = name;
+    while (x.measureText(label).width > maxWidth && label.length > 1) label = label.slice(0, -2);
+    if (label !== name) label += "…";
+    x.fillText(label, 52, h / 2);
+  } else {
+    const iconSize = Math.min(64, Math.max(32, h * 0.32));
+    x.fillStyle = "rgba(157,124,216,0.18)";
+    x.strokeStyle = "rgba(157,124,216,0.45)";
+    x.beginPath();
+    x.roundRect((w - iconSize) / 2, h * 0.22, iconSize, iconSize, 12);
+    x.fill();
+    x.stroke();
+    x.fillStyle = "#C099FF";
+    x.font = `700 ${Math.max(10, iconSize * 0.3)}px ui-monospace, Consolas, monospace`;
+    x.textAlign = "center";
+    x.textBaseline = "middle";
+    x.fillText(type, w / 2, h * 0.22 + iconSize / 2 + 0.5);
+    x.fillStyle = "#EEEEEE";
+    x.font = "600 13px Inter, 'Microsoft YaHei', sans-serif";
+    x.textAlign = "center";
+    const maxWidth = Math.max(20, w - 24);
+    let label = name;
+    while (x.measureText(label).width > maxWidth && label.length > 1) label = label.slice(0, -2);
+    if (label !== name) label += "…";
+    x.fillText(label, w / 2, h * 0.22 + iconSize + 24);
+  }
+  return texture;
+}
+
+function animateDeleteToTrash(element: HTMLElement, name: string): Promise<void> {
+  return new Promise((resolve) => {
+    const rect = element.getBoundingClientRect();
+    if (rect.width < 1 || rect.height < 1) {
+      resolve();
+      return;
+    }
+    const trashButton = document.querySelector<HTMLElement>("[data-trash-button]");
+    const trashRect = trashButton?.getBoundingClientRect();
+    const TRASH = {
+      x: trashRect ? trashRect.left + trashRect.width / 2 : window.innerWidth - 48,
+      y: trashRect ? trashRect.top : window.innerHeight - 48,
+    };
+    const BACK = { x: rect.left, y: rect.top + rect.height / 2 };
+    const FRONT = { x: rect.right, y: rect.top + rect.height / 2 };
+    const tailR0 = Math.hypot(BACK.x - TRASH.x, BACK.y - TRASH.y);
+    const tailA0 = Math.atan2(BACK.y - TRASH.y, BACK.x - TRASH.x);
+    const headR0 = Math.hypot(FRONT.x - TRASH.x, FRONT.y - TRASH.y);
+    const headA0 = Math.atan2(FRONT.y - TRASH.y, FRONT.x - TRASH.x);
+    const SPIN = 3.0;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.max(1, Math.round(window.innerWidth * dpr));
+    canvas.height = Math.max(1, Math.round(window.innerHeight * dpr));
+    Object.assign(canvas.style, {
+      position: "fixed",
+      left: "0",
+      top: "0",
+      width: `${window.innerWidth}px`,
+      height: `${window.innerHeight}px`,
+      pointerEvents: "none",
+      zIndex: "35",
+    });
+    canvas.setAttribute("aria-hidden", "true");
+    (document.querySelector(".workspace-shell") ?? document.body).appendChild(canvas);
+    const ctx = canvas.getContext("2d");
+    if (!ctx) {
+      canvas.remove();
+      resolve();
+      return;
+    }
+    const texture = createItemTexture(rect, name);
+    const previousOpacity = element.style.opacity;
+    element.style.opacity = "0";
+    const spiral = (startR: number, startA: number, progress: number) => {
+      const radius = Math.max(0, startR * Math.pow(1 - progress, 1.9));
+      const angle = startA + SPIN * Math.pow(progress, 1.35);
+      return { x: TRASH.x + Math.cos(angle) * radius, y: TRASH.y + Math.sin(angle) * radius };
+    };
+    let pulseStarted = false;
+    const renderAt = (t: number) => {
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+      if (t >= 1) return;
+      if (t <= 0.0001) {
+        ctx.drawImage(texture, rect.left, rect.top, rect.width, rect.height);
+        return;
+      }
+      const head = spiral(headR0, headA0, Math.pow(t, 0.55));
+      const tail = spiral(tailR0, tailA0, Math.pow(t, 2.1));
+      const dx = head.x - tail.x;
+      const dy = head.y - tail.y;
+      const chord = Math.max(1, Math.hypot(dx, dy));
+      const px = -dy / chord;
+      const py = dx / chord;
+      const bend = chord * 0.34 * Math.sin(Math.min(1, t * 1.25) * Math.PI);
+      const c1x = tail.x + dx * 0.33 - px * bend;
+      const c1y = tail.y + dy * 0.33 - py * bend;
+      const c2x = tail.x + dx * 0.67 - px * bend * 0.45;
+      const c2y = tail.y + dy * 0.67 - py * bend * 0.45;
+      const cubic = (s: number) => {
+        const m = 1 - s;
+        const a = m * m * m;
+        const b = 3 * m * m * s;
+        const c = 3 * m * s * s;
+        const d = s * s * s;
+        return { x: a * tail.x + b * c1x + c * c2x + d * head.x, y: a * tail.y + b * c1y + c * c2y + d * head.y };
+      };
+      const samples = 90;
+      const points: Array<{ x: number; y: number; thickness: number }> = [];
+      const edgeMargin = 24;
+      const maxX = Math.max(edgeMargin, window.innerWidth - edgeMargin);
+      const maxY = Math.max(edgeMargin, window.innerHeight - edgeMargin);
+      for (let i = 0; i <= samples; i++) {
+        const s = i / samples;
+        const p = cubic(s);
+        const taper = (1 - 0.78 * s) * (1 - 0.12 * Math.sin(s * Math.PI));
+        const thickness = Math.max(1.6, rect.height * Math.pow(1 - t, 0.9) * taper * 0.95);
+        points.push({
+          x: Math.min(maxX, Math.max(edgeMargin, p.x)),
+          y: Math.min(maxY, Math.max(edgeMargin, p.y)),
+          thickness,
+        });
+      }
+      let totalLength = 0;
+      for (let i = 1; i < points.length; i++) {
+        totalLength += Math.hypot(points[i].x - points[i - 1].x, points[i].y - points[i - 1].y);
+      }
+      let accumulated = 0;
+      for (let i = 0; i < points.length - 1; i++) {
+        const p0 = points[i];
+        const p1 = points[i + 1];
+        const segLength = Math.hypot(p1.x - p0.x, p1.y - p0.y);
+        if (segLength <= 0) continue;
+        const s0 = accumulated / totalLength;
+        const s1 = (accumulated + segLength) / totalLength;
+        accumulated += segLength;
+        const srcX = s0 * texture.width;
+        const srcW = Math.max(0.5, (s1 - s0) * texture.width);
+        const midX = (p0.x + p1.x) / 2;
+        const midY = (p0.y + p1.y) / 2;
+        const angle = Math.atan2(p1.y - p0.y, p1.x - p0.x);
+        ctx.save();
+        ctx.translate(midX, midY);
+        ctx.rotate(angle);
+        ctx.drawImage(
+          texture,
+          srcX,
+          0,
+          srcW,
+          texture.height,
+          -segLength / 2 - 0.4,
+          -(p0.thickness + p1.thickness) / 4,
+          segLength + 0.8,
+          (p0.thickness + p1.thickness) / 2,
+        );
+        ctx.restore();
+      }
+      if (t > 0.7 && !pulseStarted && trashButton && typeof trashButton.animate === "function") {
+        pulseStarted = true;
+        trashButton.animate(
+          [
+            { transform: "scale(1) rotate(0deg)" },
+            { transform: "scale(1.22) rotate(-9deg)" },
+            { transform: "scale(0.94) rotate(5deg)" },
+            { transform: "scale(1.04) rotate(-2deg)" },
+            { transform: "scale(1) rotate(0deg)" },
+          ],
+          { duration: 420, easing: "cubic-bezier(0.22, 1, 0.36, 1)" },
+        );
+      }
+    };
+    const startedAt = performance.now();
+    let frame = 0;
+    let finished = false;
+    const finish = () => {
+      if (finished) return;
+      finished = true;
+      cancelAnimationFrame(frame);
+      canvas.remove();
+      element.style.opacity = previousOpacity;
+      resolve();
+    };
+    const step = (now: number) => {
+      const t = Math.min(1, (now - startedAt) / DELETE_SUCTION_MAX_MS);
+      renderAt(t);
+      if (t < 1) frame = requestAnimationFrame(step);
+      else finish();
+    };
+    frame = requestAnimationFrame(step);
+    window.setTimeout(finish, DELETE_SUCTION_MAX_MS + 600);
+  });
 }
 
 function fileMimeType(file: File) {
@@ -119,6 +360,7 @@ function EmptyRow({ description, title }: Readonly<{ description: string; title:
 export function FilesView() {
   const fileInput = useRef<HTMLInputElement>(null);
   const loadRequestId = useRef(0);
+  const deletionInProgressRef = useRef(false);
   const [isLoading, setIsLoading] = useState(true);
   const [pendingAction, setPendingAction] = useState<string | null>(null);
   const [tree, setTree] = useState<Folder[]>([]);
@@ -321,10 +563,28 @@ export function FilesView() {
   }
 
   async function confirmRemove() {
-    if (!deleteTarget || pendingAction) return;
+    if (!deleteTarget || pendingAction || deletionInProgressRef.current) return;
     const target = deleteTarget;
     setDeleteTarget(null);
-    await remove(target.kind, target.id);
+    deletionInProgressRef.current = true;
+    setError(null);
+    try {
+      const response = await fetch(`/api/metadata/${target.kind}/${target.id}`, { method: "DELETE" });
+      if (!response.ok) {
+        const payload = await response.json().catch(() => ({ error: "删除失败" })) as { error?: string };
+        setError(payload.error ?? "删除失败");
+        return;
+      }
+      if (!prefersReducedMotion()) {
+        const element = document.querySelector<HTMLElement>(`[data-delete-item="${target.kind}:${target.id}"]`);
+        if (element) await animateDeleteToTrash(element, target.name);
+      }
+      await load(folderId, true);
+    } catch {
+      setError("删除失败");
+    } finally {
+      deletionInProgressRef.current = false;
+    }
   }
 
   async function create(kind: "folder" | "document", name: string) {
@@ -380,18 +640,6 @@ export function FilesView() {
     }
   }
 
-  async function remove(kind: "folders" | "documents", id: string) {
-    const startedAt = Date.now();
-    setPendingAction("正在移入回收站…");
-    try {
-      const response = await fetch(`/api/metadata/${kind}/${id}`, { method: "DELETE" });
-      if (!response.ok) { setError((await response.json().catch(() => ({ error: "删除失败" }))).error); return; } await load(folderId, true);
-    } finally {
-      await waitForMinimumLoading(startedAt);
-      setPendingAction(null);
-    }
-  }
-
   async function runSearch(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const query = searchQuery.trim();
@@ -435,9 +683,13 @@ export function FilesView() {
   );
 
   const renderCardActions = (kind: "folders" | "documents", id: string, name: string) => (
-    <div className="absolute top-2 right-2 z-10 flex items-center gap-1 rounded-md border border-border-default bg-surface-overlay px-1.5 py-1 text-[11px] opacity-0 transition-opacity group-hover/card:opacity-100 focus-within:opacity-100 max-md:opacity-100">
-      <button className="rounded px-1 py-0.5 text-text-secondary hover:text-text-primary" onClick={() => openRenameDialog(kind, id, name)} type="button">重命名</button>
-      <button className="rounded px-1 py-0.5 text-error hover:bg-error-background" onClick={() => setDeleteTarget({ kind, id, name })} type="button">删除</button>
+    <div className="absolute top-2 right-2 z-10 flex items-center gap-0.5 rounded-md border border-border-default bg-surface-overlay p-1 opacity-0 transition-opacity group-hover/card:opacity-100 focus-within:opacity-100 max-md:opacity-100">
+      <button aria-label="重命名" className="grid size-7 place-items-center rounded text-text-secondary transition-colors hover:bg-surface-hover hover:text-text-primary" onClick={() => openRenameDialog(kind, id, name)} title="重命名" type="button">
+        <Pencil aria-hidden="true" className="size-3.5" />
+      </button>
+      <button aria-label="删除" className="grid size-7 place-items-center rounded text-error transition-colors hover:bg-error-background hover:text-error" onClick={() => setDeleteTarget({ kind, id, name })} title="删除" type="button">
+        <Trash2 aria-hidden="true" className="size-3.5" />
+      </button>
     </div>
   );
 
@@ -565,7 +817,7 @@ export function FilesView() {
               <label className="sr-only" htmlFor="file-search">搜索文件</label>
               <div className="relative">
                 <Search aria-hidden="true" className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-text-muted" />
-                <Input className="h-[34px] w-[230px] bg-background pl-8 text-xs placeholder:text-text-muted" id="file-search" onChange={(event) => setSearchQuery(event.target.value)} placeholder="搜索名称或 Markdown 内容" type="search" value={searchQuery} />
+                <Input className="h-[34px] w-[230px] bg-background pl-8 text-xs placeholder:text-text-muted" id="file-search" onChange={(event) => setSearchQuery(event.target.value)} placeholder="搜索文件名称" type="search" value={searchQuery} />
               </div>
               <Button disabled={isSearching} size="sm" type="submit" variant="outline">
                 <Search aria-hidden="true" />
@@ -672,7 +924,7 @@ export function FilesView() {
             </TableHeader>
             <TableBody>
               {displayFolders.map((folder) => (
-                <TableRow className={rowClass} key={folder.id}>
+                <TableRow className={rowClass} data-delete-item={`folders:${folder.id}`} key={folder.id}>
                   <TableCell className={cn(cellClass, "whitespace-normal text-text-primary")}>
                     <span className="inline-flex items-center gap-1.5">
                       <FileTypeIcon kind="file" size={18} />
@@ -688,7 +940,7 @@ export function FilesView() {
                 </TableRow>
               ))}
               {displayDocuments.map((document) => (
-                <TableRow className={rowClass} key={document.id}>
+                <TableRow className={rowClass} data-delete-item={`documents:${document.id}`} key={document.id}>
                   <TableCell className={cn(cellClass, "whitespace-normal text-text-primary")}>
                     <span className="inline-flex items-center gap-1.5">
                       <FileTypeIcon kind={document.kind} size={18} />
@@ -712,7 +964,7 @@ export function FilesView() {
             {displayFolders.length || displayDocuments.length ? (
               <div className="grid grid-cols-[repeat(auto-fill,minmax(190px,1fr))] gap-3.5">
                 {displayFolders.map((folder) => (
-                  <article className={cardClass} key={folder.id}>
+                  <article className={cardClass} data-delete-item={`folders:${folder.id}`} key={folder.id}>
                     {renderCardActions("folders", folder.id, folder.name)}
                     <button className="flex w-full flex-col items-center" onClick={() => selectFolder(folder.id)} type="button">
                       <span className="grid size-[78px] place-items-center">
@@ -723,7 +975,7 @@ export function FilesView() {
                   </article>
                 ))}
                 {displayDocuments.map((document) => (
-                  <article className={cardClass} key={document.id}>
+                  <article className={cardClass} data-delete-item={`documents:${document.id}`} key={document.id}>
                     {renderCardActions("documents", document.id, document.name)}
                     <button className="flex w-full flex-col items-center" onClick={() => openPreview(document.id)} type="button">
                       <span className="grid size-[78px] place-items-center">
