@@ -57,7 +57,7 @@ test("keeps the files, editor, and preview screens flush below the top bar", asy
   const css = await readSource("app/globals.css");
   const filesPage = await readSource("app/(workspace)/files/page.tsx");
   const editorPage = await readSource("app/(workspace)/editor/page.tsx");
-  const previewDialog = await readSource("components/workspace/preview-dialog.tsx");
+  const documentView = await readSource("components/workspace/document-view.tsx");
   const workspaceLayout = await readSource("app/(workspace)/layout.tsx");
   const shell = await readSource("components/workspace/workspace-shell.tsx");
 
@@ -65,8 +65,9 @@ test("keeps the files, editor, and preview screens flush below the top bar", asy
   assert.match(css, /\.workspace-shell\.is-flush \.workspace-content\s*\{[^}]*padding-top:\s*78px/);
   assert.match(css, /\.workspace-view--flush\s*\{[^}]*min-height:\s*calc\(100vh - 78px\)/);
   assert.match(filesPage, /FilesView/);
-  assert.match(editorPage, /redirect/);
-  assert.match(previewDialog, /PreviewDialog/);
+  assert.match(editorPage, /DocumentView/);
+  assert.match(editorPage, /initialMode="edit"/);
+  assert.match(documentView, /DocumentView/);
   assert.match(workspaceLayout, /requireCurrentUser/);
   assert.match(workspaceLayout, /WorkspaceShell/);
   assert.match(shell, /usePathname/);

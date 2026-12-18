@@ -35,12 +35,12 @@ test("authorizes previews and downloads against document ownership without versi
 });
 
 test("renders the preview in a dialog with original-color images, PDF.js pages, and token-styled Markdown", async () => {
-  const view = await readSource("components/workspace/preview-dialog.tsx");
+  const view = await readSource("components/workspace/document-view.tsx");
   const pdf = await readSource("components/workspace/pdf-preview.tsx");
   const css = await readSource("app/globals.css");
   const filesView = await readSource("components/workspace/files-view.tsx");
 
-  assert.match(view, /<Dialog open=/);
+  assert.match(view, /export function DocumentView/);
   assert.match(view, /<img /);
   assert.match(view, /className="preview-image"/);
   assert.match(view, /MarkdownContent/);
@@ -66,6 +66,7 @@ test("renders the preview in a dialog with original-color images, PDF.js pages, 
   assert.match(css, /\.preview-markdown \.hljs-string[\s\S]*var\(--syntax-string\)/);
   assert.match(css, /\.preview-markdown \.hljs-function[\s\S]*var\(--syntax-function\)|\.preview-markdown \.hljs-title[\s\S]*var\(--syntax-function\)/);
   assert.match(css, /\.pdf-page[\s\S]*background:/);
-  assert.match(filesView, /<PreviewDialog/);
+  assert.match(filesView, /\/files\/\$\{encodeURIComponent\(/);
+  assert.doesNotMatch(filesView, /<PreviewDialog/);
   assert.doesNotMatch(filesView, /\/preview\?documentId=/);
 });

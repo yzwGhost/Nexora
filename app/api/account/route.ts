@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { and, eq, ne } from "drizzle-orm";
 
 import { hashPassword, verifyPassword } from "@/lib/auth/password";
-import { requireRouteUser } from "@/lib/auth/session";
+import { invalidateSessionCache, requireRouteUser } from "@/lib/auth/session";
 import { createDatabase } from "@/lib/db/client";
 import { users } from "@/lib/db/schema";
 
@@ -80,6 +80,7 @@ export async function PATCH(request: Request) {
       }
     }
     await database.update(users).set(updates).where(eq(users.id, currentUser.id));
+    invalidateSessionCache(currentUser.id);
     const [updated] = await database
       .select({ id: users.id, username: users.username, avatarUrl: users.avatarUrl })
       .from(users)

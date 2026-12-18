@@ -15,6 +15,21 @@ import { getSessionCookieOptions, readSessionSecret, SESSION_COOKIE_NAME, SESSIO
 
 export type CurrentUser = Readonly<{ id: string; username: string; avatarUrl: string | null }>;
 
+type CachedSession = { checkedAt: number; expiresAt: number; user: CurrentUser };
+
+const SESSION_CACHE_TTL_MS = 15_000;
+const sessionCache = new Map<string, CachedSession>();
+
+export function invalidateSessionCache(userId?: string) {
+  if (!userId) {
+    sessionCache.clear();
+    return;
+  }
+  for (const [key, entry] of sessionCache) {
+    if (entry.user.id === userId) sessionCache.delete(key);
+  }
+}
+
 function hashSessionToken(token: string) {
   return createHmac("sha256", readSessionSecret()).update(token).digest("base64url");
 }
@@ -37,19 +52,33 @@ export async function createSessionForUser(userId: string) {
 
 export async function getUserForSessionToken(token: string): Promise<CurrentUser | null> {
   const database = createDatabase();
-  const now = new Date();
+  const nowMs = Date.now();
+  const now = new Date(nowMs);
   const sessionId = hashSessionToken(token);
+  const cached = sessionCache.get(sessionId);
+  if (cached && cached.expiresAt > nowMs && nowMs - cached.checkedAt < SESSION_CACHE_TTL_MS) {
+    return cached.user;
+  }
+
   const [record] = await database
-    .select({ id: users.id, username: users.username, avatarUrl: users.avatarUrl })
+    .select({
+      avatarUrl: users.avatarUrl,
+      expiresAt: sessions.expiresAt,
+      id: users.id,
+      username: users.username,
+    })
     .from(sessions)
     .innerJoin(users, eq(sessions.userId, users.id))
     .where(and(eq(sessions.id, sessionId), gt(sessions.expiresAt, now)))
     .limit(1);
 
   if (record) {
-    return record;
+    const user: CurrentUser = { avatarUrl: record.avatarUrl, id: record.id, username: record.username };
+    sessionCache.set(sessionId, { checkedAt: nowMs, expiresAt: record.expiresAt.getTime(), user });
+    return user;
   }
 
+  sessionCache.delete(sessionId);
   await database.delete(sessions).where(eq(sessions.id, sessionId));
   return null;
 }
@@ -63,6 +92,7 @@ export async function deleteSessionByToken(token: string | undefined) {
   const sessionId = hashSessionToken(token);
   const [record] = await database.select({ userId: sessions.userId }).from(sessions).where(eq(sessions.id, sessionId)).limit(1);
   await database.delete(sessions).where(eq(sessions.id, sessionId));
+  sessionCache.delete(sessionId);
   if (record) invalidateOverviewCache(record.userId);
 }
 

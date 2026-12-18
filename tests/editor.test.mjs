@@ -30,7 +30,7 @@ test("auto-saves Markdown by overwriting the current stored object in one databa
 });
 
 test("provides debounced autosave, live preview, and preview/edit mode switching in the document drawer", async () => {
-  const view = await readSource("components/workspace/preview-dialog.tsx");
+  const view = await readSource("components/workspace/document-view.tsx");
   const filesView = await readSource("components/workspace/files-view.tsx");
   const markdown = await readSource("components/workspace/markdown-content.tsx");
   const css = await readSource("app/globals.css");

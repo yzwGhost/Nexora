@@ -50,7 +50,7 @@ test.describe("Nexora application shell", () => {
     await expect(page.getByRole("link", { name: "Nexora 首页" })).toBeFocused();
     await expect(page.getByRole("link", { name: "Nexora 首页" })).toHaveCSS("outline-style", "solid");
 
-    for (const route of ["/files", "/editor"]) {
+    for (const route of ["/files"]) {
       await page.goto(route);
       await expect(page.locator(".workspace-view--flush")).toHaveCount(1);
       await expect(page.locator(".workspace-view--flush")).toHaveCSS("min-height", "822px");

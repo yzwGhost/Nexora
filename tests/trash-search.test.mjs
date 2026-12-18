@@ -10,8 +10,8 @@ test("removes manual version history and restores in favor of real-time autosave
   await assert.rejects(readSource("lib/versions/service.ts"));
   await assert.rejects(readSource("app/api/documents/[documentId]/versions/route.ts"));
   await assert.rejects(readSource("app/api/documents/[documentId]/versions/[versionId]/restore/route.ts"));
-  const editor = await readSource("components/workspace/preview-dialog.tsx");
-  const preview = await readSource("components/workspace/preview-dialog.tsx");
+  const editor = await readSource("components/workspace/document-view.tsx");
+  const preview = await readSource("components/workspace/document-view.tsx");
   assert.doesNotMatch(editor, /历史版本|版本冲突|expectedVersionNumber/);
   assert.match(editor, /AUTOSAVE_DELAY_MS/);
   assert.doesNotMatch(preview, /版本历史|恢复为新的当前版本|versions\//);
@@ -49,7 +49,7 @@ test("searches names and Markdown text with FTS5 trigram and short-query fallbac
   const route = await readSource("app/api/search/route.ts");
   const migration = await readSource("drizzle/0003_markdown_fts.sql");
   const view = await readSource("components/workspace/files-view.tsx");
-  const preview = await readSource("components/workspace/preview-dialog.tsx");
+  const preview = await readSource("components/workspace/document-view.tsx");
 
   assert.match(search, /name LIKE \? ESCAPE/);
   assert.doesNotMatch(search, /markdown_fts|markdown_search|plain_text|SEARCH_FTS_MIN_LENGTH/);

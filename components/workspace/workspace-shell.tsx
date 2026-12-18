@@ -3,9 +3,8 @@
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, useTransition, type MouseEvent as ReactMouseEvent, type ReactNode } from "react";
 import { LogOut, Power, Trash2 } from "lucide-react";
-import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 
 import { LetterGlitchBackdrop } from "@/components/letter-glitch-backdrop";
 import { AccountDialog } from "@/components/workspace/account-dialog";
@@ -20,8 +19,6 @@ const navigation: ReadonlyArray<{ href: string; label: string; view: WorkspaceVi
   { href: "/files", label: "文件", view: "files" },
 ];
 
-const EASE_OUT = [0.22, 1, 0.36, 1] as const;
-
 export function WorkspaceShell({
   avatarUrl,
   children,
@@ -32,12 +29,19 @@ export function WorkspaceShell({
   const [profile, setProfile] = useState<AccountProfile>({ avatarUrl, username });
   const [isAccountOpen, setIsAccountOpen] = useState(false);
   const [isActionsOpen, setIsActionsOpen] = useState(false);
+  const [isLeaving, startLeaving] = useTransition();
   const actionsRef = useRef<HTMLDivElement>(null);
   const activeView = navigation.find((item) => item.href === pathname)?.view ?? "overview";
   const [isLoading, setIsLoading] = useState(true);
   const isFlush = pathname !== "/";
-  const accountValue = useMemo(() => ({ openAccount: () => setIsAccountOpen(true), profile }), [profile]);
-  const prefersReducedMotion = useReducedMotion();
+  const accountValue = useMemo(() => ({ openAccount: () => setIsAccountOpen(true), profile, setProfile }), [profile]);
+
+  function handleNavigate(event: ReactMouseEvent<HTMLAnchorElement>, href: string) {
+    if (href === pathname || isLeaving) return;
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return;
+    event.preventDefault();
+    startLeaving(() => router.push(href));
+  }
 
   async function handleLogout() {
     await fetch("/api/auth/logout", { method: "POST" });
@@ -103,6 +107,7 @@ export function WorkspaceShell({
               className={cn("float-nav-tab", item.view === activeView && "is-active")}
               href={item.href}
               key={item.view}
+              onClick={(event) => handleNavigate(event, item.href)}
               prefetch={true}
             >
               {item.label}
@@ -112,18 +117,12 @@ export function WorkspaceShell({
       </div>
 
       <main className="workspace-content">
-        <AnimatePresence initial={false} mode="wait">
-          <motion.div
-            animate={{ opacity: 1 }}
-            className={cn("workspace-view", isFlush && "workspace-view--flush")}
-            exit={{ opacity: 0 }}
-            initial={prefersReducedMotion ? false : { opacity: 0 }}
-            key={pathname}
-            transition={prefersReducedMotion ? { duration: 0 } : { duration: 0.18, ease: EASE_OUT }}
-          >
-            <WorkspaceAccountContext.Provider value={accountValue}>{children}</WorkspaceAccountContext.Provider>
-          </motion.div>
-        </AnimatePresence>
+        <div
+          className={cn("workspace-view", isFlush && "workspace-view--flush", isLeaving && "is-leaving")}
+          key={pathname}
+        >
+          <WorkspaceAccountContext.Provider value={accountValue}>{children}</WorkspaceAccountContext.Provider>
+        </div>
       </main>
 
       <div className="group fixed right-6 bottom-6 z-40 flex flex-col-reverse items-end gap-2.5" ref={actionsRef}>

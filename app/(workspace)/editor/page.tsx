@@ -1,4 +1,4 @@
-import { redirect } from "next/navigation";
+import { DocumentView } from "@/components/workspace/document-view";
 
 export default async function EditorPage({
   searchParams,
@@ -7,5 +7,5 @@ export default async function EditorPage({
 }) {
   const query = await searchParams;
   const documentId = typeof query.documentId === "string" ? query.documentId : "";
-  redirect(documentId ? `/files?documentId=${encodeURIComponent(documentId)}&mode=edit` : "/files");
+  return <DocumentView documentId={documentId} initialMode="edit" />;
 }

@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type FormEvent, type KeyboardEvent, type PointerEvent as ReactPointerEvent } from "react";
+import { useRouter } from "next/navigation";
 import { ChevronDown, ChevronRight, FilePlus2, FolderPlus, LayoutGrid, List, Pencil, RotateCcw, Search, Trash2, Upload, X } from "lucide-react";
 
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -14,7 +15,6 @@ import { Label } from "@/components/ui/label";
 import { Progress } from "@/components/ui/progress";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { FileTypeIcon } from "@/components/workspace/file-type-icon";
-import { PreviewDialog } from "@/components/workspace/preview-dialog";
 import { cn } from "@/lib/utils";
 
 type Folder = { id: string; name: string; parentId: string | null; children?: Folder[]; documents?: Document[] };
@@ -380,8 +380,7 @@ export function FilesView() {
   const [formValue, setFormValue] = useState("");
   const [formError, setFormError] = useState<string | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<DeleteTarget | null>(null);
-  const [previewDocumentId, setPreviewDocumentId] = useState<string | null>(null);
-  const [previewMode, setPreviewMode] = useState<"preview" | "edit">("preview");
+  const router = useRouter();
   const [treeWidth, setTreeWidth] = useState(DEFAULT_TREE_WIDTH);
   const [isResizingTree, setIsResizingTree] = useState(false);
   const treeResizeDrag = useRef<{ pointerId: number; startX: number; startWidth: number } | null>(null);
@@ -417,12 +416,6 @@ export function FilesView() {
 
   useEffect(() => {
     const frame = window.requestAnimationFrame(() => {
-      const params = new URLSearchParams(window.location.search);
-      const requestedDocumentId = params.get("documentId");
-      if (requestedDocumentId) {
-        setPreviewDocumentId(requestedDocumentId);
-        setPreviewMode(params.get("mode") === "edit" ? "edit" : "preview");
-      }
       void load(null, true);
     });
     return () => window.cancelAnimationFrame(frame);
@@ -490,17 +483,8 @@ export function FilesView() {
     setTreeWidth((current) => Math.min(MAX_TREE_WIDTH, Math.max(MIN_TREE_WIDTH, current + delta)));
   }
 
-  function openPreview(id: string, mode: "preview" | "edit" = "preview") {
-    setPreviewDocumentId(id);
-    setPreviewMode(mode);
-  }
-
-  function closePreview() {
-    setPreviewDocumentId(null);
-    if (typeof window !== "undefined" && window.location.search) {
-      const params = new URLSearchParams(window.location.search);
-      if (params.has("documentId")) window.history.replaceState(null, "", window.location.pathname);
-    }
+  function openDocument(id: string) {
+    router.push(`/files/${encodeURIComponent(id)}`);
   }
 
   function selectFolder(nextFolderId: string | null) {
@@ -594,7 +578,7 @@ export function FilesView() {
       const response = await fetch(kind === "folder" ? "/api/metadata/folders" : "/api/metadata/documents", { body: JSON.stringify(kind === "folder" ? { name, parentId: folderId } : { kind: "markdown", mimeType: "text/markdown", name, parentId: folderId }), headers: { "Content-Type": "application/json" }, method: "POST" });
       const payload = await response.json().catch(() => ({ error: "创建失败" })) as { document?: { id: string }; error?: string };
       if (!response.ok) { setError(payload.error ?? "创建失败"); return; }
-      if (kind === "document" && payload.document) { openPreview(payload.document.id, "edit"); await load(folderId, true); return; }
+      if (kind === "document" && payload.document) { await load(folderId, true); openDocument(payload.document.id); return; }
       await load(folderId, true);
     } finally {
       setPendingAction(null);
@@ -695,7 +679,7 @@ export function FilesView() {
 
   const renderTreeFile = (document: Document) => (
     <li key={document.id}>
-      <button className="flex min-h-[30px] w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-[12.5px] text-text-secondary transition-colors hover:bg-surface-hover hover:text-text-primary" onClick={() => openPreview(document.id)} type="button">
+      <button className="flex min-h-[30px] w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-[12.5px] text-text-secondary transition-colors hover:bg-surface-hover hover:text-text-primary" onClick={() => openDocument(document.id)} type="button">
         <FileTypeIcon kind={document.kind} size={17} />
         <span className="min-w-0 truncate">{document.name}</span>
       </button>
@@ -944,7 +928,7 @@ export function FilesView() {
                   <TableCell className={cn(cellClass, "whitespace-normal text-text-primary")}>
                     <span className="inline-flex items-center gap-1.5">
                       <FileTypeIcon kind={document.kind} size={18} />
-                      <button className="text-left text-primary underline-offset-2 hover:underline" onClick={() => openPreview(document.id)} type="button">{document.name}</button>
+                      <button className="text-left text-primary underline-offset-2 hover:underline" onClick={() => openDocument(document.id)} type="button">{document.name}</button>
                     </span>
                     {document.snippet ? <span className="search-snippet">{document.snippet}</span> : null}
                   </TableCell>
@@ -977,7 +961,7 @@ export function FilesView() {
                 {displayDocuments.map((document) => (
                   <article className={cardClass} data-delete-item={`documents:${document.id}`} key={document.id}>
                     {renderCardActions("documents", document.id, document.name)}
-                    <button className="flex w-full flex-col items-center" onClick={() => openPreview(document.id)} type="button">
+                    <button className="flex w-full flex-col items-center" onClick={() => openDocument(document.id)} type="button">
                       <span className="grid size-[78px] place-items-center">
                         <FileTypeIcon kind={document.kind} size={78} />
                       </span>
@@ -1040,7 +1024,6 @@ export function FilesView() {
         </AlertDialogContent>
       </AlertDialog>
 
-      <PreviewDialog documentId={previewDocumentId} initialMode={previewMode} key={`${previewDocumentId ?? "closed"}-${previewMode}`} onClose={closePreview} />
     </section>
   );
 }

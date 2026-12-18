@@ -38,7 +38,7 @@ test("keeps secrets out of git and documents controlled reliability errors", asy
   const completeRoute = await readSource("app/api/uploads/complete/route.ts");
   const uploadRoute = await readSource("app/api/uploads/route.ts");
   const healthRoute = await readSource("app/api/health/database/route.ts");
-  const editor = await readSource("components/workspace/preview-dialog.tsx");
+  const editor = await readSource("components/workspace/document-view.tsx");
   const css = await readSource("app/globals.css");
 
   assert.match(gitignore, /\.env\*/);

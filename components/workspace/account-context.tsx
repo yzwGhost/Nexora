@@ -7,6 +7,7 @@ export type AccountProfile = { avatarUrl: string | null; username: string };
 export type WorkspaceAccountValue = {
   openAccount: () => void;
   profile: AccountProfile;
+  setProfile: (profile: AccountProfile) => void;
 };
 
 export const WorkspaceAccountContext = createContext<WorkspaceAccountValue | null>(null);

@@ -1,13 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { useState, type CSSProperties } from "react";
+import { useRef, useState, type ChangeEvent, type CSSProperties } from "react";
 import { ArrowRight, Camera, FilePlus2, History, Pencil } from "lucide-react";
 
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { useWorkspaceAccount } from "@/components/workspace/account-context";
-import { PreviewDialog } from "@/components/workspace/preview-dialog";
 import { StorageUsageSummary } from "@/components/workspace/storage-usage-summary";
+import { createAvatarDataUrl } from "@/lib/account/avatar";
 import type { OverviewActivity, OverviewActivityDay, OverviewData, OverviewDocumentKind } from "@/lib/overview/types";
 import { cn } from "@/lib/utils";
 
@@ -123,8 +123,33 @@ const actionButtonClass =
   "mt-4 inline-flex h-9 w-full items-center justify-center gap-2 rounded-lg border border-border-default bg-surface px-4 text-[13px] font-medium text-text-primary transition-colors hover:border-border-strong hover:bg-surface-hover";
 
 export function OverviewView({ data }: { data: OverviewData }) {
-  const { openAccount, profile } = useWorkspaceAccount();
-  const [previewDocumentId, setPreviewDocumentId] = useState<string | null>(null);
+  const { openAccount, profile, setProfile } = useWorkspaceAccount();
+  const [isUploadingAvatar, setIsUploadingAvatar] = useState(false);
+  const [avatarError, setAvatarError] = useState<string | null>(null);
+  const avatarInputRef = useRef<HTMLInputElement>(null);
+
+  async function handleAvatarChange(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.currentTarget.files?.[0];
+    event.currentTarget.value = "";
+    if (!file || isUploadingAvatar) return;
+    setIsUploadingAvatar(true);
+    setAvatarError(null);
+    try {
+      const avatarUrl = await createAvatarDataUrl(file);
+      const response = await fetch("/api/account", {
+        body: JSON.stringify({ avatarUrl }),
+        headers: { "Content-Type": "application/json" },
+        method: "PATCH",
+      });
+      const data = (await response.json().catch(() => ({}))) as { error?: string; user?: { avatarUrl: string | null; username: string } };
+      if (!response.ok || !data.user) throw new Error(data.error ?? "头像上传失败，请稍后重试。");
+      setProfile(data.user);
+    } catch (error) {
+      setAvatarError(error instanceof Error ? error.message : "头像上传失败，请稍后重试。");
+    } finally {
+      setIsUploadingAvatar(false);
+    }
+  }
   const heatmap = buildHeatmap(data.activityYear, data.activityDays);
   const activityGroups = groupActivitiesByMonth(data.activities);
   const currentYear = new Date().getFullYear();
@@ -142,8 +167,9 @@ export function OverviewView({ data }: { data: OverviewData }) {
         <aside aria-label="个人资料" className="overview-sidebar">
           <button
             aria-label="修改头像"
-            className="group relative mx-auto block w-[236px] max-w-full cursor-pointer rounded-full"
-            onClick={openAccount}
+            className="group relative mx-auto block w-[236px] max-w-full cursor-pointer rounded-full disabled:cursor-wait"
+            disabled={isUploadingAvatar}
+            onClick={() => avatarInputRef.current?.click()}
             type="button"
           >
             <span className="block aspect-square overflow-hidden rounded-full border-2 border-primary/50 bg-primary-subtle shadow-[0_12px_36px_rgba(0,0,0,0.5),0_0_0_6px_rgba(250,178,131,0.06)]">
@@ -157,9 +183,18 @@ export function OverviewView({ data }: { data: OverviewData }) {
               className="absolute inset-0 grid place-content-center justify-items-center gap-1.5 rounded-full bg-black/65 text-white opacity-0 transition-opacity duration-200 group-hover:opacity-100 group-focus-visible:opacity-100"
             >
               <Camera className="size-6" />
-              <span className="text-xs font-medium">修改头像</span>
+              <span className="text-xs font-medium">{isUploadingAvatar ? "上传中…" : "修改头像"}</span>
             </span>
           </button>
+          <input
+            accept="image/png,image/jpeg,image/webp,image/gif"
+            className="visually-hidden"
+            id="overview-avatar-input"
+            onChange={(event) => void handleAvatarChange(event)}
+            ref={avatarInputRef}
+            type="file"
+          />
+          {avatarError ? <p className="mt-2 mb-0 text-center text-xs text-error" role="alert">{avatarError}</p> : null}
           <h1 className="mt-[18px] mb-0.5 text-[23px] leading-tight font-semibold tracking-[-0.2px] text-text-primary">{profile.username}</h1>
           <p className="m-0 text-sm font-light text-text-secondary">个人工作空间</p>
           <p className="mt-3 mb-0 text-[12.5px] leading-[1.7] text-text-secondary">管理 Markdown、PDF 和图片的个人数字工作空间。</p>
@@ -195,14 +230,13 @@ export function OverviewView({ data }: { data: OverviewData }) {
                 {data.recentDocuments.map((document) => (
                   <article className="flex min-h-[108px] min-w-0 flex-col rounded-lg border border-border-default bg-surface/70 px-4 py-3.5 transition-colors hover:border-border-strong" key={document.id}>
                     <div className="flex items-start justify-between gap-2.5">
-                      <button
+                      <Link
                         className="flex min-w-0 items-center gap-2 text-left text-[13.5px] font-semibold text-primary hover:underline"
-                        onClick={() => setPreviewDocumentId(document.id)}
-                        type="button"
+                        href={`/files/${encodeURIComponent(document.id)}`}
                       >
                         <span aria-hidden="true" className={cn("size-2 shrink-0 rounded-full", KIND_DOT[document.kind])} />
                         <span className="truncate">{document.name}</span>
-                      </button>
+                      </Link>
                       <span className="inline-flex h-5 shrink-0 items-center rounded-full border border-border-default px-2.5 text-[10.5px] text-text-secondary">
                         {KIND_LABEL[document.kind]}
                       </span>
@@ -317,14 +351,13 @@ export function OverviewView({ data }: { data: OverviewData }) {
                         <ul className="m-0 flex list-none flex-col gap-1 p-0">
                           {group.items.map((activity) => (
                             <li className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 pl-4 text-[12.5px] sm:grid-cols-[minmax(0,1fr)_auto_68px]" key={activity.id}>
-                              <button
+                              <Link
                                 className="flex min-w-0 items-center gap-2 text-left font-medium text-text-link hover:underline"
-                                onClick={() => setPreviewDocumentId(activity.documentId)}
-                                type="button"
+                                href={`/files/${encodeURIComponent(activity.documentId)}`}
                               >
                                 <span aria-hidden="true" className={cn("size-2 shrink-0 rounded-full", KIND_DOT[activity.documentKind])} />
                                 <span className="truncate">{activity.documentName}</span>
-                              </button>
+                              </Link>
                               <span className="inline-flex items-center gap-1.5 text-[11.5px] whitespace-nowrap text-text-muted">
                                 <span aria-hidden="true" className={cn("size-2 rounded-full", KIND_DOT[activity.documentKind])} />
                                 {KIND_LABEL[activity.documentKind]} · 第 {activity.versionNumber} 版
@@ -355,7 +388,6 @@ export function OverviewView({ data }: { data: OverviewData }) {
         </div>
       </div>
 
-      <PreviewDialog documentId={previewDocumentId} onClose={() => setPreviewDocumentId(null)} />
     </div>
   );
 }

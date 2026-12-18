@@ -1,10 +1,8 @@
 "use client";
 
-import { useRef, useState, type ChangeEvent, type FormEvent } from "react";
-import { UserRound } from "lucide-react";
+import { useState, type FormEvent } from "react";
 
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -12,57 +10,20 @@ import { Label } from "@/components/ui/label";
 
 export type AccountProfile = { username: string; avatarUrl: string | null };
 
-const MAX_AVATAR_FILE_BYTES = 5 * 1024 * 1024;
-const AVATAR_PIXEL_SIZE = 256;
-
-function readFileAsDataUrl(file: File) {
-  return new Promise<string>((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(String(reader.result));
-    reader.onerror = () => reject(new Error("无法读取图片文件。"));
-    reader.readAsDataURL(file);
-  });
-}
-
-async function createAvatarDataUrl(file: File) {
-  if (!file.type.startsWith("image/")) throw new Error("请选择 PNG、JPG、WEBP 或 GIF 图片。");
-  if (file.size > MAX_AVATAR_FILE_BYTES) throw new Error("图片不能超过 5MB。");
-  const dataUrl = await readFileAsDataUrl(file);
-  const image = new Image();
-  await new Promise<void>((resolve, reject) => {
-    image.onload = () => resolve();
-    image.onerror = () => reject(new Error("无法解析该图片。"));
-    image.src = dataUrl;
-  });
-  const canvas = document.createElement("canvas");
-  canvas.width = AVATAR_PIXEL_SIZE;
-  canvas.height = AVATAR_PIXEL_SIZE;
-  const context = canvas.getContext("2d");
-  if (!context) return dataUrl;
-  const scale = Math.max(AVATAR_PIXEL_SIZE / image.width, AVATAR_PIXEL_SIZE / image.height);
-  const width = image.width * scale;
-  const height = image.height * scale;
-  context.drawImage(image, (AVATAR_PIXEL_SIZE - width) / 2, (AVATAR_PIXEL_SIZE - height) / 2, width, height);
-  return canvas.toDataURL("image/webp", 0.85);
-}
-
 export function AccountDialog({
   user,
   onClose,
   onUpdated,
 }: Readonly<{ user: AccountProfile; onClose: () => void; onUpdated: (profile: AccountProfile) => void }>) {
   const [username, setUsername] = useState(user.username);
-  const [avatarPreview, setAvatarPreview] = useState<string | null>(user.avatarUrl);
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
-  const [pending, setPending] = useState<"avatar" | "password" | "username" | null>(null);
+  const [pending, setPending] = useState<"password" | "username" | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
-  const avatarInputRef = useRef<HTMLInputElement>(null);
-  const displayName = username.trim() || user.username;
 
-  async function sendUpdate(section: "avatar" | "password" | "username", payload: Record<string, unknown>) {
+  async function sendUpdate(section: "password" | "username", payload: Record<string, unknown>) {
     setPending(section);
     setError(null);
     setMessage(null);
@@ -84,36 +45,6 @@ export function AccountDialog({
       return null;
     } finally {
       setPending(null);
-    }
-  }
-
-  async function handleAvatarChange(event: ChangeEvent<HTMLInputElement>) {
-    const file = event.currentTarget.files?.[0];
-    event.currentTarget.value = "";
-    if (!file) return;
-    setError(null);
-    setMessage(null);
-    try {
-      setAvatarPreview(await createAvatarDataUrl(file));
-    } catch (avatarError) {
-      setError(avatarError instanceof Error ? avatarError.message : "无法读取图片文件。");
-    }
-  }
-
-  async function saveAvatar() {
-    if (!avatarPreview) return;
-    const result = await sendUpdate("avatar", { avatarUrl: avatarPreview });
-    if (result) {
-      setAvatarPreview(result.avatarUrl);
-      setMessage("头像已更新。");
-    }
-  }
-
-  async function removeAvatar() {
-    const result = await sendUpdate("avatar", { avatarUrl: null });
-    if (result) {
-      setAvatarPreview(null);
-      setMessage("头像已移除。");
     }
   }
 
@@ -159,26 +90,10 @@ export function AccountDialog({
       <DialogContent className="max-h-[90vh] overflow-y-auto border-border-default bg-surface-elevated sm:max-w-[480px]">
         <DialogHeader>
           <DialogTitle>个人空间</DialogTitle>
-          <DialogDescription>管理头像、用户名和登录密码。</DialogDescription>
+          <DialogDescription>管理用户名和登录密码。</DialogDescription>
         </DialogHeader>
         {error ? <Alert variant="destructive"><AlertDescription>{error}</AlertDescription></Alert> : null}
         {message ? <Alert role="status"><AlertDescription>{message}</AlertDescription></Alert> : null}
-        <section aria-label="头像设置" className="grid gap-3 rounded-lg border border-border-subtle p-4">
-          <h2 className="inline-flex items-center gap-2 text-sm font-semibold text-text-primary"><UserRound aria-hidden="true" className="size-4" />头像</h2>
-          <div className="flex items-center gap-4">
-            <Avatar className="size-16 border-2 border-primary bg-primary-subtle">
-              {avatarPreview ? <AvatarImage alt="头像预览" src={avatarPreview} /> : null}
-              <AvatarFallback className="bg-primary-subtle font-mono text-lg font-bold text-primary">{displayName.slice(0, 1).toUpperCase()}</AvatarFallback>
-            </Avatar>
-            <div className="flex flex-wrap items-center gap-2">
-              <input accept="image/png,image/jpeg,image/webp,image/gif" className="visually-hidden" id="account-avatar" onChange={(event) => void handleAvatarChange(event)} ref={avatarInputRef} type="file" />
-              <Button disabled={pending !== null} onClick={() => avatarInputRef.current?.click()} size="sm" type="button" variant="outline">选择图片</Button>
-              <Button disabled={pending !== null || !avatarPreview || avatarPreview === user.avatarUrl} onClick={() => void saveAvatar()} size="sm" type="button">{pending === "avatar" ? "保存中…" : "保存头像"}</Button>
-              {avatarPreview ? <Button disabled={pending !== null} onClick={() => void removeAvatar()} size="sm" type="button" variant="ghost">移除</Button> : null}
-            </div>
-          </div>
-          <p className="text-xs text-text-muted">支持 PNG、JPG、WEBP、GIF，保存时会自动裁剪为 256×256。</p>
-        </section>
         <form className="grid gap-3 rounded-lg border border-border-subtle p-4" onSubmit={(event) => void saveUsername(event)}>
           <h2 className="text-sm font-semibold text-text-primary">用户名</h2>
           <div className="grid gap-2">
