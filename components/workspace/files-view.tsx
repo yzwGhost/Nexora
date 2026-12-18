@@ -741,7 +741,7 @@ export function FilesView() {
   return (
     <section
       aria-label="文件库"
-      className={cn("grid min-h-[calc(100vh-72px)] grid-cols-1 gap-0 overflow-hidden border-x-0 border-t-0 border-b-0 bg-surface py-0 md:grid-cols-[var(--file-tree-width)_minmax(0,1fr)]", isResizingTree && "cursor-col-resize select-none")}
+      className={cn("grid min-h-[calc(100vh-78px)] grid-cols-1 gap-0 overflow-hidden border-x-0 border-t-0 border-b-0 bg-surface py-0 md:grid-cols-[var(--file-tree-width)_minmax(0,1fr)]", isResizingTree && "cursor-col-resize select-none")}
       style={{ "--file-tree-width": `${treeWidth}px` } as CSSProperties}
     >
       <aside aria-label="文件夹导航" className="relative hidden min-w-0 flex-col border-r border-border-default md:flex">

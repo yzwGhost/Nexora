@@ -146,7 +146,7 @@ export function TrashView() {
   const busyLabel = pendingAction ?? "正在加载回收站…";
 
   return (
-    <Card className="trash-view min-h-[calc(100vh-72px)] gap-0 overflow-hidden rounded-none border-x-0 border-t-0 border-b-0 py-0 shadow-none">
+    <Card className="trash-view min-h-[calc(100vh-78px)] gap-0 overflow-hidden rounded-none border-x-0 border-t-0 border-b-0 py-0 shadow-none">
       <div className="flex min-h-14 flex-wrap items-center gap-2 border-b border-border-subtle px-[18px] py-2">
         <p className="mr-auto min-w-0 text-text-secondary">
           回收站

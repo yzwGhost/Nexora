@@ -13,9 +13,9 @@ test("keeps workspace layouts within desktop and narrow viewports", async ({ con
 
   for (const viewport of [{ height: 900, width: 1440 }, { height: 844, width: 390 }]) {
     await page.setViewportSize(viewport);
-    for (const route of ["/", "/files", "/editor", "/preview", "/trash"]) {
+    for (const route of ["/", "/files", "/trash"]) {
       await page.goto(route);
-      await expect(page.locator(".topbar")).toBeVisible();
+      await expect(page.locator(".float-nav")).toBeVisible();
       const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
       expect(overflow, `${route} at ${viewport.width}px should not overflow horizontally`).toBeLessThanOrEqual(1);
     }

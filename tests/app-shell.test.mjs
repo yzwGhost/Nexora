@@ -35,8 +35,10 @@ test("renders the approved brand navigation and keyboard-visible focus treatment
   assert.match(shell, /文件/);
   assert.doesNotMatch(shell, /label: "编辑器"/);
   assert.doesNotMatch(shell, /label: "预览"/);
-  assert.match(css, /\.topbar[\s\S]*height:\s*72px/);
-  assert.match(css, /\.topbar[\s\S]*padding:\s*0 24px/);
+  assert.doesNotMatch(shell, /<header className="topbar">/);
+  assert.match(css, /\.float-nav\s*\{[^}]*position:\s*fixed/);
+  assert.match(css, /\.float-nav\s*\{[^}]*top:\s*16px/);
+  assert.match(css, /\.float-nav\s*\{[^}]*left:\s*20px/);
   assert.match(css, /:focus-visible[\s\S]*outline:\s*2px solid var\(--border-focus\)/);
 });
 
@@ -59,8 +61,9 @@ test("keeps the files, editor, and preview screens flush below the top bar", asy
   const workspaceLayout = await readSource("app/(workspace)/layout.tsx");
   const shell = await readSource("components/workspace/workspace-shell.tsx");
 
-  assert.match(css, /\.workspace-shell\.is-flush[\s\S]*padding-block:\s*0/);
-  assert.match(css, /\.workspace-view--flush[\s\S]*min-height:\s*calc\(100vh - 72px\)/);
+  assert.match(css, /\.workspace-content\s*\{[^}]*padding:\s*0 350px/);
+  assert.match(css, /\.workspace-shell\.is-flush \.workspace-content\s*\{[^}]*padding-top:\s*78px/);
+  assert.match(css, /\.workspace-view--flush\s*\{[^}]*min-height:\s*calc\(100vh - 78px\)/);
   assert.match(filesPage, /FilesView/);
   assert.match(editorPage, /redirect/);
   assert.match(previewDialog, /PreviewDialog/);
@@ -80,11 +83,13 @@ test("removes the non-functional create button and keyboard shortcut hint", asyn
 
 test("shows real storage usage in the account menu without placeholder data", async () => {
   const shell = await readSource("components/workspace/workspace-shell.tsx");
+  const overviewView = await readSource("components/workspace/overview-view.tsx");
   const summary = await readSource("components/workspace/storage-usage-summary.tsx");
   const route = await readSource("app/api/storage/usage/route.ts");
   const service = await readSource("lib/usage/service.ts");
 
-  assert.match(shell, /<StorageUsageSummary\s*\/>/);
+  assert.match(overviewView, /<StorageUsageSummary\s*\/>/);
+  assert.doesNotMatch(shell, /<StorageUsageSummary/);
   assert.doesNotMatch(shell, /将在连接数据后显示|尚无存储用量数据/);
   assert.match(summary, /fetch\("\/api\/storage\/usage"/);
   assert.match(summary, /正在读取用量/);

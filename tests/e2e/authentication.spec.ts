@@ -50,9 +50,10 @@ test("creates an HttpOnly session after valid login and invalidates it at logout
 
   await page.goto("/");
   await expect(page).toHaveURL(/\/$/);
-  await page.getByRole("button", { name: "打开账户菜单" }).click();
-  await expect(page.getByRole("menu")).toContainText("ghost666");
-  await page.getByRole("menuitem", { name: "退出登录" }).click();
+  await expect(page.getByRole("heading", { name: "ghost666" })).toBeVisible();
+  await page.getByRole("button", { name: "更多操作" }).hover();
+  await page.getByRole("button", { name: "退出登录" }).click();
+  void 0;
   await expect(page).toHaveURL(/\/login$/);
 
   const expiredSessionResponse = await page.goto("/api/auth/session");
