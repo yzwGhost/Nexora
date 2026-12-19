@@ -43,6 +43,13 @@
       "when": 1797478804174,
       "tag": "0005_heavy_tarot",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "6",
+      "when": 1797640795078,
+      "tag": "0006_image_library",
+      "breakpoints": true
     }
   ]
 }

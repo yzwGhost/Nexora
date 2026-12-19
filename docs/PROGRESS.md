@@ -2,7 +2,7 @@
 
 > **用途：** 本文件是项目执行进度的单一、快速查看入口。每完成、暂停或恢复一个任务时都应同步更新；详细需求、边界与验收标准以 [DEVELOPMENT-PLAN.md](DEVELOPMENT-PLAN.md) 为准。
 >
-> **最后更新：** 2026-12-16
+> **最后更新：** 2026-12-19
 > **当前阶段：** T10 — 已完成（自动化双会话验收通过；真实第二台电脑可按 [交付与运维手册](DELIVERY.md) 复核）
 > **当前分支：** `main`
 > **最新本地提交：** `23f20db 完成T10双机验收、备份与交付`
@@ -24,6 +24,7 @@
 | T09 版本历史、回收站与搜索 | 已完成 | 版本历史查看与恢复为新版本、回收站 30 天保留/恢复/永久删除、名称搜索与 Markdown FTS5 全文搜索。 |
 | T10 双机验收、备份与交付 | 已完成 | 双独立浏览器会话验收上传/预览/下载/编辑/冲突、响应式无溢出、安全与错误提示检查、交付备份与凭证轮换手册。 |
 | UI 组件库迁移 | 已完成 | 全项目由自定义 CSS 迁移到 Tailwind CSS v4 + shadcn/ui；登录、应用壳、概览、文件库、编辑器、预览、回收站与 PDF 预览均改用 shadcn 组件与工具类。 |
+| 图片库瀑布流 | 已完成（2026-12-19） | 新增图片分类与图片元数据（分类、收藏、备注）；新增 /api/images 系列接口、瀑布流界面、搜索/排序/新建分类、大图预览（胶片条、分类调整、备注、收藏、复制链接、下载、移入回收站）、图片上传与响应式宽屏布局。 |
 
 ## 交付状态
 
@@ -38,6 +39,13 @@ T00–T10 的代码、测试与交付文档均已完成。真实第二台电脑�
 - **页面迁移：** 登录页、工作空间外壳、概览、文件库、编辑器、预览页、回收站与 PDF 预览全部改用 shadcn/ui 组件与 Tailwind 工具类；移除旧组件 CSS，仅保留设计令牌、基础样式、Markdown/PDF 内容样式与兼容钩子。
 - **验证：** `pnpm lint`、`pnpm typecheck`、`pnpm test`（38/38）、`pnpm test:e2e`（21 passed）、`pnpm build` 全部通过。
 - **提交状态：** 本次 UI 迁移改动位于当前工作区，尚未提交。
+
+### 图片库实施记录（2026-12-19）
+
+- **数据层：** 新增 `image_categories` 表；`documents` 增加 `image_category_id`、`image_favorite`、`image_note` 与 `documents_user_image_index`；迁移 `0006_image_library` 已生成并应用。
+- **服务/API：** `lib/images/service.ts` 按用户隔离列出图片、创建分类、更新分类/收藏/备注；新增 `GET /api/images`、`POST /api/images/categories`、`PATCH /api/images/[imageId]`，均校验会话并返回 `private, no-store`。
+- **界面：** `components/workspace/images-view.tsx` 实现瀑布流、分类筛选、搜索、排序、上传、大图预览与信息面板；图片库路由使用通栏宽屏布局，移动端隐藏侧栏并调整工具栏；沿用既有设计令牌与浮岛导航。
+- **验证：** `pnpm test`（46/46）、ESLint、TypeScript 与 `pnpm build` 通过；新增 `tests/image-library.test.mjs` 覆盖 schema、迁移、服务、API 与界面契约。
 
 ### T09 完成记录
 

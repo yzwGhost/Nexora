@@ -35,6 +35,7 @@ export function WorkspaceShell({
   const activeView = navigation.find((item) => item.href === pathname)?.view ?? (pathname.startsWith("/images") ? "images" : pathname.startsWith("/files") ? "files" : "overview");
   const [isLoading, setIsLoading] = useState(true);
   const isFlush = pathname !== "/";
+  const isImages = pathname.startsWith("/images");
   const accountValue = useMemo(() => ({ openAccount: () => setIsAccountOpen(true), profile, setProfile }), [profile]);
 
   function handleNavigate(event: ReactMouseEvent<HTMLAnchorElement>, href: string) {
@@ -79,7 +80,7 @@ export function WorkspaceShell({
   }, []);
 
   return (
-    <div className={cn("workspace-shell relative isolate", isFlush && "is-flush")}>
+    <div className={cn("workspace-shell relative isolate", isFlush && "is-flush", isImages && "is-images")}>
       <LetterGlitchBackdrop />
       {isLoading ? (
         <div className="fixed inset-0 z-[100] grid place-content-center justify-items-center gap-[15px] bg-background text-text-secondary" role="status" aria-live="polite">

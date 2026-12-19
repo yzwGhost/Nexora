@@ -51,6 +51,24 @@ export const folders = sqliteTable(
   (table) => [index("folders_user_parent_index").on(table.userId, table.parentId)],
 );
 
+export const imageCategories = sqliteTable(
+  "image_categories",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    color: text("color").notNull(),
+    sortOrder: integer("sort_order").notNull().default(0),
+    createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
+  },
+  (table) => [
+    uniqueIndex("image_categories_user_name_unique").on(table.userId, table.name),
+    index("image_categories_user_order_index").on(table.userId, table.sortOrder),
+  ],
+);
+
 export const documents = sqliteTable(
   "documents",
   {
@@ -63,6 +81,9 @@ export const documents = sqliteTable(
     kind: text("kind", { enum: documentKinds }).notNull(),
     mimeType: text("mime_type").notNull(),
     sizeBytes: integer("size_bytes").notNull(),
+    imageCategoryId: text("image_category_id").references(() => imageCategories.id, { onDelete: "set null" }),
+    imageFavorite: integer("image_favorite", { mode: "boolean" }).notNull().default(false),
+    imageNote: text("image_note").notNull().default(""),
     currentVersionId: text("current_version_id").references(
       (): AnySQLiteColumn => documentVersions.id,
       { onDelete: "set null" },
@@ -74,6 +95,7 @@ export const documents = sqliteTable(
   (table) => [
     index("documents_user_folder_index").on(table.userId, table.folderId),
     index("documents_user_active_updated_index").on(table.userId, table.deletedAt, table.updatedAt),
+    index("documents_user_image_index").on(table.userId, table.kind, table.deletedAt, table.updatedAt),
   ],
 );
 

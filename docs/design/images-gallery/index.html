@@ -1,129 +1,833 @@
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8" />
-<title>Nexora 图片库 · 沉浸式瀑布流设计稿</title>
-<link rel="icon" href="../../public/favicon.svg" type="image/svg+xml" />
-<link rel="icon" href="../../public/favicon-32.png" sizes="32x32" type="image/png" />
-<link rel="apple-touch-icon" href="../../public/apple-touch-icon.png" />
-<link rel="manifest" href="../../public/site.webmanifest" />
-<style>
-  :root{--bg:#0A0A0A;--surface:#141414;--elev:#191919;--primary:#FAB283;--primary2:#FFC49E;--subtle:#2B211B;--text:#EEEEEE;--text2:#A0A0A0;--muted:#808080;--border:#2C2C2C;--line:#202020}
-  *{box-sizing:border-box}
-  html,body{margin:0;background:#050505;color:var(--text);font-family:"Inter","Noto Sans SC","Microsoft YaHei",system-ui,sans-serif}
-  body{padding:24px;display:flex;flex-direction:column;gap:12px;align-items:flex-start}
-  .page{position:relative;width:1440px;height:1240px;overflow:hidden;border:1px solid var(--border);border-radius:16px;background:radial-gradient(1200px 600px at 50% 0%,rgba(250,178,131,.08),transparent 60%),radial-gradient(900px 520px at 92% 100%,rgba(157,124,216,.06),transparent 60%),#0A0A0A;filter:url(#shadow)}
-  /* floating nav capsule */
-  .float-nav{position:absolute;z-index:40;top:16px;left:20px;display:flex;align-items:center;gap:4px;height:46px;padding:0 8px 0 12px;border-radius:14px;background:rgba(17,17,17,.72);backdrop-filter:blur(18px) saturate(1.35);border:1px solid rgba(255,255,255,.1);box-shadow:0 14px 40px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.06)}
-  .float-brand{display:flex;align-items:center;gap:9px;padding-right:6px}
-  .logo-ic{width:22px;height:22px;border-radius:7px;background:conic-gradient(from 210deg,var(--primary),#fff1e2,var(--primary));box-shadow:0 0 16px rgba(250,178,131,.35)}
-  .logo-text{font-size:17px;font-weight:700;letter-spacing:.4px}
-  .float-sep{width:1px;height:20px;background:rgba(255,255,255,.12);margin:0 6px 0 4px}
-  nav{display:flex;align-items:center;gap:2px;height:100%}
-  nav a{display:flex;align-items:center;height:32px;padding:0 13px;border-radius:9px;color:var(--text2);font-size:13.5px;text-decoration:none}
-  nav a.active{background:rgba(250,178,131,.14);color:var(--primary);font-weight:600}
-  .tools{position:absolute;z-index:40;top:20px;right:20px;display:flex;align-items:center;gap:8px}
-  .pill{height:38px;display:inline-flex;align-items:center;gap:7px;padding:0 14px;border-radius:999px;border:1px solid rgba(255,255,255,.1);background:rgba(17,17,17,.72);backdrop-filter:blur(16px);color:var(--text);font-size:12.5px;font-family:inherit;cursor:pointer}
-  .pill svg{width:14px;height:14px;color:var(--text2)}
-  .pill.primary{background:var(--primary);color:#141414;border-color:transparent;font-weight:600}
-  .pill.primary svg{color:#141414}
-  .pill .count{font-family:ui-monospace,Consolas,monospace;font-size:11px;color:var(--muted)}
-  /* heading */
-  .head{position:absolute;left:50%;top:70px;transform:translateX(-50%);z-index:30;text-align:center;width:100%;pointer-events:none}
-  .head .eyebrow{font-size:10.5px;letter-spacing:.36em;color:var(--muted);text-transform:uppercase;margin-bottom:8px}
-  .head h1{margin:0;font-family:"Noto Serif SC",STSong,ui-serif,serif;font-size:36px;font-weight:600;letter-spacing:.07em;line-height:1.1;background:linear-gradient(180deg,#FFFFFF,#C9BBA8);-webkit-background-clip:text;background-clip:text;color:transparent}
-  /* category chips */
-  .cats{position:absolute;z-index:35;top:150px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:8px;padding:6px;border-radius:999px;background:rgba(17,17,17,.66);backdrop-filter:blur(18px) saturate(1.3);border:1px solid rgba(255,255,255,.1);box-shadow:0 18px 44px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.06);white-space:nowrap}
-  .chip{display:inline-flex;align-items:center;gap:7px;height:32px;padding:0 13px;border-radius:999px;color:var(--text2);font-size:12.5px;cursor:pointer}
-  .chip .n{font-family:ui-monospace,Consolas,monospace;font-size:10px;color:var(--muted)}
-  .chip.active{background:linear-gradient(180deg,#FFC49E,#E89352);color:#141414;font-weight:600;box-shadow:0 10px 28px rgba(232,147,82,.32),0 0 0 5px rgba(250,178,131,.08)}
-  .chip.active .n{color:rgba(20,20,20,.6)}
-  .chip .dot{width:7px;height:7px;border-radius:50%;background:var(--primary);box-shadow:0 0 10px rgba(250,178,131,.8)}
-  /* masonry waterfall */
-  .waterfall{position:absolute;left:48px;right:48px;top:228px;bottom:48px;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:14px;align-content:start;mask-image:linear-gradient(180deg,transparent 0,#000 40px,#000 88%,transparent 100%)}
-  .col{display:flex;flex-direction:column;gap:14px;min-width:0}
-  .tile{position:relative;margin:0;border-radius:14px;overflow:hidden;border:1px solid rgba(255,255,255,.07);background:#141414;box-shadow:0 22px 46px rgba(0,0,0,.42);cursor:pointer;flex:none}
-  .tile svg{position:absolute;inset:0;width:100%;height:100%;display:block}
-  .tile figcaption{position:absolute;left:0;right:0;bottom:0;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px 11px;font-size:10.5px;color:rgba(255,255,255,.86);text-shadow:0 1px 8px rgba(0,0,0,.7);z-index:2}
-  .tile .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;letter-spacing:.1px}
-  .tile .sz{font-family:ui-monospace,Consolas,monospace;font-size:9.5px;color:rgba(255,255,255,.62)}
-  .tile::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 1px rgba(255,255,255,.05);pointer-events:none}
-  .tile.spot{outline:1px solid rgba(250,178,131,.35);outline-offset:-1px;box-shadow:0 24px 54px rgba(0,0,0,.5),0 0 0 1px rgba(250,178,131,.18),0 0 60px rgba(232,147,82,.12)}
-  .tile .badge{position:absolute;top:10px;left:10px;z-index:2;display:inline-flex;align-items:center;gap:5px;padding:3px 8px;border-radius:7px;background:rgba(10,10,10,.6);backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,.1);font-size:9.5px;color:var(--primary)}
-  .fade-top{position:absolute;left:0;right:0;top:200px;height:58px;z-index:25;pointer-events:none;background:linear-gradient(180deg,#0A0A0A,rgba(10,10,10,0))}
-  .caption{display:flex;gap:24px;color:var(--text2);font-size:12.5px;padding:0 2px}
-  .caption b{color:var(--text);font-weight:600}
-</style></head>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#0A0A0A" />
+  <title>Nexora 图片库 · 瀑布流设计稿</title>
+  <link rel="icon" href="../../../public/favicon.svg" type="image/svg+xml" />
+  <style>
+    @font-face { font-family: "OpenMono"; src: url("../../../app/fonts/openmono/OpenMono-Regular.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+    @font-face { font-family: "OpenMono"; src: url("../../../app/fonts/openmono/OpenMono-Bold.woff2") format("woff2"); font-weight: 700; font-display: swap; }
+    :root {
+      color-scheme: dark;
+      --background: #0A0A0A; --surface: #141414; --surface-elevated: #191919; --surface-hover: #1C1C1C; --surface-active: #242424; --surface-overlay: #292929;
+      --primary: #FAB283; --primary-hover: #FFC49E; --primary-active: #E49B70; --primary-subtle: #2B211B; --primary-foreground: #141414;
+      --text-primary: #EEEEEE; --text-secondary: #A0A0A0; --text-muted: #808080; --text-disabled: #555555;
+      --border-subtle: #202020; --border-default: #2C2C2C; --border-strong: #404040;
+      --success: #7FD88F; --error: #E06C75;
+      --font-sans: "Inter", "Noto Sans SC", "Microsoft YaHei", "Segoe UI", system-ui, sans-serif;
+      --font-mono: "OpenMono", "SFMono-Regular", Consolas, monospace;
+    }
+    * { box-sizing: border-box; }
+    html { background: var(--background); color: var(--text-primary); }
+    body { margin: 0; min-width: 320px; min-height: 100vh; background: var(--background); color: var(--text-primary); font-family: var(--font-sans); font-size: 14px; line-height: 1.5; -webkit-font-smoothing: antialiased; overflow-x: hidden; }
+    body.no-scroll { overflow: hidden; }
+    button, input, textarea { font: inherit; color: inherit; }
+    button { cursor: pointer; }
+    ::selection { background: var(--primary-subtle); color: var(--primary); }
+    :focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+    svg { display: block; }
+    .ambient { position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; background: radial-gradient(900px 560px at 18% -8%, rgba(250,178,131,.10), transparent 62%), radial-gradient(760px 520px at 88% 6%, rgba(157,124,216,.09), transparent 64%), radial-gradient(1100px 680px at 50% 108%, rgba(86,182,194,.05), transparent 66%); }
+    .ambient::after { content: ""; position: absolute; inset: 0; opacity: .5; background-image: radial-gradient(rgba(255,255,255,.055) 1px, transparent 1px); background-size: 28px 28px; mask-image: radial-gradient(800px 500px at 30% 10%, #000, transparent 75%); -webkit-mask-image: radial-gradient(800px 500px at 30% 10%, #000, transparent 75%); }
+
+    /* floating nav */
+    .float-nav { position: fixed; z-index: 50; top: 16px; left: 20px; display: flex; align-items: center; gap: 4px; height: 46px; padding: 0 8px 0 12px; border: 1px solid rgba(255,255,255,.1); border-radius: 14px; background: rgba(17,17,17,.72); backdrop-filter: blur(18px) saturate(1.35); -webkit-backdrop-filter: blur(18px) saturate(1.35); box-shadow: 0 14px 40px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.06); }
+    .float-nav-brand { display: flex; align-items: center; padding-right: 6px; }
+    .float-nav-brand img { display: block; height: 26px; width: auto; }
+    .float-nav-sep { width: 1px; height: 20px; margin: 0 6px 0 4px; background: rgba(255,255,255,.12); }
+    .float-nav-tabs { display: flex; align-items: center; gap: 2px; }
+    .float-nav-tab { display: inline-flex; align-items: center; height: 32px; padding: 0 13px; border-radius: 9px; color: var(--text-secondary); font-size: 13.5px; text-decoration: none; transition: background-color .16s ease, color .16s ease; }
+    .float-nav-tab:hover { background: var(--surface-hover); color: var(--text-primary); }
+    .float-nav-tab.is-active { background: rgba(250,178,131,.14); color: var(--primary); font-weight: 600; }
+
+    /* top tools */
+    .top-tools { position: fixed; z-index: 50; top: 19px; right: 20px; display: flex; align-items: center; gap: 8px; }
+    .glass { display: inline-flex; align-items: center; justify-content: center; gap: 7px; height: 38px; padding: 0 14px; border: 1px solid rgba(255,255,255,.1); border-radius: 999px; background: rgba(17,17,17,.72); backdrop-filter: blur(16px) saturate(1.3); -webkit-backdrop-filter: blur(16px) saturate(1.3); color: var(--text-primary); font-size: 12.5px; white-space: nowrap; transition: background-color .18s ease, border-color .18s ease, transform .18s ease; }
+    .glass:hover { background: rgba(28,28,28,.88); border-color: rgba(255,255,255,.18); }
+    .glass.icon { width: 38px; padding: 0; }
+    .glass svg { width: 15px; height: 15px; flex: none; }
+    .search-pill { width: 236px; justify-content: flex-start; padding: 0 10px 0 13px; cursor: text; }
+    .search-pill svg { color: var(--text-secondary); }
+    .search-pill input { flex: 1; min-width: 0; height: 100%; border: 0; outline: 0; background: transparent; color: var(--text-primary); font-size: 12.5px; }
+    .search-pill input::placeholder { color: var(--text-muted); }
+    .search-pill kbd { flex: none; padding: 2px 5px; border: 1px solid rgba(255,255,255,.12); border-radius: 5px; background: rgba(255,255,255,.03); color: var(--text-muted); font: 10px var(--font-mono); }
+    .primary-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 38px; padding: 0 15px; border: 1px solid transparent; border-radius: 999px; background: var(--primary); color: var(--primary-foreground); font-size: 12.5px; font-weight: 650; box-shadow: 0 8px 24px rgba(250,178,131,.22); transition: background-color .18s ease, transform .18s ease, box-shadow .18s ease; }
+    .primary-btn:hover { background: var(--primary-hover); transform: translateY(-1px); box-shadow: 0 10px 28px rgba(250,178,131,.3); }
+    .primary-btn svg { width: 15px; height: 15px; }
+
+    /* page head */
+    .page { position: relative; z-index: 1; max-width: 1400px; margin: 0 auto; padding: 104px 40px 72px; }
+
+    /* category chips */
+    .cat-bar { display: flex; align-items: center; gap: 8px; margin: 0 -2px; padding: 2px 2px 16px; overflow-x: auto; scrollbar-width: none; }
+    .cat-bar::-webkit-scrollbar { display: none; }
+    .cat-chips { display: flex; align-items: center; gap: 8px; flex: none; }
+    .chip { display: inline-flex; align-items: center; gap: 7px; flex: none; height: 34px; padding: 0 14px; border: 1px solid rgba(255,255,255,.09); border-radius: 999px; background: rgba(20,20,20,.6); backdrop-filter: blur(12px); color: var(--text-secondary); font-size: 12.5px; white-space: nowrap; transition: background-color .18s ease, color .18s ease, border-color .18s ease, transform .18s ease; }
+    .chip:hover { border-color: rgba(255,255,255,.2); color: var(--text-primary); transform: translateY(-1px); }
+    .chip .n { color: var(--text-muted); font: 10.5px var(--font-mono); }
+    .chip .dot { width: 6px; height: 6px; flex: none; border-radius: 50%; background: var(--dot, var(--primary)); }
+    .chip.is-active { border-color: transparent; background: linear-gradient(180deg, #FFC49E, #E89352); color: #141414; font-weight: 650; box-shadow: 0 10px 26px rgba(232,147,82,.26), 0 0 0 4px rgba(250,178,131,.07); }
+    .chip.is-active .n { color: rgba(20,20,20,.58); }
+    .chip.ghost { border-style: dashed; background: transparent; color: var(--text-muted); }
+    .chip.ghost:hover { border-color: rgba(250,178,131,.45); color: var(--primary); }
+    .cat-divider { flex: none; width: 1px; height: 18px; margin: 0 4px; background: rgba(255,255,255,.1); }
+
+    /* masonry */
+    .masonry { column-count: 5; column-gap: 16px; }
+    .tile { position: relative; display: block; width: 100%; margin: 0 0 16px; padding: 0; break-inside: avoid; -webkit-column-break-inside: avoid; overflow: hidden; border: 1px solid rgba(255,255,255,.07); border-radius: 16px; background: var(--surface); color: inherit; text-align: left; box-shadow: 0 8px 26px rgba(0,0,0,.28); transform: translateZ(0); transition: transform .26s cubic-bezier(.2,.7,.2,1), box-shadow .26s ease, border-color .26s ease; animation: tile-in .46s cubic-bezier(.2,.7,.2,1) both; }
+    @keyframes tile-in { from { opacity: 0; translate: 0 12px; } to { opacity: 1; translate: 0 0; } }
+    .tile:hover, .tile:focus-visible { transform: translateY(-4px); border-color: rgba(250,178,131,.28); box-shadow: 0 24px 56px rgba(0,0,0,.55), 0 0 44px rgba(250,178,131,.08); }
+    .tile img { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: cover; user-select: none; transition: transform .6s cubic-bezier(.2,.7,.2,1); }
+    .tile:hover img, .tile:focus-visible img { transform: scale(1.045); }
+    .tile::after { content: ""; position: absolute; inset: 0; pointer-events: none; border-radius: inherit; background: linear-gradient(180deg, rgba(0,0,0,0) 42%, rgba(0,0,0,.62) 100%); box-shadow: inset 0 0 0 1px rgba(255,255,255,.05); opacity: 0; transition: opacity .25s ease; }
+    .tile:hover::after, .tile:focus-visible::after { opacity: 1; }
+    .tile-badge { position: absolute; z-index: 2; top: 11px; left: 11px; display: inline-flex; align-items: center; gap: 6px; padding: 4px 9px; border: 1px solid rgba(255,255,255,.12); border-radius: 999px; background: rgba(10,10,10,.56); backdrop-filter: blur(10px); color: var(--text-primary); font-size: 10px; opacity: 0; transform: translateY(-4px); pointer-events: none; transition: opacity .22s ease, transform .22s ease; }
+    .tile-badge .dot { width: 5px; height: 5px; border-radius: 50%; background: var(--dot, var(--primary)); }
+    .tile-expand { position: absolute; z-index: 2; top: 11px; right: 11px; display: grid; place-items: center; width: 28px; height: 28px; border: 1px solid rgba(255,255,255,.14); border-radius: 9px; background: rgba(10,10,10,.5); backdrop-filter: blur(10px); color: var(--text-primary); opacity: 0; transform: translateY(-4px) scale(.96); pointer-events: none; transition: opacity .22s ease, transform .22s ease; }
+    .tile-expand svg { width: 13px; height: 13px; }
+    .tile-meta { position: absolute; z-index: 2; left: 0; right: 0; bottom: 0; display: flex; align-items: flex-end; justify-content: space-between; gap: 10px; padding: 12px 13px; opacity: 0; transform: translateY(5px); pointer-events: none; transition: opacity .22s ease, transform .22s ease; }
+    .tile-meta .nm { overflow: hidden; color: #fff; font-size: 11.5px; font-weight: 550; letter-spacing: .01em; text-overflow: ellipsis; white-space: nowrap; text-shadow: 0 1px 8px rgba(0,0,0,.7); }
+    .tile-meta .sz { flex: none; color: rgba(255,255,255,.66); font: 9.5px var(--font-mono); }
+    .tile:hover .tile-badge, .tile:hover .tile-expand, .tile:hover .tile-meta, .tile:focus-visible .tile-badge, .tile:focus-visible .tile-expand, .tile:focus-visible .tile-meta { opacity: 1; transform: none; }
+    .empty { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; min-height: 340px; padding: 40px; border: 1px dashed var(--border-default); border-radius: 18px; color: var(--text-secondary); text-align: center; }
+    .empty[hidden] { display: none; }
+    .empty strong { color: var(--text-primary); font-size: 15px; font-weight: 600; }
+    .empty span { max-width: 330px; font-size: 12.5px; }
+    .empty .chip { margin-top: 8px; }
+
+    /* lightbox */
+    .lightbox { position: fixed; inset: 0; z-index: 100; opacity: 0; visibility: hidden; pointer-events: none; transition: opacity .22s ease, visibility 0s linear .22s; }
+    .lightbox.is-open { opacity: 1; visibility: visible; pointer-events: auto; transition: opacity .22s ease, visibility 0s; }
+    .lightbox:focus { outline: none; }
+    .lb-backdrop { position: absolute; inset: 0; background: rgba(5,5,5,.84); backdrop-filter: blur(26px) saturate(1.1); -webkit-backdrop-filter: blur(26px) saturate(1.1); }
+    .lightbox::before { content: ""; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(720px 520px at 46% 42%, rgba(250,178,131,.075), transparent 70%); }
+    .lb-top { position: absolute; z-index: 3; top: 18px; left: 22px; right: 22px; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+    .lb-title { display: flex; align-items: baseline; gap: 12px; min-width: 0; }
+    .lb-title strong { overflow: hidden; color: var(--text-primary); font-size: 13.5px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+    .lb-pos { flex: none; color: var(--text-muted); font: 11px var(--font-mono); white-space: nowrap; }
+    .lb-actions { display: flex; align-items: center; gap: 8px; }
+    .glass.icon.is-active { border-color: rgba(250,178,131,.45); background: rgba(250,178,131,.12); color: var(--primary); }
+    .glass.icon.is-active svg, .btn.is-active svg { fill: currentColor; }
+    .lb-body { position: absolute; z-index: 2; top: 80px; bottom: 22px; left: 22px; right: 344px; display: flex; flex-direction: column; min-width: 0; }
+    .lb-stage { position: relative; flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+    .lb-stage img { width: auto; height: auto; max-width: calc(100% - 104px); max-height: calc(100% - 8px); object-fit: contain; border-radius: 14px; cursor: zoom-in; user-select: none; box-shadow: 0 36px 90px rgba(0,0,0,.65), 0 0 0 1px rgba(255,255,255,.08); transition: transform .32s cubic-bezier(.2,.7,.2,1), opacity .18s ease; }
+    .lb-stage img.is-switching { opacity: 0; transform: scale(.985); }
+    .lb-stage.is-zoomed img { transform: scale(1.7); cursor: zoom-out; }
+    .lb-nav { position: absolute; z-index: 3; top: 50%; display: grid; place-items: center; width: 42px; height: 42px; padding: 0; border: 1px solid rgba(255,255,255,.12); border-radius: 50%; background: rgba(17,17,17,.66); backdrop-filter: blur(14px); color: var(--text-primary); transform: translateY(-50%); transition: background-color .18s ease, border-color .18s ease; }
+    .lb-nav:hover { background: rgba(36,36,36,.9); border-color: rgba(250,178,131,.4); }
+    .lb-nav svg { width: 18px; height: 18px; }
+    .lb-nav.prev { left: 6px; }
+    .lb-nav.next { right: 6px; }
+    .lb-strip { flex: none; display: flex; align-items: center; justify-content: center; gap: 8px; height: 62px; margin-top: 14px; padding: 0 8px; overflow-x: auto; scrollbar-width: none; }
+    .lb-strip::-webkit-scrollbar { display: none; }
+    .lb-thumb { position: relative; flex: none; width: 66px; height: 46px; padding: 0; overflow: hidden; border: 1px solid rgba(255,255,255,.1); border-radius: 9px; background: var(--surface); opacity: .5; transition: opacity .18s ease, transform .18s ease, border-color .18s ease; }
+    .lb-thumb img { display: block; width: 100%; height: 100%; object-fit: cover; }
+    .lb-thumb:hover { opacity: .85; transform: translateY(-2px); }
+    .lb-thumb.is-active { opacity: 1; border-color: var(--primary); box-shadow: 0 0 0 3px rgba(250,178,131,.14); transform: translateY(-2px); }
+    .lb-panel { position: absolute; z-index: 3; top: 80px; right: 22px; bottom: 22px; display: flex; flex-direction: column; gap: 18px; width: 300px; padding: 20px; overflow-y: auto; border: 1px solid rgba(255,255,255,.09); border-radius: 16px; background: rgba(20,20,20,.74); backdrop-filter: blur(20px) saturate(1.25); -webkit-backdrop-filter: blur(20px) saturate(1.25); box-shadow: 0 24px 60px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.05); }
+    .panel-label { margin: 0 0 9px; color: var(--text-muted); font: 600 10px var(--font-mono); letter-spacing: .18em; text-transform: uppercase; }
+    .meta-list { display: grid; gap: 9px; margin: 0; }
+    .meta-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 12px; }
+    .meta-row dt { color: var(--text-secondary); }
+    .meta-row dd { margin: 0; color: var(--text-primary); font-family: var(--font-mono); font-size: 11px; text-align: right; }
+    .lb-cats { display: flex; flex-wrap: wrap; gap: 6px; }
+    .lb-cat { display: inline-flex; align-items: center; gap: 6px; height: 29px; padding: 0 10px; border: 1px solid rgba(255,255,255,.09); border-radius: 999px; background: rgba(255,255,255,.025); color: var(--text-secondary); font-size: 11.5px; transition: border-color .16s ease, color .16s ease, background-color .16s ease; }
+    .lb-cat:hover { border-color: rgba(255,255,255,.2); color: var(--text-primary); }
+    .lb-cat .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--dot, var(--primary)); }
+    .lb-cat.is-active { border-color: rgba(250,178,131,.45); background: rgba(250,178,131,.12); color: var(--primary); font-weight: 600; }
+    .panel-note { width: 100%; min-height: 64px; padding: 10px 12px; resize: none; border: 1px solid rgba(255,255,255,.08); border-radius: 10px; outline: 0; background: rgba(10,10,10,.45); color: var(--text-primary); font-family: inherit; font-size: 12px; line-height: 1.55; }
+    .panel-note::placeholder { color: var(--text-muted); }
+    .panel-note:focus { border-color: rgba(250,178,131,.5); }
+    .panel-spacer { flex: 1; min-height: 8px; }
+    .panel-actions { display: grid; gap: 8px; }
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 7px; height: 36px; padding: 0 12px; border: 1px solid var(--border-default); border-radius: 9px; background: var(--surface); color: var(--text-primary); font-size: 12px; font-weight: 550; transition: background-color .16s ease, border-color .16s ease, color .16s ease; }
+    .btn:hover { background: var(--surface-hover); border-color: var(--border-strong); }
+    .btn svg { width: 14px; height: 14px; flex: none; }
+    .btn.primary { border-color: transparent; background: var(--primary); color: var(--primary-foreground); font-weight: 650; }
+    .btn.primary:hover { background: var(--primary-hover); }
+    .btn.is-active { border-color: rgba(250,178,131,.4); background: rgba(250,178,131,.1); color: var(--primary); }
+    .btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .btn.danger { height: 32px; border-color: transparent; background: transparent; color: var(--text-muted); font-weight: 500; }
+    .btn.danger:hover { border-color: rgba(224,108,117,.25); background: rgba(224,108,117,.08); color: var(--error); }
+    .lb-hint { display: flex; align-items: center; justify-content: flex-end; gap: 12px; padding-top: 2px; color: var(--text-muted); font: 10px var(--font-mono); }
+
+    /* mini modal + toast */
+    .mini-modal { position: fixed; inset: 0; z-index: 120; display: grid; place-items: center; opacity: 0; visibility: hidden; transition: opacity .18s ease, visibility 0s linear .18s; }
+    .mini-modal.is-open { opacity: 1; visibility: visible; transition: opacity .18s ease; }
+    .mm-backdrop { position: absolute; inset: 0; background: rgba(5,5,5,.65); backdrop-filter: blur(10px); }
+    .mm-card { position: relative; width: min(360px, calc(100vw - 32px)); padding: 20px; border: 1px solid rgba(255,255,255,.1); border-radius: 16px; background: var(--surface-elevated); box-shadow: 0 30px 80px rgba(0,0,0,.6); }
+    .mm-card h2 { margin: 0; font-size: 15px; font-weight: 650; }
+    .mm-card p { margin: 6px 0 14px; color: var(--text-secondary); font-size: 12px; }
+    .mm-input { width: 100%; height: 38px; padding: 0 12px; border: 1px solid var(--border-default); border-radius: 9px; outline: 0; background: var(--surface); color: var(--text-primary); font-size: 13px; }
+    .mm-input:focus { border-color: var(--primary); }
+    .mm-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+    .toast { position: fixed; z-index: 200; left: 50%; bottom: 26px; padding: 9px 15px; border: 1px solid rgba(255,255,255,.12); border-radius: 999px; background: rgba(25,25,25,.92); backdrop-filter: blur(14px); color: var(--text-primary); font-size: 12px; white-space: nowrap; box-shadow: 0 16px 40px rgba(0,0,0,.5); opacity: 0; pointer-events: none; transform: translate(-50%, 12px); transition: opacity .2s ease, transform .2s ease; }
+    .toast.is-show { opacity: 1; transform: translate(-50%, 0); }
+
+    @media (max-width: 1320px) { .masonry { column-count: 4; } }
+    @media (max-width: 1000px) { .masonry { column-count: 3; } .page { padding-left: 28px; padding-right: 28px; } }
+    @media (max-width: 980px) { .lb-panel { display: none; } .lb-body { right: 22px; } }
+    @media (max-width: 860px) { .top-tools .search-pill { display: none; } }
+    @media (max-width: 760px) {
+      .page { padding: 92px 18px 56px; }
+      .masonry { column-count: 2; column-gap: 12px; }
+      .tile { margin-bottom: 12px; border-radius: 14px; }
+      .top-tools { top: 20px; right: 10px; }
+      .top-tools .sort-pill { display: none; }
+      .primary-btn { width: 38px; padding: 0; gap: 0; border-radius: 50%; font-size: 0; }
+      .primary-btn svg { width: 16px; height: 16px; }
+      .float-nav { left: 10px; gap: 2px; padding: 0 6px 0 10px; }
+      .float-nav-brand img { height: 22px; }
+      .float-nav-tab { padding: 0 10px; font-size: 12.5px; }
+      .lb-title strong { max-width: 150px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; }
+    }
+  </style>
+</head>
 <body>
-  <div class="page">
-    <div class="float-nav">
-      <div class="float-brand"><span class="logo-ic"></span><span class="logo-text">Nexora</span></div>
-      <span class="float-sep"></span>
-      <nav><a href="#">概览</a><a href="#">文件</a><a class="active" href="#">图片库</a></nav>
-    </div>
-    <div class="tools">
-      <button class="pill"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>搜索</button>
-      <button class="pill"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 3v12m0 0-4-4m4 4 4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>上传</button>
-      <button class="pill primary"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M12 5v14M5 12h14"/></svg>添加图片</button>
-    </div>
-    <header class="head">
-      <div class="eyebrow">Image Vault</div>
-      <h1>光影档案</h1>
-    </header>
-    <div class="cats">
-      <span class="chip active"><span class="dot"></span>全部 <span class="n">128</span></span>
-      <span class="chip">壁纸 <span class="n">32</span></span>
-      <span class="chip">灵感参考 <span class="n">25</span></span>
-      <span class="chip">截图 <span class="n">18</span></span>
-      <span class="chip">头像 <span class="n">6</span></span>
-      <span class="chip">素材 <span class="n">47</span></span>
-      <span class="chip">摄影 <span class="n">12</span></span>
-    </div>
-    <div class="fade-top"></div>
-    <main class="waterfall" aria-label="图片瀑布流">
-      <div class="col">
-        <figure class="tile" style="height:300px"><svg viewBox="0 0 300 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="300" height="300" fill="url(#a)"/><circle cx="225" cy="90" r="48" fill="#ffffff38"/><path d="M0 216 Q80 165 160 222 T300 198 V300 H0Z" fill="#00000040"/><rect y="236" width="300" height="64" fill="url(#shade)"/></svg><figcaption><span class="nm">幽灵头像.png</span><span class="sz">640 KB</span></figcaption></figure>
-        <figure class="tile spot" style="height:232px"><svg viewBox="0 0 300 232" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="300" height="232" fill="url(#b)"/><circle cx="90" cy="65" r="28" fill="#9be7ff66"/><circle cx="215" cy="116" r="46" fill="#ffffff14"/><rect y="168" width="300" height="64" fill="url(#shade)"/></svg><figcaption><span class="nm">nebula-01.webp</span><span class="sz">1.2 MB</span></figcaption></figure>
-        <figure class="tile" style="height:348px"><svg viewBox="0 0 300 348" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="300" height="348" fill="url(#c)"/><path d="M40 104 L150 202 L110 258 L240 299" fill="none" stroke="#eaffef" stroke-width="3" stroke-linecap="round" opacity=".55"/><rect y="284" width="300" height="64" fill="url(#shade)"/></svg><figcaption><span class="nm">chart-draft.png</span><span class="sz">88 KB</span></figcaption></figure>
-      </div>
-      <div class="col">
-        <figure class="tile" style="height:268px"><svg viewBox="0 0 300 268" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="300" height="268" fill="url(#d)"/><circle cx="200" cy="70" r="43" fill="#ffd2d266"/><rect y="204" width="300" height="64" fill="url(#shade)"/></svg><figcaption><span class="nm">cover-red.jpg</span><span class="sz">412 KB</span></figcaption></figure>
-        <figure class="tile" style="height:320px"><svg viewBox="0 0 300 320" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="300" height="320" fill="url(#e)"/><path d="M30 275 L110 160 L160 224 L250 115 V320 H30Z" fill="#00000040"/><circle cx="235" cy="77" r="14" fill="#ffefff" opacity=".7"/><rect y="256" width="300" height="64" fill="url(#shade)"/></svg><figcaption><span class="nm">mountain-view.png</span><span class="sz">760 KB</span></figcaption></figure>
-        <figure class="tile" style="height:240px"><svg viewBox="0 0 300 240" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="300" height="240" fill="url(#f)"/><circle cx="150" cy="120" r="53" fill="#fff6e033"/><ellipse cx="150" cy="120" rx="90" ry="40" fill="none" stroke="#fff" stroke-opacity=".25"/><rect y="176" width="300" height="64" fill="url(#shade)"/></svg><figcaption><span class="nm">paper-texture.jpg</span><span class="sz">1.8 MB</span></figcaption></figure>
-      </div>
-      <div class="col">
-        <figure class="tile" style="height:286px"><svg viewBox="0 0 300 286" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="300" height="286" fill="url(#g)"/><rect x="70" y="86" width="160" height="70" rx="10" fill="#00000030"/><circle cx="110" cy="143" r="16" fill="#ffffff40"/><rect y="222" width="300" height="64" fill="url(#shade)"/></svg><figcaption><span class="nm">ui-mockup.png</span><span class="sz">210 KB</span></figcaption></figure>
-        <figure class="tile" style="height:332px"><svg viewBox="0 0 300 332" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="300" height="332" fill="url(#h)"/><path d="M0 199 Q90 133 180 206 T300 186 V332 H0Z" fill="#00000045"/><rect y="268" width="300" height="64" fill="url(#shade)"/></svg><figcaption><span class="nm">sunset-camp.jpg</span><span class="sz">2.4 MB</span></figcaption></figure>
-      </div>
-      <div class="col">
-        <figure class="tile" style="height:256px"><svg viewBox="0 0 300 256" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="300" height="256" fill="url(#i)"/><circle cx="120" cy="77" r="24" fill="#ffffff2e"/><circle cx="210" cy="159" r="30" fill="#ffffff1c"/><rect y="192" width="300" height="64" fill="url(#shade)"/></svg><figcaption><span class="nm">glass-dock.png</span><span class="sz">320 KB</span></figcaption></figure>
-        <figure class="tile spot" style="height:300px"><svg viewBox="0 0 300 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="300" height="300" fill="url(#j)"/><path d="M60 240 L200 75" stroke="#ffffff55" stroke-width="4"/><circle cx="200" cy="75" r="9" fill="#fff"/><rect y="236" width="300" height="64" fill="url(#shade)"/></svg><figcaption><span class="nm">gradient-card.png</span><span class="sz">96 KB</span></figcaption></figure>
-        <figure class="tile" style="height:250px"><svg viewBox="0 0 300 250" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="300" height="250" fill="url(#a)"/><circle cx="225" cy="75" r="40" fill="#ffffff38"/><path d="M0 180 Q80 138 160 185 T300 165 V250 H0Z" fill="#00000040"/><rect y="186" width="300" height="64" fill="url(#shade)"/></svg><figcaption><span class="nm">avatar-old.png</span><span class="sz">520 KB</span></figcaption></figure>
-      </div>
-      <div class="col">
-        <figure class="tile" style="height:344px"><svg viewBox="0 0 300 344" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="300" height="344" fill="url(#b)"/><circle cx="90" cy="96" r="41" fill="#9be7ff66"/><circle cx="215" cy="172" r="69" fill="#ffffff14"/><rect y="280" width="300" height="64" fill="url(#shade)"/></svg><figcaption><span class="nm">deep-sky.webp</span><span class="sz">1.6 MB</span></figcaption></figure>
-        <figure class="tile" style="height:224px"><svg viewBox="0 0 300 224" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="300" height="224" fill="url(#c)"/><path d="M40 67 L150 130 L110 166 L240 193" fill="none" stroke="#eaffef" stroke-width="3" stroke-linecap="round" opacity=".55"/><rect y="160" width="300" height="64" fill="url(#shade)"/></svg><figcaption><span class="nm">note-cover.png</span><span class="sz">64 KB</span></figcaption></figure>
-        <figure class="tile" style="height:310px"><svg viewBox="0 0 300 310" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="300" height="310" fill="url(#d)"/><circle cx="200" cy="81" r="50" fill="#ffd2d266"/><rect y="246" width="300" height="64" fill="url(#shade)"/></svg><figcaption><span class="nm">stamp.png</span><span class="sz">118 KB</span></figcaption></figure>
-      </div>
-      <div class="col">
-        <figure class="tile" style="height:280px"><svg viewBox="0 0 300 280" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="300" height="280" fill="url(#e)"/><path d="M30 241 L110 140 L160 196 L250 101 V280 H30Z" fill="#00000040"/><circle cx="235" cy="67" r="14" fill="#ffefff" opacity=".7"/><rect y="216" width="300" height="64" fill="url(#shade)"/></svg><figcaption><span class="nm">city-night.jpg</span><span class="sz">2.1 MB</span></figcaption></figure>
-        <figure class="tile" style="height:232px"><svg viewBox="0 0 300 232" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="300" height="232" fill="url(#f)"/><circle cx="150" cy="140" r="62" fill="#fff6e033"/><ellipse cx="150" cy="140" rx="90" ry="36" fill="none" stroke="#fff" stroke-opacity=".25"/><rect y="168" width="300" height="64" fill="url(#shade)"/></svg><figcaption><span class="nm">linen-texture.jpg</span><span class="sz">1.5 MB</span></figcaption></figure>
-        <figure class="tile" style="height:180px"><svg viewBox="0 0 300 180" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="300" height="180" fill="url(#g)"/><rect x="70" y="73" width="160" height="70" rx="10" fill="#00000030"/><circle cx="110" cy="122" r="16" fill="#ffffff40"/>y="152" width="300" height="64" fill="url(#shade)"</svg><figcaption><span class="nm">icon-set.png</span><span class="sz">72 KB</span></figcaption></figure>
-        <figure class="tile" style="height:192px"><svg viewBox="0 0 300 192" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="300" height="192" fill="url(#h)"/><path d="M0 170 Q90 112 180 176 T300 156 V280 H0Z" fill="#00000045"/>y="176" width="300" height="64" fill="url(#shade)"</svg><figcaption><span class="nm">river-ride.jpg</span><span class="sz">2.0 MB</span></figcaption></figure>
-      </div>
-    </main>
+  <div class="ambient" aria-hidden="true"></div>
+
+  <header class="float-nav">
+    <a class="float-nav-brand" href="#" aria-label="Nexora 首页">
+      <img src="../../../public/brand/nexora-logo-dark.svg" alt="Nexora" />
+    </a>
+    <span class="float-nav-sep" aria-hidden="true"></span>
+    <nav class="float-nav-tabs" aria-label="主导航">
+      <a class="float-nav-tab" href="#">概览</a>
+      <a class="float-nav-tab" href="#">文件</a>
+      <a class="float-nav-tab is-active" href="#" aria-current="page">图片库</a>
+    </nav>
+  </header>
+
+  <div class="top-tools">
+    <label class="glass search-pill">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.2-3.2"/></svg>
+      <input id="searchInput" type="search" placeholder="搜索图片…" aria-label="搜索图片" autocomplete="off" />
+      <kbd>⌘K</kbd>
+    </label>
+    <button class="glass sort-pill" id="sortBtn" type="button" aria-label="切换排序方式">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg>
+      <span id="sortLabel">最近添加</span>
+    </button>
+    <button class="primary-btn" type="button" id="uploadBtn">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+      上传图片
+    </button>
   </div>
-  <div class="caption"><span><b>沉浸式瀑布流：</b>全幅六列错落画廊，顶部留白 + 环境光，分类以悬浮胶囊横向呈现</span><span><b>交互设想：</b>点击任一图片进入全屏沉浸预览，滚动分组切换，悬停出现柔和浮起与光晕</span></div>
-  <svg width="0" height="0" style="position:absolute"><defs>
-        <linearGradient id="a" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f6d365"/><stop offset=".5" stop-color="#fda085"/><stop offset="1" stop-color="#7b2ff7"/></linearGradient>
-        <linearGradient id="b" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0f2027"/><stop offset=".5" stop-color="#203a43"/><stop offset="1" stop-color="#2c5364"/></linearGradient>
-        <linearGradient id="c" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0e4429"/><stop offset="1" stop-color="#39d353"/></linearGradient>
-        <linearGradient id="d" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4a1c1c"/><stop offset="1" stop-color="#e06c75"/></linearGradient>
-        <linearGradient id="e" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1b2a4a"/><stop offset="1" stop-color="#3a8dde"/></linearGradient>
-        <linearGradient id="f" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2b211b"/><stop offset="1" stop-color="#fab283"/></linearGradient>
-        <linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#261e35"/><stop offset="1" stop-color="#9d7cd8"/></linearGradient>
-        <linearGradient id="h" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1d2b1f"/><stop offset="1" stop-color="#73b89a"/></linearGradient>
-        <linearGradient id="i" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0b1b2b"/><stop offset="1" stop-color="#56b6c2"/></linearGradient>
-        <linearGradient id="j" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2f2518"/><stop offset="1" stop-color="#e5c07b"/></linearGradient>
-        <linearGradient id="shade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".62"/></linearGradient>
-        <filter id="shadow" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="18" stdDeviation="22" flood-color="#000" flood-opacity=".5"/></filter>
-</defs></svg>
-</body></html>
+
+  <main class="page">
+    <div class="cat-bar">
+      <div class="cat-chips" id="catChips" role="tablist" aria-label="图片分类"></div>
+      <span class="cat-divider" aria-hidden="true"></span>
+      <button class="chip ghost" id="newCatBtn" type="button">＋ 新建分类</button>
+    </div>
+
+    <section aria-label="图片瀑布流">
+      <div class="masonry" id="gallery"></div>
+      <div class="empty" id="empty" hidden>
+        <strong>这里还没有图片</strong>
+        <span>换个分类或搜索词试试，也可以把图片拖到这里上传。</span>
+        <button class="chip" id="emptyReset" type="button">查看全部图片</button>
+      </div>
+    </section>
+  </main>
+
+  <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="图片预览" aria-hidden="true" tabindex="-1">
+    <div class="lb-backdrop" id="lbBackdrop"></div>
+    <div class="lb-top">
+      <div class="lb-title">
+        <strong id="lbTopName">—</strong>
+        <span class="lb-pos" id="lbPos">0 / 0</span>
+      </div>
+      <div class="lb-actions">
+        <button class="glass icon" id="lbFavTop" type="button" aria-label="收藏">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1L12 21l7.7-7.6 1.1-1a5.5 5.5 0 0 0 0-7.8Z"/></svg>
+        </button>
+        <button class="glass icon" id="lbClose" type="button" aria-label="关闭预览">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+    </div>
+    <div class="lb-body">
+      <div class="lb-stage" id="lbStage">
+        <img id="lbStageImg" alt="" draggable="false" />
+        <button class="lb-nav prev" id="lbPrev" type="button" aria-label="上一张">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
+        </button>
+        <button class="lb-nav next" id="lbNext" type="button" aria-label="下一张">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+        </button>
+      </div>
+      <div class="lb-strip" id="lbStrip" aria-label="胶卷缩略图"></div>
+    </div>
+    <aside class="lb-panel" aria-label="图片信息">
+      <section>
+        <h3 class="panel-label">文件信息</h3>
+        <dl class="meta-list">
+          <div class="meta-row"><dt>格式</dt><dd id="lbFormat">—</dd></div>
+          <div class="meta-row"><dt>尺寸</dt><dd id="lbDims">—</dd></div>
+          <div class="meta-row"><dt>大小</dt><dd id="lbSize">—</dd></div>
+          <div class="meta-row"><dt>添加时间</dt><dd id="lbAdded">—</dd></div>
+        </dl>
+      </section>
+      <section>
+        <h3 class="panel-label">所属分类</h3>
+        <div class="lb-cats" id="lbCats" role="group" aria-label="所属分类"></div>
+      </section>
+      <section>
+        <h3 class="panel-label">备注</h3>
+        <textarea class="panel-note" id="lbNote" rows="3" placeholder="给这张图片写点什么…"></textarea>
+      </section>
+      <div class="panel-spacer"></div>
+      <div class="panel-actions">
+        <button class="btn primary" id="lbDownload" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0 4-4m-4 4-4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
+          下载原图
+        </button>
+        <div class="btn-row">
+          <button class="btn" id="lbCopy" type="button">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg>
+            复制链接
+          </button>
+          <button class="btn" id="lbFav" type="button" aria-pressed="false">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1L12 21l7.7-7.6 1.1-1a5.5 5.5 0 0 0 0-7.8Z"/></svg>
+            <span class="fav-label">收藏</span>
+          </button>
+        </div>
+        <button class="btn danger" id="lbDelete" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6M10 11v6M14 11v6"/></svg>
+          移到回收站
+        </button>
+      </div>
+      <div class="lb-hint">← → 切换 · 双击放大 · Esc 关闭</div>
+    </aside>
+  </div>
+
+  <div class="mini-modal" id="miniModal" aria-hidden="true">
+    <div class="mm-backdrop" id="mmBackdrop"></div>
+    <div class="mm-card" role="dialog" aria-modal="true" aria-labelledby="mmTitle">
+      <h2 id="mmTitle">新建分类</h2>
+      <p>给分类起个名字，之后可在预览侧栏把图片归入这个分类。</p>
+      <input class="mm-input" id="mmInput" type="text" maxlength="12" placeholder="例如：旅行、壁纸、工作素材" autocomplete="off" />
+      <div class="mm-actions">
+        <button class="btn" id="mmCancel" type="button">取消</button>
+        <button class="btn primary" id="mmCreate" type="button">创建分类</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    const ICON = {
+      expand: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6"/><path d="M9 21H3v-6"/><path d="M21 3l-7 7"/><path d="M3 21l7-7"/></svg>`
+    };
+
+    function mulberry32(seed) {
+      let a = seed >>> 0;
+      return function () {
+        a |= 0; a = (a + 0x6D2B79F5) | 0;
+        let t = Math.imul(a ^ (a >>> 15), 1 | a);
+        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
+    }
+
+    const ART = {
+      dunes(w, h, r) {
+        const sx = w * (0.62 + r() * 0.16), sy = h * (0.3 + r() * 0.1), sr = Math.min(w, h) * 0.12;
+        return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" preserveAspectRatio="xMidYMid slice">
+          <defs>
+            <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1a1014"/><stop offset=".45" stop-color="#6e3528"/><stop offset=".74" stop-color="#d07a4e"/><stop offset="1" stop-color="#f3b98a"/></linearGradient>
+            <radialGradient id="glow"><stop offset="0" stop-color="#ffe7c2" stop-opacity=".95"/><stop offset=".45" stop-color="#ffb37a" stop-opacity=".45"/><stop offset="1" stop-color="#ffb37a" stop-opacity="0"/></radialGradient>
+          </defs>
+          <rect width="${w}" height="${h}" fill="url(#sky)"/>
+          <circle cx="${sx}" cy="${sy}" r="${sr * 2.6}" fill="url(#glow)"/>
+          <circle cx="${sx}" cy="${sy}" r="${sr}" fill="#ffe9c8"/>
+          <path d="M0 ${h * 0.72} Q ${w * 0.28} ${h * 0.62} ${w * 0.55} ${h * 0.73} T ${w} ${h * 0.68} V ${h} H 0 Z" fill="#8a482f"/>
+          <path d="M0 ${h * 0.8} Q ${w * 0.32} ${h * 0.7} ${w * 0.62} ${h * 0.84} T ${w} ${h * 0.78} V ${h} H 0 Z" fill="#4d261c"/>
+          <path d="M0 ${h * 0.9} Q ${w * 0.4} ${h * 0.82} ${w * 0.72} ${h * 0.94} T ${w} ${h * 0.9} V ${h} H 0 Z" fill="#1c110f"/>
+          <path d="M0 ${h * 0.72} Q ${w * 0.28} ${h * 0.62} ${w * 0.55} ${h * 0.73} T ${w} ${h * 0.68}" fill="none" stroke="#ffd9ae" stroke-opacity=".35" stroke-width="1.5"/>
+        </svg>`;
+      },
+      alpine(w, h, r) {
+        return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" preserveAspectRatio="xMidYMid slice">
+          <defs><linearGradient id="s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0b1220"/><stop offset=".5" stop-color="#283a58"/><stop offset=".82" stop-color="#b27a66"/><stop offset="1" stop-color="#efb98c"/></linearGradient></defs>
+          <rect width="${w}" height="${h}" fill="url(#s)"/>
+          <circle cx="${w * .7}" cy="${h * .42}" r="${Math.min(w, h) * .09}" fill="#ffe8c8" opacity=".9"/>
+          <circle cx="${w * .7}" cy="${h * .42}" r="${Math.min(w, h) * .22}" fill="#ffcf9e" opacity=".08"/>
+          <path d="M0 ${h * .78} L ${w * .18} ${h * .5} L ${w * .32} ${h * .66} L ${w * .5} ${h * .36} L ${w * .68} ${h * .62} L ${w * .84} ${h * .46} L ${w} ${h * .7} V ${h} H0Z" fill="#1c2536"/>
+          <path d="M${w * .5} ${h * .36} L ${w * .56} ${h * .48} L ${w * .5} ${h * .46} L ${w * .45} ${h * .52} Z" fill="#e6edf5" opacity=".65"/>
+          <path d="M0 ${h * .86} L ${w * .22} ${h * .64} L ${w * .4} ${h * .8} L ${w * .62} ${h * .58} L ${w * .86} ${h * .82} L ${w} ${h * .72} V ${h} H0Z" fill="#0e1622"/>
+          <ellipse cx="${w * .3}" cy="${h * .84}" rx="${w * .4}" ry="${h * .07}" fill="#f7e3d0" opacity=".12"/>
+        </svg>`;
+      },
+      bokeh(w, h, r) {
+        const cols = ["#FAB283", "#9D7CD8", "#56B6C2", "#E06C75", "#F5A742", "#7FD88F"];
+        let s = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" preserveAspectRatio="xMidYMid slice"><defs><radialGradient id="bg" cx=".5" cy=".45" r=".75"><stop offset="0" stop-color="#231a2c"/><stop offset=".55" stop-color="#0f0d16"/><stop offset="1" stop-color="#07060a"/></radialGradient><filter id="b" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="${Math.round(w * .035)}"/></filter><radialGradient id="v" cx=".5" cy=".5" r=".75"><stop offset=".55" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".55"/></radialGradient></defs><rect width="${w}" height="${h}" fill="url(#bg)"/>`;
+        for (let i = 0; i < 7; i++) {
+          const c = cols[Math.floor(r() * cols.length)], cx = r() * w, cy = r() * h, rr = w * (.08 + r() * .16);
+          s += `<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${rr.toFixed(1)}" fill="${c}" opacity="${(0.18 + r() * 0.32).toFixed(2)}" filter="url(#b)"/>`;
+        }
+        for (let i = 0; i < 12; i++) {
+          const c = cols[Math.floor(r() * cols.length)];
+          s += `<circle cx="${(r() * w).toFixed(1)}" cy="${(r() * h).toFixed(1)}" r="${(w * (0.006 + r() * 0.012)).toFixed(1)}" fill="${c}" opacity="${(0.4 + r() * 0.5).toFixed(2)}"/>`;
+        }
+        s += `<rect width="${w}" height="${h}" fill="url(#v)"/></svg>`;
+        return s;
+      },
+      arch(w, h, r) {
+        const accent = ["#C97A52", "#3E5D52", "#B8745C", "#40587A"][Math.floor(r() * 4)];
+        const ax = w * .28, aw = w * .44, top = h * .2, bottom = h * .82, rad = aw / 2;
+        const archPath = `M ${ax} ${bottom} V ${top + rad} A ${rad} ${rad} 0 0 1 ${ax + aw} ${top + rad} V ${bottom} Z`;
+        return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" preserveAspectRatio="xMidYMid slice">
+          <defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#F3E6D6"/><stop offset="1" stop-color="#DAB998"/></linearGradient><linearGradient id="ac" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${accent}" stop-opacity=".95"/><stop offset="1" stop-color="${accent}" stop-opacity=".7"/></linearGradient></defs>
+          <rect width="${w}" height="${h}" fill="url(#bg)"/>
+          <circle cx="${w * .74}" cy="${h * .26}" r="${Math.min(w, h) * .11}" fill="#F2B77C"/>
+          <ellipse cx="${ax + aw / 2 + w * .07}" cy="${bottom + 6}" rx="${aw * .75}" ry="${h * .035}" fill="#7d5b42" opacity=".22"/>
+          <path d="${archPath}" fill="url(#ac)"/>
+          <path d="M ${ax + aw * .2} ${bottom} V ${top + rad * 1.1} A ${rad * .8} ${rad * .8} 0 0 1 ${ax + aw * .8} ${top + rad * 1.1} V ${bottom} Z" fill="#000" opacity=".12"/>
+          <line x1="${w * .1}" y1="${h * .9}" x2="${w * .9}" y2="${h * .9}" stroke="#8b6a50" stroke-opacity=".35" stroke-width="1.2"/>
+          <circle cx="${w * .16}" cy="${h * .17}" r="3" fill="#8b6a50" opacity=".4"/>
+        </svg>`;
+      },
+      ocean(w, h, r) {
+        return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" preserveAspectRatio="xMidYMid slice">
+          <defs><linearGradient id="s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#061b2e"/><stop offset=".55" stop-color="#0e4566"/><stop offset=".78" stop-color="#5ea8b8"/><stop offset="1" stop-color="#0a3147"/></linearGradient><radialGradient id="sun"><stop offset="0" stop-color="#ffe4c0"/><stop offset=".4" stop-color="#ffb37a" stop-opacity=".5"/><stop offset="1" stop-color="#ffb37a" stop-opacity="0"/></radialGradient></defs>
+          <rect width="${w}" height="${h}" fill="url(#s)"/>
+          <circle cx="${w * .66}" cy="${h * .42}" r="${w * .24}" fill="url(#sun)"/>
+          <circle cx="${w * .66}" cy="${h * .42}" r="${Math.min(w, h) * .07}" fill="#ffe6c8"/>
+          <path d="M0 ${h * .66} Q ${w * .2} ${h * .62} ${w * .4} ${h * .67} T ${w * .8} ${h * .65} T ${w} ${h * .67} V ${h} H0Z" fill="#0b3550" opacity=".9"/>
+          <path d="M0 ${h * .73} Q ${w * .25} ${h * .69} ${w * .5} ${h * .74} T ${w} ${h * .72} V ${h} H0Z" fill="#072a41"/>
+          <path d="M0 ${h * .82} Q ${w * .25} ${h * .78} ${w * .5} ${h * .83} T ${w} ${h * .8} V ${h} H0Z" fill="#041a2b"/>
+          <path d="M${w * .5} ${h * .8} Q ${w * .56} ${h * .75} ${w * .62} ${h * .8} T ${w * .74} ${h * .8}" fill="none" stroke="#ffd7ad" stroke-opacity=".45" stroke-width="2"/>
+          <ellipse cx="${w * .66}" cy="${h * .74}" rx="${w * .1}" ry="${h * .012}" fill="#ffd7ad" opacity=".3"/>
+          <circle cx="${w * .2}" cy="${h * .16}" r="2" fill="#fff" opacity=".6"/><circle cx="${w * .82}" cy="${h * .2}" r="1.5" fill="#fff" opacity=".45"/>
+        </svg>`;
+      },
+      aurora(w, h, r) {
+        return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" preserveAspectRatio="xMidYMid slice">
+          <defs><linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#050e12"/><stop offset=".7" stop-color="#0a1c20"/><stop offset="1" stop-color="#040a0c"/></linearGradient><filter id="bl" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="${Math.round(w * .045)}"/></filter></defs>
+          <rect width="${w}" height="${h}" fill="url(#bg)"/>
+          <g filter="url(#bl)" fill="none" stroke-linecap="round">
+            <path d="M ${-w * .1} ${h * .34} C ${w * .22} ${h * .05}, ${w * .42} ${h * .58}, ${w * .68} ${h * .22} S ${w * .95} ${h * .46}, ${w * 1.1} ${h * .28}" stroke="#7FE0C4" stroke-width="${w * .09}" stroke-opacity=".5"/>
+            <path d="M ${-w * .1} ${h * .46} C ${w * .2} ${h * .2}, ${w * .5} ${h * .66}, ${w * .78} ${h * .34} S ${w} ${h * .5}, ${w * 1.1} ${h * .4}" stroke="#FAB283" stroke-width="${w * .07}" stroke-opacity=".38"/>
+            <path d="M ${-w * .1} ${h * .26} C ${w * .26} ${h * .02}, ${w * .52} ${h * .44}, ${w * .72} ${h * .14} S ${w * .96} ${h * .36}, ${w * 1.1} ${h * .18}" stroke="#9D7CD8" stroke-width="${w * .06}" stroke-opacity=".34"/>
+          </g>
+          <path d="M0 ${h * .82} L ${w * .18} ${h * .68} L ${w * .36} ${h * .8} L ${w * .58} ${h * .62} L ${w * .8} ${h * .82} L ${w} ${h * .7} V ${h} H0Z" fill="#020607"/>
+          <g fill="#fff"><circle cx="${w * .14}" cy="${h * .12}" r="1.3" opacity=".7"/><circle cx="${w * .32}" cy="${h * .07}" r="1" opacity=".5"/><circle cx="${w * .86}" cy="${h * .16}" r="1.4" opacity=".6"/><circle cx="${w * .6}" cy="${h * .09}" r="1" opacity=".4"/><circle cx="${w * .75}" cy="${h * .3}" r="1.2" opacity=".45"/></g>
+        </svg>`;
+      },
+      glass(w, h, r) {
+        const cols = [["#FFB37A", "#9D7CD8"], ["#56B6C2", "#FAB283"], ["#E06C75", "#7C6CF0"], ["#7FD88F", "#FFC49E"]];
+        const p = cols[Math.floor(r() * cols.length)];
+        return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" preserveAspectRatio="xMidYMid slice">
+          <defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#191733"/><stop offset=".55" stop-color="#2b1e3f"/><stop offset="1" stop-color="#141222"/></linearGradient><linearGradient id="g1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${p[0]}"/><stop offset="1" stop-color="${p[1]}"/></linearGradient><linearGradient id="g2" x1="1" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${p[1]}" stop-opacity=".8"/><stop offset="1" stop-color="${p[0]}" stop-opacity=".2"/></linearGradient></defs>
+          <rect width="${w}" height="${h}" fill="url(#bg)"/>
+          <rect x="${w * .12}" y="${h * .16}" width="${w * .56}" height="${h * .5}" rx="${w * .08}" fill="url(#g1)" opacity=".78"/>
+          <rect x="${w * .38}" y="${h * .34}" width="${w * .5}" height="${h * .46}" rx="${w * .09}" fill="url(#g2)" opacity=".62" style="mix-blend-mode:screen"/>
+          <circle cx="${w * .68}" cy="${h * .3}" r="${w * .17}" fill="${p[1]}" opacity=".5" style="mix-blend-mode:screen"/>
+          <rect x="${w * .24}" y="${h * .62}" width="${w * .42}" height="${h * .12}" rx="${w * .06}" fill="#fff" opacity=".18"/>
+          <ellipse cx="${w * .56}" cy="${h * .82}" rx="${w * .3}" ry="${h * .04}" fill="#000" opacity=".35"/>
+          <path d="M${w * .14} ${h * .2} L ${w * .3} ${h * .2}" stroke="#fff" stroke-opacity=".35" stroke-width="1.5"/>
+        </svg>`;
+      },
+      field(w, h, r) {
+        const grass = Array.from({ length: 14 }, (_, i) => {
+          const x = (i + .5) * w / 14, y = h * (.76 + (i % 3) * .05), len = h * (.06 + (i % 4) * .02);
+          return `<path d="M${x} ${y + len} Q ${x - 3} ${y + len / 2} ${x + (i % 2 ? 4 : -4)} ${y}"/>`;
+        }).join("");
+        return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" preserveAspectRatio="xMidYMid slice">
+          <defs><linearGradient id="s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0d2019"/><stop offset=".5" stop-color="#2f5c46"/><stop offset=".78" stop-color="#c3b47a"/><stop offset="1" stop-color="#6f5a2c"/></linearGradient><radialGradient id="sun"><stop offset="0" stop-color="#fff2cf"/><stop offset=".5" stop-color="#ffc98a" stop-opacity=".55"/><stop offset="1" stop-color="#ffc98a" stop-opacity="0"/></radialGradient></defs>
+          <rect width="${w}" height="${h}" fill="url(#s)"/>
+          <circle cx="${w * .3}" cy="${h * .34}" r="${w * .26}" fill="url(#sun)"/>
+          <circle cx="${w * .3}" cy="${h * .34}" r="${Math.min(w, h) * .065}" fill="#fff0d0"/>
+          <path d="M0 ${h * .68} Q ${w * .3} ${h * .6} ${w * .6} ${h * .67} T ${w} ${h * .64} V ${h} H0Z" fill="#1d3d2e"/>
+          <path d="M0 ${h * .76} Q ${w * .3} ${h * .7} ${w * .6} ${h * .77} T ${w} ${h * .73} V ${h} H0Z" fill="#122a20"/>
+          <g stroke="#0a1c15" stroke-width="${Math.max(1.5, w * .006)}" stroke-linecap="round" opacity=".8">${grass}</g>
+        </svg>`;
+      },
+      city(w, h, r) {
+        let win = "";
+        for (let i = 0; i < 26; i++) {
+          win += `<rect x="${(w * (0.08 + r() * 0.84)).toFixed(1)}" y="${(h * (0.35 + r() * 0.3)).toFixed(1)}" width="${(w * .012).toFixed(1)}" height="${(h * .018).toFixed(1)}" fill="#ffd38a" opacity="${(0.35 + r() * 0.55).toFixed(2)}"/>`;
+        }
+        const refl = Array.from({ length: 9 }, (_, i) => `<rect x="${(w * .06 + i * w * .1).toFixed(1)}" y="${h * .74}" width="${w * .035}" height="${(h * (.06 + (i % 3) * .025)).toFixed(1)}" fill="#ffd38a"/>`).join("");
+        return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" preserveAspectRatio="xMidYMid slice">
+          <defs><linearGradient id="s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#08131d"/><stop offset=".6" stop-color="#183448"/><stop offset=".82" stop-color="#4f6b7a"/><stop offset="1" stop-color="#0a1620"/></linearGradient></defs>
+          <rect width="${w}" height="${h}" fill="url(#s)"/>
+          <circle cx="${w * .24}" cy="${h * .22}" r="${Math.min(w, h) * .06}" fill="#f3ead7" opacity=".85"/>
+          <path d="M0 ${h * .72} V ${h * .52} H ${w * .1} V ${h * .42} H ${w * .17} V ${h * .56} H ${w * .26} V ${h * .36} H ${w * .34} V ${h * .5} H ${w * .43} V ${h * .44} H ${w * .52} V ${h * .6} H ${w * .62} V ${h * .4} H ${w * .7} V ${h * .54} H ${w * .8} V ${h * .46} H ${w * .9} V ${h * .6} H ${w} V ${h * .72} Z" fill="#0a141c"/>
+          ${win}
+          <rect x="0" y="${h * .72}" width="${w}" height="${h * .28}" fill="#08111a"/>
+          <g opacity=".28">${refl}</g>
+        </svg>`;
+      },
+      petal(w, h, r) {
+        const dots = Array.from({ length: 8 }, () => `<circle cx="${(r() * w).toFixed(1)}" cy="${(r() * h).toFixed(1)}" r="${(w * .008 + r() * w * .012).toFixed(1)}" fill="#ffe9dc" opacity="${(0.35 + r() * 0.4).toFixed(2)}"/>`).join("");
+        return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" preserveAspectRatio="xMidYMid slice">
+          <defs><linearGradient id="s" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2b101c"/><stop offset=".55" stop-color="#8f3a4f"/><stop offset="1" stop-color="#f1a28f"/></linearGradient><filter id="b" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="${Math.round(w * .04)}"/></filter><radialGradient id="v" cx=".5" cy=".45" r=".78"><stop offset=".5" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".52"/></radialGradient></defs>
+          <rect width="${w}" height="${h}" fill="url(#s)"/>
+          <g filter="url(#b)">
+            <ellipse cx="${w * .34}" cy="${h * .36}" rx="${w * .26}" ry="${h * .2}" fill="#ffd1c4" opacity=".65" transform="rotate(-24 ${w * .34} ${h * .36})"/>
+            <ellipse cx="${w * .62}" cy="${h * .54}" rx="${w * .3}" ry="${h * .19}" fill="#f27b8f" opacity=".55" transform="rotate(28 ${w * .62} ${h * .54})"/>
+            <ellipse cx="${w * .46}" cy="${h * .7}" rx="${w * .24}" ry="${h * .14}" fill="#ffe4d6" opacity=".4" transform="rotate(-8 ${w * .46} ${h * .7})"/>
+            <circle cx="${w * .78}" cy="${h * .24}" r="${w * .12}" fill="#ffb37a" opacity=".4"/>
+          </g>
+          ${dots}
+          <rect width="${w}" height="${h}" fill="url(#v)"/>
+        </svg>`;
+      },
+      paper(w, h, r) {
+        return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" preserveAspectRatio="xMidYMid slice">
+          <defs><linearGradient id="s" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f2e9dc"/><stop offset="1" stop-color="#d8c4ac"/></linearGradient></defs>
+          <rect width="${w}" height="${h}" fill="url(#s)"/>
+          <path d="M0 ${h * .7} L ${w * .55} ${h * .52} L ${w} ${h * .7} V ${h} H0Z" fill="#b79e83" opacity=".32"/>
+          <rect x="${w * .2}" y="${h * .2}" width="${w * .44}" height="${h * .5}" rx="${w * .02}" fill="#fbf6ee" transform="rotate(-6 ${w * .42} ${h * .45})" style="filter:drop-shadow(0 14px 20px rgba(90,60,30,.22))"/>
+          <rect x="${w * .36}" y="${h * .28}" width="${w * .34}" height="${h * .34}" rx="${w * .02}" fill="#dead8d" opacity=".85" transform="rotate(8 ${w * .53} ${h * .45})"/>
+          <circle cx="${w * .68}" cy="${h * .28}" r="${w * .09}" fill="#40587a" opacity=".85"/>
+          <path d="M${w * .26} ${h * .6} L ${w * .52} ${h * .62} M${w * .26} ${h * .66} L ${w * .46} ${h * .67}" stroke="#8b6a50" stroke-width="2" stroke-linecap="round" opacity=".5"/>
+        </svg>`;
+      },
+      grid(w, h, r) {
+        let lines = "";
+        for (let x = w * .05; x < w; x += w * .075) lines += `<line x1="${x.toFixed(1)}" y1="0" x2="${x.toFixed(1)}" y2="${h}" stroke="#fff" stroke-opacity=".055"/>`;
+        for (let y = h * .06; y < h; y += w * .075) lines += `<line x1="0" y1="${y.toFixed(1)}" x2="${w}" y2="${y.toFixed(1)}" stroke="#fff" stroke-opacity=".055"/>`;
+        return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" preserveAspectRatio="xMidYMid slice">
+          <defs><linearGradient id="s" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0b1518"/><stop offset="1" stop-color="#132a2b"/></linearGradient><radialGradient id="o"><stop offset="0" stop-color="#FFC49E"/><stop offset=".55" stop-color="#FAB283" stop-opacity=".5"/><stop offset="1" stop-color="#FAB283" stop-opacity="0"/></radialGradient></defs>
+          <rect width="${w}" height="${h}" fill="url(#s)"/>
+          ${lines}
+          <circle cx="${w * .58}" cy="${h * .46}" r="${w * .28}" fill="url(#o)" opacity=".6"/>
+          <circle cx="${w * .58}" cy="${h * .46}" r="${w * .115}" fill="#FAB283"/>
+          <circle cx="${w * .58}" cy="${h * .46}" r="${w * .19}" fill="none" stroke="#7FE0C4" stroke-opacity=".45" stroke-width="1.5"/>
+          <path d="M${w * .18} ${h * .76} Q ${w * .4} ${h * .6} ${w * .82} ${h * .3}" fill="none" stroke="#7FE0C4" stroke-opacity=".5" stroke-width="1.5" stroke-dasharray="4 7"/>
+          <g fill="#FAB283"><circle cx="${w * .18}" cy="${h * .24}" r="3"/><circle cx="${w * .8}" cy="${h * .72}" r="3"/></g>
+          <path d="M${w * .08} ${h * .9} L ${w * .24} ${h * .9} M${w * .08} ${h * .9} L ${w * .08} ${h * .84}" stroke="#fff" stroke-opacity=".4" stroke-width="1.5" fill="none"/>
+        </svg>`;
+      }
+    };
+
+    function svgUri(svg) {
+      return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+    }
+
+    const CATEGORIES = [
+      { key: "all", label: "全部", color: "#FAB283" },
+      { key: "wallpaper", label: "壁纸", color: "#FAB283" },
+      { key: "inspiration", label: "灵感参考", color: "#C099FF" },
+      { key: "screenshot", label: "截图", color: "#56B6C2" },
+      { key: "photography", label: "摄影", color: "#7FD88F" },
+      { key: "avatar", label: "头像", color: "#E06C75" },
+      { key: "material", label: "素材", color: "#E5C07B" }
+    ];
+
+    const SEED = [
+      ["余晖山脊.jpg", "photography", "dunes", 600, 780, "2.4 MB", "今天 19:42"],
+      ["Soft Grid.png", "material", "grid", 600, 600, "860 KB", "今天 18:10"],
+      ["晨雾中的湖.jpg", "photography", "alpine", 600, 420, "1.2 MB", "今天 17:35"],
+      ["窗边的光.jpg", "inspiration", "arch", 600, 760, "1.8 MB", "今天 16:02"],
+      ["深海信号.webp", "wallpaper", "ocean", 600, 820, "1.6 MB", "今天 15:20"],
+      ["旧城夜色.jpg", "photography", "city", 600, 500, "2.1 MB", "今天 14:08"],
+      ["极光备忘录.png", "wallpaper", "aurora", 600, 840, "3.2 MB", "昨天 23:51"],
+      ["白塔 01.png", "inspiration", "paper", 600, 700, "640 KB", "昨天 21:17"],
+      ["抽象练习 07.png", "material", "glass", 600, 600, "920 KB", "昨天 20:06"],
+      ["花与午后.jpg", "inspiration", "petal", 600, 780, "1.9 MB", "昨天 18:44"],
+      ["界面截屏 12.18.png", "screenshot", "grid", 600, 360, "480 KB", "昨天 17:12"],
+      ["头像草稿.png", "avatar", "arch", 600, 600, "310 KB", "昨天 15:30"],
+      ["玻璃与橙子.jpg", "photography", "glass", 600, 760, "1.4 MB", "昨天 14:09"],
+      ["春日原野.jpg", "wallpaper", "field", 600, 440, "2.6 MB", "12 月 17 日"],
+      ["bokeh-night.jpg", "wallpaper", "bokeh", 600, 820, "1.7 MB", "12 月 17 日"],
+      ["手机壁纸 · 沙丘.jpg", "wallpaper", "dunes", 600, 900, "2.9 MB", "12 月 17 日"],
+      ["设计参考 · 拱门.png", "inspiration", "arch", 600, 480, "720 KB", "12 月 17 日"],
+      ["截屏 2026-12-18.png", "screenshot", "paper", 600, 380, "540 KB", "12 月 17 日"],
+      ["头像 · 暖调.png", "avatar", "petal", 600, 600, "280 KB", "12 月 16 日"],
+      ["纹理 03.jpg", "material", "ocean", 600, 520, "1.1 MB", "12 月 16 日"],
+      ["山谷回声.jpg", "photography", "alpine", 600, 840, "3.4 MB", "12 月 16 日"],
+      ["霓虹海报.png", "material", "aurora", 600, 720, "1.5 MB", "12 月 15 日"],
+      ["截屏 · 配色板.png", "screenshot", "bokeh", 600, 420, "390 KB", "12 月 15 日"],
+      ["头像 · 剪影.png", "avatar", "city", 600, 600, "260 KB", "12 月 15 日"],
+      ["冬日清晨.jpg", "photography", "field", 600, 700, "2.2 MB", "12 月 14 日"],
+      ["渐变研究 02.png", "material", "glass", 600, 780, "780 KB", "12 月 14 日"]
+    ];
+
+    const items = SEED.map((row, i) => {
+      const name = row[0], cat = row[1], kind = row[2], w = row[3], h = row[4], size = row[5], added = row[6];
+      const rng = mulberry32(777 + i * 131);
+      return { id: "img-" + (i + 1), name: name, cat: cat, kind: kind, w: w, h: h, size: size, added: added, format: name.split(".").pop().toUpperCase(), dims: Math.round(w * 6.72) + " × " + Math.round(h * 6.72), src: svgUri(ART[kind](w, h, rng)), fav: i === 3 || i === 10, note: "" };
+    });
+
+    const state = { items: items, filter: "all", query: "", sort: "recent", list: items.slice(), index: 0, open: false };
+
+    const $ = (id) => document.getElementById(id);
+    const catChips = $("catChips"), gallery = $("gallery"), empty = $("empty"), searchInput = $("searchInput"), sortBtn = $("sortBtn"), sortLabel = $("sortLabel");
+    const lightbox = $("lightbox"), lbBackdrop = $("lbBackdrop"), lbClose = $("lbClose"), lbFavTop = $("lbFavTop"), lbTopName = $("lbTopName"), lbPos = $("lbPos");
+    const lbStage = $("lbStage"), lbStageImg = $("lbStageImg"), lbPrev = $("lbPrev"), lbNext = $("lbNext"), lbStrip = $("lbStrip");
+    const lbFormat = $("lbFormat"), lbDims = $("lbDims"), lbSize = $("lbSize"), lbAdded = $("lbAdded"), lbCats = $("lbCats"), lbNote = $("lbNote");
+    const lbFav = $("lbFav"), lbDownload = $("lbDownload"), lbCopy = $("lbCopy"), lbDelete = $("lbDelete");
+    const miniModal = $("miniModal"), mmBackdrop = $("mmBackdrop"), mmInput = $("mmInput"), mmCancel = $("mmCancel"), mmCreate = $("mmCreate");
+    const toastEl = $("toast");
+    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    let toastTimer = 0;
+    function toast(message) {
+      toastEl.textContent = message;
+      toastEl.classList.add("is-show");
+      window.clearTimeout(toastTimer);
+      toastTimer = window.setTimeout(() => toastEl.classList.remove("is-show"), 1900);
+    }
+
+    function escapeHtml(value) {
+      return String(value).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    }
+
+    function categoryLabel(key) {
+      const found = CATEGORIES.find((c) => c.key === key);
+      return found ? found.label : key;
+    }
+
+    function getFiltered() {
+      const q = state.query.trim().toLowerCase();
+      let list = state.items.filter((it) => {
+        const inCat = state.filter === "all" || it.cat === state.filter;
+        const inQuery = !q || it.name.toLowerCase().includes(q);
+        return inCat && inQuery;
+      });
+      if (state.sort === "name") list = list.slice().sort((a, b) => a.name.localeCompare(b.name, "zh-Hans-CN"));
+      return list;
+    }
+
+    function renderCategoryBar() {
+      catChips.innerHTML = CATEGORIES.map((c) => {
+        const count = c.key === "all" ? state.items.length : state.items.filter((it) => it.cat === c.key).length;
+        const active = state.filter === c.key;
+        const dot = c.key === "all" ? "" : `<span class="dot" style="--dot:${c.color}"></span>`;
+        return `<button class="chip ${active ? "is-active" : ""}" type="button" role="tab" aria-selected="${active}" data-cat="${c.key}">${dot}${escapeHtml(c.label)}<span class="n">${count}</span></button>`;
+      }).join("");
+    }
+
+    function renderGallery() {
+      const list = getFiltered();
+      state.list = list;
+      gallery.innerHTML = list.map((item, i) => {
+        const cat = CATEGORIES.find((c) => c.key === item.cat) || CATEGORIES[0];
+        const delay = Math.min(i, 12) * 26;
+        return `<button class="tile" type="button" data-id="${item.id}" style="aspect-ratio:${item.w} / ${item.h}; animation-delay:${delay}ms" aria-label="预览 ${escapeHtml(item.name)}">
+          <img src="${item.src}" alt="${escapeHtml(item.name)}" draggable="false" />
+          <span class="tile-badge"><span class="dot" style="--dot:${cat.color}"></span>${escapeHtml(cat.label)}</span>
+          <span class="tile-expand" aria-hidden="true">${ICON.expand}</span>
+          <span class="tile-meta"><span class="nm">${escapeHtml(item.name)}</span><span class="sz">${escapeHtml(item.size)}</span></span>
+        </button>`;
+      }).join("");
+      empty.hidden = list.length > 0;
+    }
+
+    function syncFav(item) {
+      const on = !!(item && item.fav);
+      lbFav.classList.toggle("is-active", on);
+      lbFav.setAttribute("aria-pressed", String(on));
+      lbFav.querySelector(".fav-label").textContent = on ? "已收藏" : "收藏";
+      lbFavTop.classList.toggle("is-active", on);
+      lbFavTop.setAttribute("aria-label", on ? "取消收藏" : "收藏");
+    }
+
+    function renderLightbox() {
+      const item = state.list[state.index];
+      if (!item) { closeLightbox(); return; }
+      lbTopName.textContent = item.name;
+      lbPos.textContent = (state.index + 1) + " / " + state.list.length;
+      lbFormat.textContent = item.format;
+      lbDims.textContent = item.dims;
+      lbSize.textContent = item.size;
+      lbAdded.textContent = item.added;
+      lbNote.value = item.note || "";
+      lbStage.classList.remove("is-zoomed");
+      if (lbStageImg.getAttribute("src") !== item.src) {
+        lbStageImg.classList.add("is-switching");
+        window.setTimeout(() => {
+          const current = state.list[state.index];
+          if (!current || !state.open) return;
+          lbStageImg.src = current.src;
+          lbStageImg.alt = current.name;
+          lbStageImg.classList.remove("is-switching");
+        }, 80);
+      }
+      syncFav(item);
+      lbCats.innerHTML = CATEGORIES.filter((c) => c.key !== "all").map((c) => {
+        const on = item.cat === c.key;
+        return `<button class="lb-cat ${on ? "is-active" : ""}" type="button" data-cat="${c.key}" aria-pressed="${on}"><span class="dot" style="--dot:${c.color}"></span>${escapeHtml(c.label)}</button>`;
+      }).join("");
+      lbStrip.innerHTML = state.list.map((it, i) => `<button class="lb-thumb ${i === state.index ? "is-active" : ""}" type="button" data-index="${i}" aria-label="查看 ${escapeHtml(it.name)}"><img src="${it.src}" alt="" draggable="false" /></button>`).join("");
+      const active = lbStrip.querySelector(".is-active");
+      if (active) window.requestAnimationFrame(() => active.scrollIntoView({ block: "nearest", inline: "center", behavior: reduceMotion ? "auto" : "smooth" }));
+    }
+
+    function openLightbox(index) {
+      state.list = getFiltered();
+      state.index = Math.max(0, Math.min(index, state.list.length - 1));
+      state.open = true;
+      lightbox.classList.add("is-open");
+      lightbox.setAttribute("aria-hidden", "false");
+      document.body.classList.add("no-scroll");
+      renderLightbox();
+      lightbox.focus({ preventScroll: true });
+    }
+
+    function closeLightbox() {
+      if (!state.open) return;
+      state.open = false;
+      lightbox.classList.remove("is-open");
+      lightbox.setAttribute("aria-hidden", "true");
+      document.body.classList.remove("no-scroll");
+      renderCategoryBar();
+      renderGallery();
+    }
+
+    function showAt(index) {
+      if (!state.open || !state.list.length) return;
+      state.index = (index + state.list.length) % state.list.length;
+      renderLightbox();
+    }
+
+    function toggleFav() {
+      const item = state.list[state.index];
+      if (!item) return;
+      item.fav = !item.fav;
+      syncFav(item);
+      toast(item.fav ? "已收藏" : "已取消收藏");
+    }
+
+    function setCategory(catKey) {
+      const item = state.list[state.index];
+      if (!item || item.cat === catKey) return;
+      item.cat = catKey;
+      renderCategoryBar();
+      lbCats.querySelectorAll(".lb-cat").forEach((btn) => {
+        const on = btn.dataset.cat === catKey;
+        btn.classList.toggle("is-active", on);
+        btn.setAttribute("aria-pressed", String(on));
+      });
+      toast(`已归入「${categoryLabel(catKey)}」`);
+    }
+
+    function openMini() {
+      miniModal.classList.add("is-open");
+      miniModal.setAttribute("aria-hidden", "false");
+      mmInput.value = "";
+      window.setTimeout(() => mmInput.focus(), 60);
+    }
+
+    function closeMini() {
+      miniModal.classList.remove("is-open");
+      miniModal.setAttribute("aria-hidden", "true");
+    }
+
+    function createCategory() {
+      const name = mmInput.value.trim();
+      if (!name) { mmInput.focus(); return; }
+      if (CATEGORIES.some((c) => c.label === name)) { toast("已有同名分类"); return; }
+      const palette = ["#FAB283", "#9D7CD8", "#56B6C2", "#7FD88F", "#E06C75", "#E5C07B", "#C099FF"];
+      const key = "cat-" + Date.now().toString(36);
+      CATEGORIES.push({ key: key, label: name, color: palette[(CATEGORIES.length - 1) % palette.length] });
+      renderCategoryBar();
+      closeMini();
+      toast(`已创建分类「${name}」`);
+    }
+
+    /* events */
+    catChips.addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-cat]");
+      if (!btn) return;
+      state.filter = btn.dataset.cat;
+      renderCategoryBar();
+      renderGallery();
+      window.scrollTo({ top: 0, behavior: reduceMotion ? "auto" : "smooth" });
+    });
+
+    gallery.addEventListener("click", (e) => {
+      const btn = e.target.closest(".tile");
+      if (!btn) return;
+      const idx = state.list.findIndex((it) => it.id === btn.dataset.id);
+      if (idx >= 0) openLightbox(idx);
+    });
+
+    searchInput.addEventListener("input", () => {
+      state.query = searchInput.value;
+      renderGallery();
+    });
+
+    sortBtn.addEventListener("click", () => {
+      state.sort = state.sort === "recent" ? "name" : "recent";
+      sortLabel.textContent = state.sort === "recent" ? "最近添加" : "名称 A–Z";
+      renderGallery();
+      toast(state.sort === "recent" ? "按最近添加排序" : "按名称排序");
+    });
+
+    $("uploadBtn").addEventListener("click", () => toast("上传图片（设计稿演示）"));
+    $("newCatBtn").addEventListener("click", openMini);
+    $("emptyReset").addEventListener("click", () => {
+      state.filter = "all";
+      state.query = "";
+      searchInput.value = "";
+      renderCategoryBar();
+      renderGallery();
+    });
+
+    lbBackdrop.addEventListener("click", closeLightbox);
+    lbClose.addEventListener("click", closeLightbox);
+    lbPrev.addEventListener("click", () => showAt(state.index - 1));
+    lbNext.addEventListener("click", () => showAt(state.index + 1));
+    lbFav.addEventListener("click", toggleFav);
+    lbFavTop.addEventListener("click", toggleFav);
+    lbStageImg.addEventListener("dblclick", () => lbStage.classList.toggle("is-zoomed"));
+    lbNote.addEventListener("input", () => {
+      const item = state.list[state.index];
+      if (item) item.note = lbNote.value;
+    });
+    lbCats.addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-cat]");
+      if (btn) setCategory(btn.dataset.cat);
+    });
+    lbStrip.addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-index]");
+      if (btn) showAt(Number(btn.dataset.index));
+    });
+    lbDownload.addEventListener("click", () => toast("已开始下载原图（设计稿演示）"));
+    lbDelete.addEventListener("click", () => toast("已移到回收站（设计稿演示）"));
+    lbCopy.addEventListener("click", () => {
+      const item = state.list[state.index];
+      if (!item) return;
+      const link = "https://nexora.local/images/" + item.id;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(link).then(() => toast("链接已复制")).catch(() => toast("链接已复制（设计稿演示）"));
+      } else {
+        toast("链接已复制（设计稿演示）");
+      }
+    });
+
+    mmBackdrop.addEventListener("click", closeMini);
+    mmCancel.addEventListener("click", closeMini);
+    mmCreate.addEventListener("click", createCategory);
+    mmInput.addEventListener("keydown", (e) => { if (e.key === "Enter") createCategory(); });
+
+    document.addEventListener("keydown", (e) => {
+      if (miniModal.classList.contains("is-open")) {
+        if (e.key === "Escape") closeMini();
+        return;
+      }
+      if (!state.open) {
+        if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") { e.preventDefault(); searchInput.focus(); }
+        return;
+      }
+      if (e.key === "Escape") closeLightbox();
+      else if (e.key === "ArrowLeft") showAt(state.index - 1);
+      else if (e.key === "ArrowRight") showAt(state.index + 1);
+    });
+
+    renderCategoryBar();
+    renderGallery();
+  </script>
+</body>
+</html>
