@@ -3,8 +3,9 @@ import "server-only";
 import { and, asc, desc, eq, isNull } from "drizzle-orm";
 
 import { createDatabase } from "@/lib/db/client";
-import { documentVersions, documents, imageCategories } from "@/lib/db/schema";
+import { documentVersions, documents, imageActivities, imageCategories } from "@/lib/db/schema";
 import { createPrivateDownloadUrl } from "@/lib/kodo/client";
+import { invalidateOverviewCache } from "@/lib/overview/service";
 
 export class ImageLibraryNotFoundError extends Error {}
 export class ImageLibraryValidationError extends Error {}
@@ -15,7 +16,7 @@ export const MAX_IMAGE_NOTE_LENGTH = 500;
 const MAX_CATEGORY_NAME_LENGTH = 24;
 
 const activeImageScope = (userId: string) =>
-  and(eq(documents.userId, userId), eq(documents.kind, "image"), isNull(documents.deletedAt));
+  and(eq(documents.userId, userId), eq(documents.library, "images"), eq(documents.kind, "image"), isNull(documents.deletedAt));
 
 export type ImageLibraryCategory = {
   color: string;
@@ -60,20 +61,22 @@ function isUniqueConstraintError(error: unknown) {
   return error instanceof Error && /unique constraint failed/i.test(error.message);
 }
 
-export async function listImageLibrary(userId: string) {
+export async function listImageLibrary(userId: string, limit?: number) {
   const database = createDatabase();
+  const imageLimit = typeof limit === "number" && Number.isInteger(limit) && limit > 0 ? Math.min(limit, 100) : undefined;
+  const imageQuery = database
+    .select({ document: documents, storageKey: documentVersions.storageKey })
+    .from(documents)
+    .innerJoin(documentVersions, eq(documents.currentVersionId, documentVersions.id))
+    .where(activeImageScope(userId))
+    .orderBy(desc(documents.createdAt));
   const [categoryRows, imageRows] = await Promise.all([
     database
       .select()
       .from(imageCategories)
       .where(eq(imageCategories.userId, userId))
       .orderBy(asc(imageCategories.sortOrder), asc(imageCategories.createdAt)),
-    database
-      .select({ document: documents, storageKey: documentVersions.storageKey })
-      .from(documents)
-      .innerJoin(documentVersions, eq(documents.currentVersionId, documentVersions.id))
-      .where(activeImageScope(userId))
-      .orderBy(desc(documents.createdAt)),
+    imageLimit ? imageQuery.limit(imageLimit) : imageQuery,
   ]);
 
   const categories: ImageLibraryCategory[] = categoryRows.map((row) => ({
@@ -165,6 +168,7 @@ export async function updateImage(
 
   const changes: { imageCategoryId?: string | null; imageFavorite?: boolean; imageNote?: string } = {};
   let nextCategoryId: string | null | undefined;
+  let nextCategoryName: string | null = null;
   let nextFavorite: boolean | undefined;
   let nextNote: string | undefined;
 
@@ -173,12 +177,13 @@ export async function updateImage(
       nextCategoryId = null;
     } else if (typeof input.categoryId === "string") {
       const [category] = await database
-        .select({ id: imageCategories.id })
+        .select({ id: imageCategories.id, name: imageCategories.name })
         .from(imageCategories)
         .where(and(eq(imageCategories.userId, userId), eq(imageCategories.id, input.categoryId)))
         .limit(1);
       if (!category) throw new ImageLibraryValidationError("分类不存在。");
       nextCategoryId = category.id;
+      nextCategoryName = category.name;
     } else {
       throw new ImageLibraryValidationError("分类参数无效。");
     }
@@ -198,11 +203,37 @@ export async function updateImage(
     changes.imageNote = input.note;
   }
 
+  const activities: Array<{ action: "category" | "favorite" | "note"; detail: string }> = [];
+  if (nextCategoryId !== undefined && nextCategoryId !== (image.imageCategoryId ?? null)) {
+    activities.push({ action: "category", detail: nextCategoryId === null ? "移出分类" : `加入「${nextCategoryName ?? "分类"}」` });
+  }
+  if (nextFavorite !== undefined && nextFavorite !== Boolean(image.imageFavorite)) {
+    activities.push({ action: "favorite", detail: nextFavorite ? "收藏图片" : "取消收藏" });
+  }
+  if (nextNote !== undefined && nextNote !== (image.imageNote ?? "")) {
+    activities.push({ action: "note", detail: "更新备注" });
+  }
+
   if (Object.keys(changes).length === 0) throw new ImageLibraryValidationError("没有可更新的内容。");
-  await database
-    .update(documents)
-    .set(changes)
-    .where(and(activeImageScope(userId), eq(documents.id, imageId)));
+  const changedAt = new Date();
+  await database.transaction(async (transaction) => {
+    await transaction
+      .update(documents)
+      .set(changes)
+      .where(and(activeImageScope(userId), eq(documents.id, imageId)));
+    for (const activity of activities) {
+      await transaction.insert(imageActivities).values({
+        action: activity.action,
+        createdAt: changedAt,
+        detail: activity.detail,
+        documentId: image.id,
+        documentName: image.name,
+        id: crypto.randomUUID(),
+        userId,
+      });
+    }
+  });
+  if (activities.length > 0) invalidateOverviewCache(userId);
 
   return {
     categoryId: nextCategoryId !== undefined ? nextCategoryId : (image.imageCategoryId ?? null),

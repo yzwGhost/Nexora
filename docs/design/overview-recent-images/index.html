@@ -1,0 +1,309 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Nexora 概览 · 最近图片缩略图设计稿</title>
+  <link rel="icon" href="../../../public/favicon.svg" type="image/svg+xml" />
+  <style>
+    @font-face { font-family: "OpenMono"; src: url("../../../app/fonts/openmono/OpenMono-Regular.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+    @font-face { font-family: "OpenMono"; src: url("../../../app/fonts/openmono/OpenMono-Bold.woff2") format("woff2"); font-weight: 700; font-display: swap; }
+    :root {
+      color-scheme: dark;
+      --background: #0A0A0A; --surface: #141414; --surface-elevated: #191919; --surface-hover: #1C1C1C; --surface-overlay: #292929;
+      --primary: #FAB283; --primary-subtle: #2B211B; --primary-foreground: #141414;
+      --text-primary: #EEEEEE; --text-secondary: #A0A0A0; --text-muted: #808080;
+      --border-subtle: #202020; --border-default: #2C2C2C; --border-strong: #404040;
+      --file-markdown: #9D7CD8; --file-pdf: #E06C75; --file-image: #7FD88F;
+      --sans: "Inter", "Noto Sans SC", "Microsoft YaHei", "Segoe UI", system-ui, sans-serif;
+      --mono: "OpenMono", "SFMono-Regular", Consolas, monospace;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; background: #050505; color: var(--text-primary); font-family: var(--sans); font-size: 14px; -webkit-font-smoothing: antialiased; }
+    a { color: inherit; text-decoration: none; }
+    .board { width: 1520px; padding: 40px; display: flex; flex-direction: column; gap: 18px; }
+    .frame { position: relative; width: 1440px; height: 920px; overflow: hidden; border: 1px solid var(--border-default); border-radius: 20px; background: radial-gradient(900px 560px at 18% -8%, rgba(250,178,131,.09), transparent 62%), radial-gradient(760px 520px at 88% 6%, rgba(157,124,216,.07), transparent 64%), #0A0A0A; box-shadow: 0 30px 80px rgba(0,0,0,.5); }
+    .float-nav { position: absolute; z-index: 20; top: 16px; left: 20px; display: flex; align-items: center; gap: 4px; height: 46px; padding: 0 8px 0 12px; border: 1px solid rgba(255,255,255,.1); border-radius: 14px; background: rgba(17,17,17,.72); backdrop-filter: blur(18px) saturate(1.35); box-shadow: 0 14px 40px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.06); }
+    .float-nav-brand { display: flex; align-items: center; padding-right: 6px; }
+    .float-nav-brand img { display: block; height: 26px; width: auto; }
+    .float-nav-sep { width: 1px; height: 20px; margin: 0 6px 0 4px; background: rgba(255,255,255,.12); }
+    .float-nav-tab { display: inline-flex; align-items: center; height: 32px; padding: 0 13px; border-radius: 9px; color: var(--text-secondary); font-size: 13.5px; }
+    .float-nav-tab.is-active { background: rgba(250,178,131,.14); color: var(--primary); font-weight: 600; }
+
+    .overview-page { position: absolute; top: 108px; left: 350px; width: 740px; display: grid; grid-template-columns: 260px minmax(0, 1fr); gap: 56px; align-items: start; }
+    .sidebar { display: flex; flex-direction: column; }
+    .avatar { position: relative; width: 204px; height: 204px; margin: 0 auto; display: grid; place-items: center; border-radius: 50%; border: 2px solid rgba(250,178,131,.55); background: radial-gradient(circle at 35% 28%, #3a2a21, #2b211b 45%, #16110e 100%); box-shadow: 0 12px 36px rgba(0,0,0,.5), 0 0 0 6px rgba(250,178,131,.06); }
+    .avatar span { color: var(--primary); font: 700 64px var(--mono); letter-spacing: -.04em; }
+    .profile-name { margin: 18px 0 2px; text-align: center; font-size: 23px; line-height: 1.25; font-weight: 600; letter-spacing: -.2px; }
+    .profile-role { margin: 0; text-align: center; font-size: 14px; font-weight: 300; color: var(--text-secondary); }
+    .profile-desc { margin: 12px 0 0; text-align: center; font-size: 12.5px; line-height: 1.7; color: var(--text-secondary); }
+    .profile-btn { margin-top: 16px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 36px; border: 1px solid var(--border-default); border-radius: 8px; background: var(--surface); font-size: 13px; font-weight: 500; }
+    .divider { height: 1px; margin: 22px 0; background: var(--border-subtle); }
+    .stats { display: grid; gap: 12px; margin: 0; }
+    .stat { display: flex; align-items: center; justify-content: space-between; font-size: 12.5px; color: var(--text-secondary); }
+    .stat dd { margin: 0; font: 600 12.5px var(--mono); color: var(--text-primary); }
+    .storage { margin-top: 20px; padding: 14px; border: 1px solid var(--border-default); border-radius: 10px; background: rgba(20,20,20,.65); }
+    .storage-head { display: flex; justify-content: space-between; font-size: 12px; color: var(--text-secondary); }
+    .storage-head strong { color: var(--text-primary); font: 600 11px var(--mono); }
+    .storage-bar { height: 6px; margin-top: 9px; border-radius: 99px; background: var(--surface-overlay); overflow: hidden; }
+    .storage-bar span { display: block; width: 4%; height: 100%; border-radius: inherit; background: var(--primary); }
+    .storage-note { margin: 7px 0 0; font-size: 11px; color: var(--text-muted); }
+
+    .main { display: flex; flex-direction: column; gap: 34px; min-width: 0; }
+    .section-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 12px; }
+    .section-head h2 { margin: 0; font-size: 16px; font-weight: 600; line-height: 1.4; }
+    .section-head h2 strong { font-weight: 600; }
+    .section-link { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; color: var(--primary); }
+    .arrow { font-size: 12px; line-height: 1; }
+
+    .file-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+    .file-card { display: flex; flex-direction: column; min-height: 112px; padding: 14px; border: 1px solid var(--border-default); border-radius: 8px; background: rgba(20,20,20,.7); }
+    .file-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+    .file-name { display: flex; align-items: center; gap: 8px; min-width: 0; color: var(--primary); font-size: 13.5px; font-weight: 600; }
+    .kind-dot { width: 8px; height: 8px; flex: none; border-radius: 50%; background: var(--file-markdown); }
+    .kind-dot.pdf { background: var(--file-pdf); }
+    .kind-dot.image { background: var(--file-image); }
+    .file-name span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .tag { flex: none; display: inline-flex; align-items: center; height: 20px; padding: 0 10px; border: 1px solid var(--border-default); border-radius: 99px; color: var(--text-secondary); font-size: 10.5px; }
+    .file-meta { margin: 8px 0 0; color: var(--text-secondary); font-size: 12px; }
+    .file-foot { display: flex; align-items: center; justify-content: space-between; margin-top: auto; padding-top: 10px; color: var(--text-muted); font-size: 11.5px; }
+    .file-kind { display: inline-flex; align-items: center; gap: 6px; }
+
+    /* recent images: compact thumbnail strip */
+    .thumbs { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; }
+    .thumb { position: relative; display: block; aspect-ratio: 1 / 1; overflow: hidden; border: 1px solid rgba(255,255,255,.09); border-radius: 10px; background: var(--surface); box-shadow: 0 4px 14px rgba(0,0,0,.22); transition: transform .18s ease, border-color .18s ease, box-shadow .18s ease; }
+    .thumb svg { display: block; width: 100%; height: 100%; transition: transform .35s cubic-bezier(.2,.7,.2,1); }
+    .thumb-name { position: absolute; left: 0; right: 0; bottom: 0; padding: 12px 5px 4px; background: linear-gradient(180deg, transparent, rgba(0,0,0,.78)); color: #fff; font-size: 8.5px; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; opacity: 0; transform: translateY(3px); transition: opacity .18s ease, transform .18s ease; pointer-events: none; }
+    .thumb:hover, .thumb:focus-visible { border-color: rgba(250,178,131,.55); box-shadow: 0 8px 22px rgba(0,0,0,.45), 0 0 0 3px rgba(250,178,131,.1); transform: translateY(-2px); }
+    .thumb:hover svg, .thumb:focus-visible svg { transform: scale(1.06); }
+    .thumb:hover .thumb-name, .thumb:focus-visible .thumb-name { opacity: 1; transform: none; }
+    .recent-images-note { margin: 8px 0 0; color: var(--text-muted); font-size: 10.5px; }
+
+    /* heatmap */
+    .heatmap-layout { display: grid; grid-template-columns: minmax(0, 1fr) 60px; gap: 12px; align-items: start; }
+    .heatmap-card { min-width: 0; padding: 12px 12px 10px; border: 1px solid var(--border-default); border-radius: 8px; background: rgba(20,20,20,.6); }
+    .heatmap-months { display: grid; grid-template-columns: repeat(53, minmax(0, 1fr)); gap: 2px; margin: 0 0 4px 18px; color: var(--text-muted); font-size: 7.5px; line-height: 10px; }
+    .heatmap-months span { white-space: nowrap; overflow: visible; }
+    .heatmap-wrap { display: grid; grid-template-columns: 14px minmax(0, 1fr); gap: 4px; }
+    .heatmap-days { display: grid; grid-template-rows: repeat(7, 1fr); gap: 2px; align-items: center; color: var(--text-muted); font-size: 7.5px; line-height: 1; }
+    .heatmap { display: grid; grid-template-columns: repeat(53, minmax(0, 1fr)); grid-template-rows: repeat(7, auto); gap: 2px; }
+    .cell { aspect-ratio: 1 / 1; border-radius: 1.5px; background: #1B1B1B; outline: 1px solid rgba(255,255,255,.025); outline-offset: -1px; }
+    .cell.l1 { background: #3A2A20; } .cell.l2 { background: #7A4A30; } .cell.l3 { background: #C97A4D; } .cell.l4 { background: #FAB283; }
+    .heatmap-legend { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 9px; color: var(--text-muted); font-size: 8.5px; }
+    .legend { display: inline-flex; align-items: center; gap: 3px; }
+    .legend .cell { width: 7px; height: 7px; aspect-ratio: auto; }
+    .year-nav { display: flex; flex-direction: column; gap: 4px; }
+    .year-btn { display: flex; align-items: center; justify-content: center; width: 60px; height: 26px; border-radius: 6px; color: var(--text-primary); font-size: 11.5px; }
+    .year-btn.active { background: var(--primary); color: var(--primary-foreground); font-weight: 600; }
+
+    /* activity */
+    .activity-month { display: flex; align-items: center; gap: 12px; margin: 18px 0 10px; }
+    .activity-month h3 { margin: 0; font-size: 12.5px; font-weight: 600; white-space: nowrap; }
+    .activity-month span.line { height: 1px; flex: 1; background: var(--border-subtle); }
+    .activity-block { display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: 10px; padding-bottom: 8px; }
+    .timeline-icon { width: 26px; height: 26px; margin: 0 auto; display: grid; place-items: center; border: 1px solid var(--border-default); border-radius: 50%; background: var(--surface); color: var(--text-secondary); }
+    .timeline-icon svg { width: 13px; height: 13px; }
+    .activity-title { margin: 2px 0 8px; font-size: 13px; font-weight: 600; }
+    .activity-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+    .activity-item { display: grid; grid-template-columns: minmax(0, 1fr) auto 48px; align-items: center; gap: 10px; padding-left: 14px; font-size: 12px; }
+    .activity-link { display: flex; align-items: center; gap: 7px; min-width: 0; color: var(--primary); font-weight: 500; }
+    .activity-link span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .activity-kind { display: inline-flex; align-items: center; gap: 5px; color: var(--text-muted); font-size: 10.5px; white-space: nowrap; }
+    .activity-date { text-align: right; color: var(--text-muted); font-size: 10.5px; }
+
+    /* annotation callout in right margin */
+    .callout { position: absolute; right: 66px; width: 252px; padding: 12px 14px; border: 1px dashed rgba(250,178,131,.38); border-radius: 12px; background: rgba(20,20,20,.78); box-shadow: 0 16px 40px rgba(0,0,0,.35); }
+    .callout::before { content: ""; position: absolute; top: 19px; left: -34px; width: 34px; border-top: 1px dashed rgba(250,178,131,.45); }
+    .callout::after { content: ""; position: absolute; top: 16px; left: -7px; width: 6px; height: 6px; border-radius: 50%; background: var(--primary); box-shadow: 0 0 10px rgba(250,178,131,.7); }
+    .callout-title { display: flex; align-items: center; gap: 7px; margin-bottom: 5px; color: var(--primary); font-size: 12px; font-weight: 600; }
+    .callout-title::before { content: ""; width: 5px; height: 5px; border-radius: 50%; background: var(--primary); }
+    .callout-text { margin: 0; color: var(--text-secondary); font-size: 11px; line-height: 1.65; }
+    .callout-size { margin-top: 7px; display: inline-flex; align-items: center; height: 20px; padding: 0 8px; border: 1px solid var(--border-default); border-radius: 99px; color: var(--text-muted); font: 9.5px var(--mono); }
+
+    /* bottom spec notes */
+    .spec-notes { display: flex; align-items: flex-start; justify-content: space-between; gap: 32px; width: 1440px; padding: 0 4px; color: var(--text-secondary); font-size: 12px; line-height: 1.65; }
+    .spec-note { display: flex; align-items: flex-start; gap: 9px; max-width: 660px; }
+    .spec-note b { color: var(--text-primary); font-weight: 600; }
+    .spec-index { flex: none; display: grid; place-items: center; width: 20px; height: 20px; border: 1px solid rgba(250,178,131,.35); border-radius: 50%; color: var(--primary); font: 10px var(--mono); background: rgba(250,178,131,.06); }
+  </style>
+</head>
+<body>
+  <div class="board">
+    <div class="frame">
+      <div class="float-nav">
+        <a class="float-nav-brand" href="#"><img src="../../../public/brand/nexora-logo-dark.svg" alt="Nexora" /></a>
+        <span class="float-nav-sep"></span>
+        <a class="float-nav-tab is-active" href="#">概览</a>
+        <a class="float-nav-tab" href="#">文件</a>
+        <a class="float-nav-tab" href="#">图片库</a>
+      </div>
+
+      <div class="overview-page">
+        <aside class="sidebar">
+          <div class="avatar"><span>G</span></div>
+          <h1 class="profile-name">GHOST</h1>
+          <p class="profile-role">个人工作空间</p>
+          <p class="profile-desc">管理 Markdown、PDF 和图片的个人数字工作空间。</p>
+          <div class="profile-btn">&#9998; 编辑资料</div>
+          <div class="divider"></div>
+          <dl class="stats">
+            <div class="stat"><dt>全部文件</dt><dd>4</dd></div>
+            <div class="stat"><dt>Markdown 文档</dt><dd>4</dd></div>
+            <div class="stat"><dt>文件夹</dt><dd>0</dd></div>
+            <div class="stat"><dt>已同步设备</dt><dd>2</dd></div>
+          </dl>
+          <div class="storage">
+            <div class="storage-head"><span>存储空间</span><strong>128 MB / 8.4 GB</strong></div>
+            <div class="storage-bar"><span></span></div>
+            <p class="storage-note">用量正常 · 含回收站</p>
+          </div>
+        </aside>
+
+        <div class="main">
+          <section>
+            <div class="section-head">
+              <h2>最近文件</h2>
+              <a class="section-link" href="#">查看全部 <span class="arrow">&#8594;</span></a>
+            </div>
+            <div class="file-grid">
+              <article class="file-card">
+                <div class="file-top">
+                  <div class="file-name"><span class="kind-dot"></span><span>Nexora 产品笔记.md</span></div>
+                  <span class="tag">Markdown</span>
+                </div>
+                <p class="file-meta">工作 / 文档 · 今天 17:20 更新</p>
+                <div class="file-foot"><span class="file-kind"><span class="kind-dot"></span>Markdown</span><span>12.4 KB</span></div>
+              </article>
+              <article class="file-card">
+                <div class="file-top">
+                  <div class="file-name"><span class="kind-dot"></span><span>每周复盘.md</span></div>
+                  <span class="tag">Markdown</span>
+                </div>
+                <p class="file-meta">未分类 · 昨天 21:08 更新</p>
+                <div class="file-foot"><span class="file-kind"><span class="kind-dot"></span>Markdown</span><span>8.1 KB</span></div>
+              </article>
+            </div>
+          </section>
+
+          <section aria-labelledby="recent-images-title">
+            <div class="section-head">
+              <h2 id="recent-images-title">最近图片</h2>
+              <a class="section-link" href="#">查看全部 <span class="arrow">&#8594;</span></a>
+            </div>
+            <div class="thumbs">
+              <a class="thumb" href="#" aria-label="余晖山脊.jpg">
+                <svg viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="t1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1a1014"/><stop offset=".55" stop-color="#a34e34"/><stop offset="1" stop-color="#f3b98a"/></linearGradient></defs><rect width="64" height="64" fill="url(#t1)"/><circle cx="41" cy="23" r="14" fill="#ffcf9e" opacity=".35"/><circle cx="41" cy="23" r="7" fill="#ffe6c4"/><path d="M0 46 Q16 38 32 47 T64 43 V64 H0Z" fill="#6b3424"/><path d="M0 54 Q20 46 38 55 T64 52 V64 H0Z" fill="#1c110f"/></svg>
+                <span class="thumb-name">余晖山脊.jpg</span>
+              </a>
+              <a class="thumb" href="#" aria-label="深海信号.webp">
+                <svg viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="t2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#061b2e"/><stop offset=".6" stop-color="#0e4566"/><stop offset="1" stop-color="#5ea8b8"/></linearGradient></defs><rect width="64" height="64" fill="url(#t2)"/><circle cx="42" cy="25" r="11" fill="#ffe4c0" opacity=".35"/><circle cx="42" cy="25" r="5" fill="#ffe6c8"/><path d="M0 42 Q14 39 28 43 T64 42 V64 H0Z" fill="#0b3550"/><path d="M0 50 Q18 46 34 50 T64 49 V64 H0Z" fill="#041a2b"/></svg>
+                <span class="thumb-name">深海信号.webp</span>
+              </a>
+              <a class="thumb" href="#" aria-label="窗边的光.jpg">
+                <svg viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="t3" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f3e6d6"/><stop offset="1" stop-color="#dab998"/></linearGradient></defs><rect width="64" height="64" fill="url(#t3)"/><circle cx="48" cy="16" r="8" fill="#f2b77c"/><path d="M18 52 V27 A13 13 0 0 1 44 27 V52 Z" fill="#c97a52"/><path d="M25 52 V29 A7 7 0 0 1 39 29 V52 Z" fill="#a95e3f"/></svg>
+                <span class="thumb-name">窗边的光.jpg</span>
+              </a>
+              <a class="thumb" href="#" aria-label="极光备忘录.png">
+                <svg viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="t4" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#050e12"/><stop offset="1" stop-color="#0a1c20"/></linearGradient></defs><rect width="64" height="64" fill="url(#t4)"/><path d="M-4 26 C14 6 24 42 40 18 S58 32 68 22" fill="none" stroke="#7FE0C4" stroke-width="7" stroke-opacity=".45" stroke-linecap="round"/><path d="M-4 35 C18 16 32 50 50 26 S62 38 68 32" fill="none" stroke="#FAB283" stroke-width="5" stroke-opacity=".5" stroke-linecap="round"/><path d="M0 54 L14 46 L27 54 L42 44 L54 55 L64 50 V64 H0Z" fill="#020607"/></svg>
+                <span class="thumb-name">极光备忘录.png</span>
+              </a>
+              <a class="thumb" href="#" aria-label="旧城夜色.jpg">
+                <svg viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="t5" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#08131d"/><stop offset=".7" stop-color="#274b60"/><stop offset="1" stop-color="#0a1620"/></linearGradient></defs><rect width="64" height="64" fill="url(#t5)"/><circle cx="15" cy="15" r="4" fill="#f3ead7" opacity=".8"/><path d="M0 48 V38 H10 V30 H18 V42 H27 V26 H36 V40 H45 V32 H54 V46 H64 V64 H0Z" fill="#0a141c"/><g fill="#ffd38a" opacity=".8"><rect x="30" y="31" width="2" height="2"/><rect x="49" y="36" width="2" height="2"/><rect x="12" y="33" width="2" height="2"/></g></svg>
+                <span class="thumb-name">旧城夜色.jpg</span>
+              </a>
+              <a class="thumb" href="#" aria-label="抽象练习 07.png">
+                <svg viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="t6" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#191733"/><stop offset="1" stop-color="#3a2145"/></linearGradient></defs><rect width="64" height="64" fill="url(#t6)"/><rect x="8" y="10" width="34" height="30" rx="8" fill="#ffb37a" opacity=".8"/><rect x="24" y="24" width="30" height="26" rx="8" fill="#7c6cf0" opacity=".6"/><circle cx="45" cy="19" r="10" fill="#56b6c2" opacity=".55"/></svg>
+                <span class="thumb-name">抽象练习 07.png</span>
+              </a>
+            </div>
+          </section>
+
+          <section aria-labelledby="heatmap-title">
+            <div class="section-head">
+              <h2 id="heatmap-title"><strong>26</strong> 次文件与图片更新 · 2026 年</h2>
+            </div>
+            <div class="heatmap-layout">
+              <div class="heatmap-card">
+                <div class="heatmap-months" id="heatmapMonths"></div>
+                <div class="heatmap-wrap">
+                  <div class="heatmap-days"><span></span><span>一</span><span></span><span>三</span><span></span><span>五</span><span></span></div>
+                  <div class="heatmap" id="heatmap" role="img" aria-label="2026 年文件与图片更新热力图"></div>
+                </div>
+                <div class="heatmap-legend">
+                  <span>上传图片、编辑和创建文档都会计入活动</span>
+                  <span class="legend">少 <span class="cell"></span><span class="cell l1"></span><span class="cell l2"></span><span class="cell l3"></span><span class="cell l4"></span> 多</span>
+                </div>
+              </div>
+              <nav class="year-nav" aria-label="年份切换">
+                <span class="year-btn active">2026</span>
+                <span class="year-btn">2025</span>
+              </nav>
+            </div>
+          </section>
+
+          <section aria-labelledby="activity-title">
+            <div class="section-head"><h2 id="activity-title">活动记录</h2></div>
+            <div class="activity-month"><h3>2026 年 12 月</h3><span class="line"></span></div>
+            <div class="activity-block">
+              <div class="timeline-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/></svg></div>
+              <div>
+                <div class="activity-title">记录了 4 项活动</div>
+                <ul class="activity-list">
+                  <li class="activity-item"><a class="activity-link" href="#"><span class="kind-dot image"></span><span>深海信号.webp</span></a><span class="activity-kind"><span class="kind-dot image"></span>图片 · 加入「壁纸」</span><span class="activity-date">12 月 19 日</span></li>
+                  <li class="activity-item"><a class="activity-link" href="#"><span class="kind-dot image"></span><span>余晖山脊.jpg</span></a><span class="activity-kind"><span class="kind-dot image"></span>图片 · 上传图片</span><span class="activity-date">12 月 19 日</span></li>
+                  <li class="activity-item"><a class="activity-link" href="#"><span class="kind-dot"></span><span>Nexora 产品笔记.md</span></a><span class="activity-kind"><span class="kind-dot"></span>Markdown · 第 2 版</span><span class="activity-date">12 月 18 日</span></li>
+                </ul>
+              </div>
+            </div>
+          </section>
+        </div>
+      </div>
+
+      <div class="callout" style="top: 304px;">
+        <div class="callout-title">最近图片 · 缩略图</div>
+        <p class="callout-text">单行 6 列紧凑缩略图，悬停显示文件名并轻微放大，点击直接进入图片库预览。</p>
+        <span class="callout-size">约 64 × 64 px · 圆角 10px · 间距 8px</span>
+      </div>
+    </div>
+
+    <div class="spec-notes">
+      <div class="spec-note"><span class="spec-index">1</span><span><b>模块调整：</b>最近图片由大卡片改为缩略图条，单张约 64×64，高度从约 260px 降到约 64px；不展示多余文字，只在悬停时显示文件名。</span></div>
+      <div class="spec-note"><span class="spec-index">2</span><span><b>位置与上下文：</b>保持现有概览结构不变——最近文件 → 最近图片 → 热力图（含图片上传）→ 活动记录（含图片库变更）。</span></div>
+    </div>
+  </div>
+
+  <script>
+    const heatmap = document.getElementById("heatmap");
+    const months = document.getElementById("heatmapMonths");
+    const year = 2026;
+    const firstDay = new Date(year, 0, 1);
+    const lastDay = new Date(year, 11, 31);
+    const start = new Date(firstDay);
+    start.setDate(start.getDate() - start.getDay());
+    const totalDays = Math.round((lastDay.getTime() - start.getTime()) / 86400000) + 1;
+    const weeks = Math.ceil(totalDays / 7);
+    function dayKey(date) { return date.getFullYear() + "-" + String(date.getMonth() + 1).padStart(2, "0") + "-" + String(date.getDate()).padStart(2, "0"); }
+    const active = { "2026-12-19": 4, "2026-12-18": 2, "2026-12-16": 3, "2026-12-14": 1, "2026-12-10": 2, "2026-12-08": 1, "2026-12-03": 3, "2026-11-28": 1, "2026-11-24": 2, "2026-11-19": 1, "2026-11-12": 2, "2026-11-06": 1, "2026-10-30": 2, "2026-10-22": 1, "2026-10-15": 3, "2026-10-09": 1, "2026-10-02": 2, "2026-09-24": 1, "2026-09-18": 2, "2026-09-10": 1, "2026-09-04": 2, "2026-08-27": 1, "2026-08-19": 2, "2026-08-13": 1, "2026-08-05": 2, "2026-07-29": 1, "2026-07-21": 2, "2026-07-14": 1, "2026-07-07": 2, "2026-06-30": 1, "2026-06-22": 2, "2026-06-15": 1, "2026-06-08": 2, "2026-06-01": 1, "2026-05-25": 2, "2026-05-18": 1, "2026-05-11": 2, "2026-05-04": 1, "2026-04-27": 2, "2026-04-20": 1, "2026-04-13": 2, "2026-04-06": 1, "2026-03-30": 2, "2026-03-23": 1, "2026-03-16": 2, "2026-03-09": 1, "2026-03-02": 2, "2026-02-23": 1, "2026-02-16": 2, "2026-02-09": 1, "2026-02-02": 2, "2026-01-26": 1, "2026-01-19": 2, "2026-01-12": 1, "2026-01-05": 2 };
+    let lastMonth = -1;
+    const labels = [];
+    for (let month = 0; month < 12; month += 1) {
+      const firstOfMonth = new Date(year, month, 1);
+      const column = Math.floor((firstOfMonth.getTime() - start.getTime()) / (7 * 86400000));
+      if (column === lastMonth) continue;
+      lastMonth = column;
+      labels.push(`<span style="grid-column-start:${column + 1}">${month + 1} 月</span>`);
+    }
+    months.innerHTML = labels.join("");
+    const cells = [];
+    for (let index = 0; index < weeks * 7; index += 1) {
+      const date = new Date(start);
+      date.setDate(start.getDate() + index);
+      const inYear = date.getFullYear() === year;
+      const count = inYear ? (active[dayKey(date)] || 0) : 0;
+      const level = count === 0 ? 0 : count === 1 ? 1 : count === 2 ? 2 : count <= 4 ? 3 : 4;
+      cells.push(`<span class="cell${level ? " l" + level : ""}" title="${inYear ? dayKey(date) + "：" + count + " 次更新" : ""}" style="grid-column:${Math.floor(index / 7) + 1};grid-row:${(index % 7) + 1}"></span>`);
+    }
+    heatmap.innerHTML = cells.join("");
+  </script>
+</body>
+</html>

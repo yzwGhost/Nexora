@@ -21,7 +21,7 @@ test("image library schema and migration add categories and per-image metadata",
   assert.match(migration, /ALTER TABLE `documents` ADD `image_category_id`/);
   assert.match(migration, /ALTER TABLE `documents` ADD `image_favorite`/);
   assert.match(migration, /ALTER TABLE `documents` ADD `image_note`/);
-  assert.equal(journal.entries.at(-1).tag, "0006_image_library");
+  assert.ok(journal.entries.some((entry) => entry.tag === "0006_image_library"));
 });
 
 test("image library service scopes queries to the authenticated user and validates ownership", async () => {
@@ -50,7 +50,7 @@ test("image library APIs require a session and return no-store responses", async
   for (const route of [listRoute, categoryRoute, updateRoute]) assert.match(route, /requireRouteUser/);
   assert.match(listRoute, /Cache-Control/);
   assert.match(listRoute, /no-store/);
-  assert.match(listRoute, /listImageLibrary\(user\.id\)/);
+  assert.match(listRoute, /listImageLibrary\(user\.id, limit\)/);
   assert.match(categoryRoute, /createImageCategory\(user\.id/);
   assert.match(categoryRoute, /ImageLibraryConflictError/);
   assert.match(updateRoute, /updateImage\(user\.id, imageId/);

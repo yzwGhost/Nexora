@@ -8,6 +8,8 @@ import {
 } from "drizzle-orm/sqlite-core";
 
 export const documentKinds = ["markdown", "pdf", "image"] as const;
+export const documentLibraries = ["files", "images"] as const;
+export type DocumentLibrary = (typeof documentLibraries)[number];
 
 export const users = sqliteTable(
   "users",
@@ -81,6 +83,7 @@ export const documents = sqliteTable(
     kind: text("kind", { enum: documentKinds }).notNull(),
     mimeType: text("mime_type").notNull(),
     sizeBytes: integer("size_bytes").notNull(),
+    library: text("library", { enum: documentLibraries }).notNull().default("files"),
     imageCategoryId: text("image_category_id").references(() => imageCategories.id, { onDelete: "set null" }),
     imageFavorite: integer("image_favorite", { mode: "boolean" }).notNull().default(false),
     imageNote: text("image_note").notNull().default(""),
@@ -97,6 +100,26 @@ export const documents = sqliteTable(
     index("documents_user_active_updated_index").on(table.userId, table.deletedAt, table.updatedAt),
     index("documents_user_image_index").on(table.userId, table.kind, table.deletedAt, table.updatedAt),
   ],
+);
+
+export const imageActivityActions = ["category", "favorite", "note"] as const;
+
+export const imageActivities = sqliteTable(
+  "image_activities",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    documentId: text("document_id")
+      .notNull()
+      .references(() => documents.id, { onDelete: "cascade" }),
+    documentName: text("document_name").notNull(),
+    action: text("action", { enum: imageActivityActions }).notNull(),
+    detail: text("detail").notNull().default(""),
+    createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
+  },
+  (table) => [index("image_activities_user_created_index").on(table.userId, table.createdAt)],
 );
 
 export const documentVersions = sqliteTable(
@@ -130,6 +153,7 @@ export const uploadIntents = sqliteTable(
     kind: text("kind", { enum: documentKinds }).notNull(),
     mimeType: text("mime_type").notNull(),
     sizeBytes: integer("size_bytes").notNull(),
+    library: text("library", { enum: documentLibraries }).notNull().default("files"),
     expectedObjectKey: text("expected_object_key").notNull(),
     expiresAt: integer("expires_at", { mode: "timestamp_ms" }).notNull(),
     createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),

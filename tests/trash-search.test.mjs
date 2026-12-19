@@ -53,7 +53,7 @@ test("searches names and Markdown text with FTS5 trigram and short-query fallbac
 
   assert.match(search, /name LIKE \? ESCAPE/);
   assert.doesNotMatch(search, /markdown_fts|markdown_search|plain_text|SEARCH_FTS_MIN_LENGTH/);
-  assert.match(search, /documents WHERE user_id = \? AND deleted_at IS NULL AND name LIKE \? ESCAPE/);
+  assert.match(search, /documents WHERE user_id = \? AND deleted_at IS NULL AND library = 'files' AND name LIKE \? ESCAPE/);
   assert.match(route, /requireRouteUser/);
   assert.match(migration, /USING fts5/);
   assert.match(migration, /tokenize='trigram'/);

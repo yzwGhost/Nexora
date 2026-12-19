@@ -3,7 +3,7 @@ import "server-only";
 import { and, eq, gt } from "drizzle-orm";
 
 import { createDatabase } from "@/lib/db/client";
-import { documentVersions, documents, uploadIntents } from "@/lib/db/schema";
+import { documentVersions, documents, uploadIntents, type DocumentLibrary } from "@/lib/db/schema";
 import { ALLOWED_MIME_TYPES, buildObjectKey, createUploadCredentialForKey, getStoredObjectBytes, getStoredObjectMetadata, MAX_UPLOAD_BYTES, UPLOAD_TOKEN_TTL_SECONDS } from "@/lib/kodo/client";
 import { assertNameIsAvailable, assertParentIsAvailable } from "@/lib/metadata/service";
 import { invalidateOverviewCache } from "@/lib/overview/service";
@@ -18,13 +18,14 @@ const acceptedFiles = {
 } as const;
 
 type AcceptedMimeType = keyof typeof acceptedFiles;
-type UploadInput = { name: unknown; parentId?: unknown; mimeType: unknown; sizeBytes: unknown };
+type UploadInput = { name: unknown; parentId?: unknown; mimeType: unknown; sizeBytes: unknown; library?: unknown };
 type ValidUploadInput = {
   name: string;
   parentId: string | null;
   mimeType: AcceptedMimeType;
   sizeBytes: number;
   kind: (typeof acceptedFiles)[AcceptedMimeType]["kind"];
+  library: DocumentLibrary;
 };
 
 export class UploadValidationError extends Error {}
@@ -74,14 +75,18 @@ export function validateUploadInput(input: UploadInput): ValidUploadInput {
   if (!ALLOWED_MIME_TYPES.includes(input.mimeType as (typeof ALLOWED_MIME_TYPES)[number])) throw new UploadValidationError("不支持的文件类型。");
   const accepted = acceptedFiles[input.mimeType as AcceptedMimeType];
   if (!accepted || !accepted.extensions.includes(fileExtension(input.name) as never)) throw new UploadValidationError("文件扩展名与类型不匹配。");
-  return { kind: accepted.kind, mimeType: input.mimeType as AcceptedMimeType, name: input.name.trim(), parentId: input.parentId ?? null, sizeBytes: input.sizeBytes };
+  const library = input.library === undefined ? "files" : input.library;
+  if (library !== "files" && library !== "images") throw new UploadValidationError("文件库类型无效。");
+  if (library === "images" && accepted.kind !== "image") throw new UploadValidationError("图片库仅支持上传图片。");
+  if (library === "images" && input.parentId !== undefined && input.parentId !== null) throw new UploadValidationError("图片库不支持文件夹。");
+  return { kind: accepted.kind, library, mimeType: input.mimeType as AcceptedMimeType, name: input.name.trim(), parentId: input.parentId ?? null, sizeBytes: input.sizeBytes };
 }
 
 export async function createUploadIntent(userId: string, input: UploadInput) {
   const upload = validateUploadInput(input);
   if (!upload.name || /[\\/\u0000]/.test(upload.name) || upload.name.length > 255) throw new UploadValidationError("文件名无效。");
   await assertParentIsAvailable(userId, upload.parentId);
-  await assertNameIsAvailable(userId, upload.name, upload.parentId);
+  await assertNameIsAvailable(userId, upload.name, upload.parentId, undefined, upload.library);
 
   const documentId = crypto.randomUUID();
   const intentId = crypto.randomUUID();
@@ -89,7 +94,7 @@ export async function createUploadIntent(userId: string, input: UploadInput) {
   const credential = createUploadCredentialForKey({ key: expectedObjectKey, mimeType: upload.mimeType, sizeBytes: upload.sizeBytes });
   const now = new Date();
   const expiresAt = new Date(now.getTime() + UPLOAD_TOKEN_TTL_SECONDS * 1000);
-  await createDatabase().insert(uploadIntents).values({ createdAt: now, documentId, expectedObjectKey, expiresAt, folderId: upload.parentId, id: intentId, kind: upload.kind, mimeType: upload.mimeType, name: upload.name, sizeBytes: upload.sizeBytes, userId });
+  await createDatabase().insert(uploadIntents).values({ createdAt: now, documentId, expectedObjectKey, expiresAt, folderId: upload.parentId, id: intentId, kind: upload.kind, library: upload.library, mimeType: upload.mimeType, name: upload.name, sizeBytes: upload.sizeBytes, userId });
   return { credential, intentId };
 }
 
@@ -107,11 +112,11 @@ export async function completeUploadIntent(userId: string, input: { intentId: un
   if (storedObject.sizeBytes !== intent.sizeBytes || !isStoredMimeTypeCompatible(intent.mimeType, storedObject.mimeType)) throw new UploadConflictError("已上传文件与预期信息不匹配。");
   if (intent.mimeType === "text/markdown") await validateStoredMarkdown(intent.expectedObjectKey, intent.sizeBytes);
   await assertParentIsAvailable(userId, intent.folderId);
-  await assertNameIsAvailable(userId, intent.name, intent.folderId);
+  await assertNameIsAvailable(userId, intent.name, intent.folderId, undefined, intent.library);
 
   const now = new Date();
   const versionId = crypto.randomUUID();
-  const document = { createdAt: now, currentVersionId: null, deletedAt: null, folderId: intent.folderId, id: intent.documentId, kind: intent.kind, mimeType: intent.mimeType, name: intent.name, sizeBytes: intent.sizeBytes, updatedAt: now, userId };
+  const document = { createdAt: now, currentVersionId: null, deletedAt: null, folderId: intent.folderId, id: intent.documentId, kind: intent.kind, library: intent.library, mimeType: intent.mimeType, name: intent.name, sizeBytes: intent.sizeBytes, updatedAt: now, userId };
   await database.transaction(async (transaction) => {
     await transaction.insert(documents).values(document);
     await transaction.insert(documentVersions).values({ contentHash: null, createdAt: now, documentId: document.id, id: versionId, sizeBytes: intent.sizeBytes, storageKey: intent.expectedObjectKey, versionNumber: 1 });

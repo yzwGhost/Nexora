@@ -476,7 +476,7 @@ export function ImagesView() {
     const total = position.total;
     setUploading({ index, name: file.name, progress: 0, total });
     const intentResponse = await fetch("/api/uploads", {
-      body: JSON.stringify({ mimeType, name: file.name, sizeBytes: file.size }),
+      body: JSON.stringify({ library: "images", mimeType, name: file.name, sizeBytes: file.size }),
       headers: { "Content-Type": "application/json" },
       method: "POST",
     });

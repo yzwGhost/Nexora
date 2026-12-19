@@ -9,12 +9,16 @@ export type OverviewDocument = {
   updatedAt: string;
 };
 
+export type OverviewActivityAction = "update" | "category" | "favorite" | "note";
+
 export type OverviewActivity = {
   id: string;
   documentId: string;
   documentName: string;
   documentKind: OverviewDocumentKind;
   versionNumber: number;
+  action: OverviewActivityAction;
+  detail: string;
   createdAt: string;
 };
 

@@ -25,7 +25,7 @@ export async function searchWorkspace(userId: string, rawQuery: string) {
   const pattern = `%${escapedQuery}%`;
   const [folderResult, nameResult] = await Promise.all([
     client.execute({ args: [userId, pattern], sql: "SELECT id, name, parent_id FROM folders WHERE user_id = ? AND deleted_at IS NULL AND name LIKE ? ESCAPE '\\' ORDER BY name LIMIT 50" }),
-    client.execute({ args: [userId, pattern], sql: "SELECT id, name, kind, mime_type, size_bytes, updated_at, folder_id FROM documents WHERE user_id = ? AND deleted_at IS NULL AND name LIKE ? ESCAPE '\\' ORDER BY name LIMIT 50" }),
+    client.execute({ args: [userId, pattern], sql: "SELECT id, name, kind, mime_type, size_bytes, updated_at, folder_id FROM documents WHERE user_id = ? AND deleted_at IS NULL AND library = 'files' AND name LIKE ? ESCAPE '\\' ORDER BY name LIMIT 50" }),
   ]);
   const folders: SearchFolder[] = folderResult.rows.map((row) => ({ id: String(row.id), name: String(row.name), parentId: row.parent_id ? String(row.parent_id) : null }));
   const documents: SearchDocument[] = nameResult.rows.map((row) => ({

@@ -3,7 +3,7 @@ import "server-only";
 import { and, desc, eq, inArray, isNotNull, isNull, lt, ne } from "drizzle-orm";
 
 import { createDatabase } from "@/lib/db/client";
-import { documentKinds, documentVersions, documents, folders, storageCleanupQueue } from "@/lib/db/schema";
+import { documentKinds, documentVersions, documents, folders, storageCleanupQueue, type DocumentLibrary } from "@/lib/db/schema";
 import { invalidateOverviewCache } from "@/lib/overview/service";
 
 export class MetadataConflictError extends Error {}
@@ -14,7 +14,7 @@ type FolderInput = { name: string; parentId?: string | null };
 type DocumentInput = FolderInput & { kind: (typeof documentKinds)[number]; mimeType?: string; sizeBytes?: number };
 
 const activeFolderScope = (userId: string) => and(eq(folders.userId, userId), isNull(folders.deletedAt));
-const activeDocumentScope = (userId: string) => and(eq(documents.userId, userId), isNull(documents.deletedAt));
+const activeDocumentScope = (userId: string, library: DocumentLibrary = "files") => and(eq(documents.userId, userId), eq(documents.library, library), isNull(documents.deletedAt));
 
 function normaliseName(name: string) {
   const value = name.trim();
@@ -34,12 +34,12 @@ export async function assertParentIsAvailable(userId: string, parentId: string |
   if (parentId) await getActiveFolder(userId, parentId);
 }
 
-export async function assertNameIsAvailable(userId: string, name: string, parentId: string | null | undefined, excludeId?: string) {
+export async function assertNameIsAvailable(userId: string, name: string, parentId: string | null | undefined, excludeId?: string, library: DocumentLibrary = "files") {
   const database = createDatabase();
   const parentFilter = parentId ? eq(folders.parentId, parentId) : isNull(folders.parentId);
   const documentParentFilter = parentId ? eq(documents.folderId, parentId) : isNull(documents.folderId);
-  const [documentMatch] = await database.select({ id: documents.id }).from(documents).where(and(activeDocumentScope(userId), documentParentFilter, eq(documents.name, name), excludeId ? ne(documents.id, excludeId) : undefined)).limit(1);
-  const [sameFolderName] = await database.select({ id: folders.id }).from(folders).where(and(activeFolderScope(userId), parentFilter, eq(folders.name, name), excludeId ? ne(folders.id, excludeId) : undefined)).limit(1);
+  const [documentMatch] = await database.select({ id: documents.id }).from(documents).where(and(activeDocumentScope(userId, library), documentParentFilter, eq(documents.name, name), excludeId ? ne(documents.id, excludeId) : undefined)).limit(1);
+  const [sameFolderName] = library === "files" ? await database.select({ id: folders.id }).from(folders).where(and(activeFolderScope(userId), parentFilter, eq(folders.name, name), excludeId ? ne(folders.id, excludeId) : undefined)).limit(1) : [undefined];
   if (documentMatch || sameFolderName) throw new MetadataConflictError("同一文件夹内名称必须唯一。");
 }
 
@@ -127,7 +127,7 @@ export async function softDeleteFolder(userId: string, folderId: string) {
 }
 
 export async function softDeleteDocument(userId: string, documentId: string) {
-  const result = await createDatabase().update(documents).set({ deletedAt: new Date(), updatedAt: new Date() }).where(and(activeDocumentScope(userId), eq(documents.id, documentId)));
+  const result = await createDatabase().update(documents).set({ deletedAt: new Date(), updatedAt: new Date() }).where(and(eq(documents.userId, userId), isNull(documents.deletedAt), eq(documents.id, documentId)));
   if (result.rowsAffected === 0) throw new MetadataNotFoundError("文档不存在。");
   invalidateOverviewCache(userId);
 }
@@ -201,12 +201,12 @@ async function getDeletedFolder(userId: string, folderId: string) {
 
 export async function restoreDocument(userId: string, documentId: string) {
   const document = await getDeletedDocument(userId, documentId);
-  let destinationFolderId = document.folderId;
+  let destinationFolderId = document.library === "images" ? null : document.folderId;
   if (destinationFolderId) {
     const [parent] = await createDatabase().select().from(folders).where(and(eq(folders.id, destinationFolderId), eq(folders.userId, userId), isNull(folders.deletedAt))).limit(1);
     if (!parent) destinationFolderId = null;
   }
-  await assertNameIsAvailable(userId, document.name, destinationFolderId, document.id);
+  await assertNameIsAvailable(userId, document.name, destinationFolderId, document.id, document.library);
   const now = new Date();
   await createDatabase().update(documents).set({ deletedAt: null, folderId: destinationFolderId, updatedAt: now }).where(and(eq(documents.id, documentId), eq(documents.userId, userId)));
   invalidateOverviewCache(userId);

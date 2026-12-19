@@ -6,6 +6,7 @@ import { ArrowRight, Camera, FilePlus2, History, Pencil } from "lucide-react";
 
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { useWorkspaceAccount } from "@/components/workspace/account-context";
+import { RecentImages } from "@/components/workspace/recent-images";
 import { StorageUsageSummary } from "@/components/workspace/storage-usage-summary";
 import { createAvatarDataUrl } from "@/lib/account/avatar";
 import type { OverviewActivity, OverviewActivityDay, OverviewData, OverviewDocumentKind } from "@/lib/overview/types";
@@ -60,6 +61,13 @@ function formatMonthDay(iso: string) {
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return "—";
   return `${date.getMonth() + 1} 月 ${date.getDate()} 日`;
+}
+
+function formatActivityAction(activity: OverviewActivity) {
+  if (activity.action === "update") {
+    return activity.documentKind === "image" && activity.versionNumber === 1 ? "上传图片" : `第 ${activity.versionNumber} 版`;
+  }
+  return activity.detail || "更新";
 }
 
 type Heatmap = {
@@ -267,10 +275,12 @@ export function OverviewView({ data }: { data: OverviewData }) {
             )}
           </section>
 
+          <RecentImages />
+
           <section aria-labelledby="overview-heatmap-heading">
             <div className="mb-3 flex items-center justify-between gap-4">
               <h2 className="m-0 text-base font-semibold text-text-primary" id="overview-heatmap-heading">
-                <strong className="font-semibold">{data.activityTotal}</strong> 次文件更新 · {data.activityYear} 年
+                <strong className="font-semibold">{data.activityTotal}</strong> 次文件与图片更新 · {data.activityYear} 年
               </h2>
             </div>
             <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_96px]">
@@ -282,7 +292,7 @@ export function OverviewView({ data }: { data: OverviewData }) {
                         <span key={`${month.label}-${month.column}`} style={{ gridColumnStart: month.column + 1 }}>{month.label}</span>
                       ))}
                     </div>
-                    <div aria-label={`${data.activityYear} 年文件更新热力图`} className="overview-heatmap" role="img" style={{ "--heatmap-weeks": heatmap.weeks } as CSSProperties}>
+                    <div aria-label={`${data.activityYear} 年文件与图片更新热力图`} className="overview-heatmap" role="img" style={{ "--heatmap-weeks": heatmap.weeks } as CSSProperties}>
                       <span aria-hidden="true" className="overview-heatmap-day" style={{ gridColumn: 1, gridRow: 2 }}>一</span>
                       <span aria-hidden="true" className="overview-heatmap-day" style={{ gridColumn: 1, gridRow: 4 }}>三</span>
                       <span aria-hidden="true" className="overview-heatmap-day" style={{ gridColumn: 1, gridRow: 6 }}>五</span>
@@ -296,7 +306,7 @@ export function OverviewView({ data }: { data: OverviewData }) {
                       ))}
                     </div>
                     <div className="mt-3 flex items-center justify-between gap-6 text-[10.5px] text-text-muted">
-                      <span>上传、编辑和创建文档都会计入活动</span>
+                      <span>上传图片、编辑和创建文档都会计入活动</span>
                       <span className="inline-flex items-center gap-1">
                         少
                         <span aria-hidden="true" className="overview-heatmap-cell" />
@@ -347,20 +357,20 @@ export function OverviewView({ data }: { data: OverviewData }) {
                         </span>
                       </div>
                       <div className="min-w-0 pt-0.5">
-                        <div className="mb-2.5 text-[13.5px] font-semibold text-text-primary">更新了 {group.items.length} 个文件</div>
+                        <div className="mb-2.5 text-[13.5px] font-semibold text-text-primary">记录了 {group.items.length} 项活动</div>
                         <ul className="m-0 flex list-none flex-col gap-1 p-0">
                           {group.items.map((activity) => (
                             <li className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 pl-4 text-[12.5px] sm:grid-cols-[minmax(0,1fr)_auto_68px]" key={activity.id}>
                               <Link
                                 className="flex min-w-0 items-center gap-2 text-left font-medium text-text-link hover:underline"
-                                href={`/files/${encodeURIComponent(activity.documentId)}`}
+                                href={activity.documentKind === "image" ? `/images?image=${encodeURIComponent(activity.documentId)}` : `/files/${encodeURIComponent(activity.documentId)}`}
                               >
                                 <span aria-hidden="true" className={cn("size-2 shrink-0 rounded-full", KIND_DOT[activity.documentKind])} />
                                 <span className="truncate">{activity.documentName}</span>
                               </Link>
                               <span className="inline-flex items-center gap-1.5 text-[11.5px] whitespace-nowrap text-text-muted">
                                 <span aria-hidden="true" className={cn("size-2 rounded-full", KIND_DOT[activity.documentKind])} />
-                                {KIND_LABEL[activity.documentKind]} · 第 {activity.versionNumber} 版
+                                {KIND_LABEL[activity.documentKind]} · {formatActivityAction(activity)}
                               </span>
                               <span className="col-start-2 row-start-2 text-right text-[11.5px] whitespace-nowrap text-text-muted sm:col-start-3 sm:row-start-1">
                                 {formatMonthDay(activity.createdAt)}

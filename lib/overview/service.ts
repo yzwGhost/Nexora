@@ -3,8 +3,8 @@ import "server-only";
 import { and, desc, eq, gte, isNull, lt, sql } from "drizzle-orm";
 
 import { createDatabase } from "@/lib/db/client";
-import { documentVersions, documents, folders } from "@/lib/db/schema";
-import type { OverviewActivityDay, OverviewData } from "@/lib/overview/types";
+import { documentVersions, documents, folders, imageActivities } from "@/lib/db/schema";
+import type { OverviewActivity, OverviewActivityDay, OverviewData } from "@/lib/overview/types";
 
 const OVERVIEW_CACHE_TTL_MS = 30_000;
 
@@ -61,16 +61,17 @@ async function loadOverviewData(userId: string, requestedYear: number | undefine
   const nowMs = Date.now();
   const currentYear = new Date().getFullYear();
   const activityYear = normaliseYear(requestedYear);
-  const activeDocumentScope = and(eq(documents.userId, userId), isNull(documents.deletedAt));
+  const activeDocumentScope = and(eq(documents.userId, userId), eq(documents.library, "files"), isNull(documents.deletedAt));
+  const activityScope = and(eq(documents.userId, userId), isNull(documents.deletedAt));
   const yearStart = new Date(activityYear, 0, 1);
   const yearEnd = new Date(activityYear + 1, 0, 1);
 
-  const [countRow, recentDocumentRows, activityRows, folderRows, yearActivityRows, rangeRow] = await Promise.all([
+  const [countRow, recentDocumentRows, activityRows, imageActivityRows, folderRows, yearActivityRows, rangeRow] = await Promise.all([
     database.get<{ active_sessions: number; markdown_documents: number; total_documents: number; folder_count: number }>(sql`
       select
         (select count(*) from sessions where user_id = ${userId} and expires_at > ${nowMs}) as active_sessions,
-        (select count(*) from documents where user_id = ${userId} and deleted_at is null and kind = 'markdown') as markdown_documents,
-        (select count(*) from documents where user_id = ${userId} and deleted_at is null) as total_documents,
+        (select count(*) from documents where user_id = ${userId} and deleted_at is null and library = 'files' and kind = 'markdown') as markdown_documents,
+        (select count(*) from documents where user_id = ${userId} and deleted_at is null and library = 'files') as total_documents,
         (select count(*) from folders where user_id = ${userId} and deleted_at is null) as folder_count
     `),
     database
@@ -90,8 +91,22 @@ async function loadOverviewData(userId: string, requestedYear: number | undefine
       })
       .from(documentVersions)
       .innerJoin(documents, eq(documentVersions.documentId, documents.id))
-      .where(activeDocumentScope)
+      .where(activityScope)
       .orderBy(desc(documentVersions.createdAt))
+      .limit(30),
+    database
+      .select({
+        action: imageActivities.action,
+        createdAt: imageActivities.createdAt,
+        detail: imageActivities.detail,
+        documentId: imageActivities.documentId,
+        documentName: imageActivities.documentName,
+        id: imageActivities.id,
+      })
+      .from(imageActivities)
+      .innerJoin(documents, eq(imageActivities.documentId, documents.id))
+      .where(and(eq(imageActivities.userId, userId), eq(documents.userId, userId), isNull(documents.deletedAt)))
+      .orderBy(desc(imageActivities.createdAt))
       .limit(30),
     database
       .select({ id: folders.id, name: folders.name, parentId: folders.parentId })
@@ -101,7 +116,7 @@ async function loadOverviewData(userId: string, requestedYear: number | undefine
       .select({ createdAt: documentVersions.createdAt })
       .from(documentVersions)
       .innerJoin(documents, eq(documentVersions.documentId, documents.id))
-      .where(and(activeDocumentScope, gte(documentVersions.createdAt, yearStart), lt(documentVersions.createdAt, yearEnd))),
+      .where(and(activityScope, gte(documentVersions.createdAt, yearStart), lt(documentVersions.createdAt, yearEnd))),
     database.get<{ first_version_at: number | null }>(sql`
       select min(document_versions.created_at) as first_version_at
       from document_versions
@@ -120,6 +135,32 @@ async function loadOverviewData(userId: string, requestedYear: number | undefine
     updatedAt: document.updatedAt.toISOString(),
   }));
 
+  const activities: OverviewActivity[] = [
+    ...activityRows.map((activity) => ({
+      action: "update" as const,
+      createdAt: activity.createdAt,
+      detail: "",
+      documentId: activity.documentId,
+      documentKind: activity.documentKind,
+      documentName: activity.documentName,
+      id: activity.id,
+      versionNumber: activity.versionNumber,
+    })),
+    ...imageActivityRows.map((activity) => ({
+      action: activity.action,
+      createdAt: activity.createdAt,
+      detail: activity.detail,
+      documentId: activity.documentId,
+      documentKind: "image" as const,
+      documentName: activity.documentName,
+      id: activity.id,
+      versionNumber: 0,
+    })),
+  ]
+    .sort((left, right) => right.createdAt.getTime() - left.createdAt.getTime())
+    .slice(0, 30)
+    .map((activity) => ({ ...activity, createdAt: activity.createdAt.toISOString() }));
+
   const dayCounts = new Map<string, number>();
   for (const row of yearActivityRows) {
     const key = toDateKey(row.createdAt);
@@ -137,14 +178,7 @@ async function loadOverviewData(userId: string, requestedYear: number | undefine
   for (let year = currentYear; year >= earliestYear; year -= 1) availableYears.push(year);
 
   return {
-    activities: activityRows.map((activity) => ({
-      createdAt: activity.createdAt.toISOString(),
-      documentId: activity.documentId,
-      documentKind: activity.documentKind,
-      documentName: activity.documentName,
-      id: activity.id,
-      versionNumber: activity.versionNumber,
-    })),
+    activities,
     activeSessions: Number(countRow?.active_sessions ?? 0),
     activityDays,
     activityTotal,
