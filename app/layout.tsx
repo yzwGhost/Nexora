@@ -6,8 +6,8 @@ import "./globals.css";
 import { TooltipProvider } from "@/components/ui/tooltip";
 
 export const metadata: Metadata = {
-  title: "Nexora",
-  description: "个人数字工作空间",
+  title: "Nexora · 个人游戏空间",
+  description: "采矿、种植与狩猎，经营属于你的个人游戏空间",
   icons: {
     icon: [
       { url: "/favicon.svg", type: "image/svg+xml" },

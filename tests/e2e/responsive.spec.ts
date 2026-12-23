@@ -7,13 +7,13 @@ const initialPassword = process.env.INITIAL_ADMIN_PASSWORD;
 
 test.use({ screenshot: "off", trace: "off" });
 
-test("keeps workspace layouts within desktop and narrow viewports", async ({ context, page }) => {
+test("keeps game layouts within desktop and narrow viewports", async ({ context, page }) => {
   test.skip(!initialPassword, "Local authentication secrets are required for layout verification.");
   expect((await context.request.post("/api/auth/login", { data: { password: initialPassword, username: "ghost666" } })).status()).toBe(200);
 
   for (const viewport of [{ height: 900, width: 1440 }, { height: 844, width: 390 }]) {
     await page.setViewportSize(viewport);
-    for (const route of ["/", "/files", "/trash"]) {
+    for (const route of ["/", "/warehouse", "/homestead"]) {
       await page.goto(route);
       await expect(page.locator(".float-nav")).toBeVisible();
       const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);

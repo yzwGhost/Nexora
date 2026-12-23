@@ -8,7 +8,7 @@
     "start": "next start --hostname 127.0.0.1 --port 5173",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
-    "test": "node --test tests/brand-assets.test.mjs tests/app-shell.test.mjs tests/authentication.test.mjs tests/database-layer.test.mjs tests/database-migration.test.mjs tests/file-upload.test.mjs tests/kodo-storage.test.mjs tests/metadata.test.mjs tests/remote-database.test.mjs tests/preview.test.mjs tests/editor.test.mjs tests/trash-search.test.mjs tests/delivery.test.mjs tests/storage-usage.test.mjs tests/image-library.test.mjs tests/library-isolation.test.mjs tests/overview-images.test.mjs",
+    "test": "node --test tests/brand-assets.test.mjs tests/app-shell.test.mjs tests/authentication.test.mjs tests/database-layer.test.mjs tests/database-migration.test.mjs tests/remote-database.test.mjs tests/game-space.test.mjs",
     "test:e2e": "playwright test",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate"
@@ -23,17 +23,10 @@
     "cn": "^0.5.2",
     "drizzle-orm": "^0.45.4",
     "lucide-react": "^1.91.0",
-    "motion": "^15.0.3",
     "next": "latest",
-    "pdfjs-dist": "^6.5.438",
-    "proxy-agent": "^8.0.3",
-    "qiniu": "^8.0.1",
     "radix-ui": "^1.8.4",
     "react": "latest",
     "react-dom": "latest",
-    "react-markdown": "^10.1.0",
-    "rehype-highlight": "^7.0.2",
-    "remark-gfm": "^4.0.1",
     "sharp": "^0.35.6"
   },
   "devDependencies": {
