@@ -21,10 +21,10 @@ export default async function LoginPage() {
           <Image alt="Nexora" height={40} priority src="/brand/nexora-logo-dark.svg" unoptimized width={128} />
           <h1 className="mt-5 text-[22px] font-semibold tracking-tight" id="login-heading">
             <GradientText colors={["#EEEEEE", "#FAB283", "#FFC49E", "#EEEEEE"]} animationSpeed={6}>
-              登录个人游戏空间
+              登录个人工作空间
             </GradientText>
           </h1>
-          <CardDescription>使用管理员账号进入你的游戏空间。</CardDescription>
+          <CardDescription>使用管理员账号继续。</CardDescription>
         </CardHeader>
         <CardContent className="px-0">
           <LoginForm />

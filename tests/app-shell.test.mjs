@@ -6,7 +6,7 @@ import test from "node:test";
 const root = path.resolve(import.meta.dirname, "..");
 const readSource = (relativePath) => readFile(path.join(root, relativePath), "utf8");
 
-test("defines the approved Nexora dark design tokens and overview layout", async () => {
+test("defines the approved Nexora dark design tokens", async () => {
   const css = await readSource("app/globals.css");
 
   for (const token of [
@@ -15,31 +15,28 @@ test("defines the approved Nexora dark design tokens and overview layout", async
     "--surface: #141414",
     "--text-primary: #EEEEEE",
     "--border-focus: #FAB283",
-    "--error: #E06C75",
+    "--file-markdown: #9D7CD8",
+    "--syntax-keyword: #9D7CD8",
   ]) {
     assert.match(css, new RegExp(token.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
   }
 
   assert.match(css, /color-scheme:\s*dark/);
   assert.doesNotMatch(css, /prefers-color-scheme:\s*light/);
-  assert.match(css, /\.overview-layout\s*\{[^}]*grid-template-columns:\s*260px minmax\(0, 1fr\)/);
-  assert.match(css, /\.overview-main\s*\{[^}]*flex-direction:\s*column/);
 });
 
-test("renders the game navigation and removes legacy workspace tabs", async () => {
+test("renders the approved brand navigation and keyboard-visible focus treatment", async () => {
   const shell = await readSource("components/workspace/workspace-shell.tsx");
   const css = await readSource("app/globals.css");
 
   assert.match(shell, /nexora-logo-dark\.svg/);
   assert.match(shell, /aria-label="主导航"/);
-  assert.match(shell, /label: "主页"/);
-  assert.match(shell, /label: "仓库"/);
-  assert.match(shell, /label: "家园"/);
-  assert.match(shell, /href: "\/warehouse"/);
-  assert.match(shell, /href: "\/homestead"/);
-  for (const legacy of ["概览", "文件", "图片库", "回收站", "/files", "/images", "/trash"]) {
-    assert.doesNotMatch(shell, new RegExp(legacy.replace("/", "\\/")));
-  }
+  assert.match(shell, /概览/);
+  assert.match(shell, /文件/);
+  assert.match(shell, /图片库/);
+  assert.match(shell, /href: "\/images"/);
+  assert.doesNotMatch(shell, /label: "编辑器"/);
+  assert.doesNotMatch(shell, /label: "预览"/);
   assert.doesNotMatch(shell, /<header className="topbar">/);
   assert.match(css, /\.float-nav\s*\{[^}]*position:\s*fixed/);
   assert.match(css, /\.float-nav\s*\{[^}]*top:\s*16px/);
@@ -53,27 +50,59 @@ test("uses an accessible loader that unmounts without a fixed delay", async () =
   assert.match(shell, /role="status"/);
   assert.match(shell, /aria-live="polite"/);
   assert.match(shell, /nexora-loader\.svg/);
-  assert.match(shell, /正在打开个人游戏空间/);
   assert.match(shell, /window\.addEventListener\("load"/);
   assert.match(shell, /setIsLoading\(false\)/);
   assert.doesNotMatch(shell, /setTimeout\(/);
 });
 
-test("serves the game routes through protected workspace pages", async () => {
-  const layout = await readSource("app/(workspace)/layout.tsx");
-  const home = await readSource("app/(workspace)/page.tsx");
-  const warehouse = await readSource("app/(workspace)/warehouse/page.tsx");
-  const homestead = await readSource("app/(workspace)/homestead/page.tsx");
-  const login = await readSource("app/login/page.tsx");
+test("keeps the files, editor, and preview screens flush below the top bar", async () => {
+  const css = await readSource("app/globals.css");
+  const filesPage = await readSource("app/(workspace)/files/page.tsx");
+  const editorPage = await readSource("app/(workspace)/editor/page.tsx");
+  const documentView = await readSource("components/workspace/document-view.tsx");
+  const workspaceLayout = await readSource("app/(workspace)/layout.tsx");
   const shell = await readSource("components/workspace/workspace-shell.tsx");
 
-  assert.match(layout, /requireCurrentUserCached/);
-  assert.match(layout, /WorkspaceShell/);
-  assert.match(home, /HomeView/);
-  assert.match(home, /getGameState/);
-  assert.match(warehouse, /WarehouseView/);
-  assert.match(homestead, /HomesteadView/);
-  assert.match(login, /登录个人游戏空间/);
+  assert.match(css, /\.workspace-content\s*\{[^}]*padding:\s*0 350px/);
+  assert.match(css, /\.workspace-shell\.is-flush \.workspace-content\s*\{[^}]*padding-top:\s*78px/);
+  assert.match(css, /\.workspace-view--flush\s*\{[^}]*min-height:\s*calc\(100vh - 78px\)/);
+  assert.match(filesPage, /FilesView/);
+  assert.match(editorPage, /DocumentView/);
+  assert.match(editorPage, /initialMode="edit"/);
+  assert.match(documentView, /DocumentView/);
+  assert.match(workspaceLayout, /requireCurrentUser/);
+  assert.match(workspaceLayout, /WorkspaceShell/);
   assert.match(shell, /usePathname/);
   assert.match(shell, /prefetch=\{true\}/);
+});
+
+test("removes the non-functional create button and keyboard shortcut hint", async () => {
+  const shell = await readSource("components/workspace/workspace-shell.tsx");
+
+  assert.doesNotMatch(shell, /⌘\s*K/);
+  assert.doesNotMatch(shell, /新建/);
+  assert.doesNotMatch(shell, /<kbd/);
+});
+
+test("shows real storage usage in the account menu without placeholder data", async () => {
+  const shell = await readSource("components/workspace/workspace-shell.tsx");
+  const overviewView = await readSource("components/workspace/overview-view.tsx");
+  const summary = await readSource("components/workspace/storage-usage-summary.tsx");
+  const route = await readSource("app/api/storage/usage/route.ts");
+  const service = await readSource("lib/usage/service.ts");
+
+  assert.match(overviewView, /<StorageUsageSummary\s*\/>/);
+  assert.doesNotMatch(shell, /<StorageUsageSummary/);
+  assert.doesNotMatch(shell, /将在连接数据后显示|尚无存储用量数据/);
+  assert.match(summary, /fetch\("\/api\/storage\/usage"/);
+  assert.match(summary, /正在读取用量/);
+  assert.match(summary, /用量暂不可用/);
+  assert.match(summary, /含回收站/);
+  assert.match(route, /requireRouteUser/);
+  assert.match(route, /getStorageUsage\(user\.id\)/);
+  assert.match(route, /Cache-Control/);
+  assert.match(route, /no-store/);
+  assert.match(service, /documentVersions\.sizeBytes/);
+  assert.match(service, /eq\(documents\.userId, userId\)/);
+  assert.match(service, /9_000_000_000/);
 });

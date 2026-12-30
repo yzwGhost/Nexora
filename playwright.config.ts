@@ -4,9 +4,8 @@ export default defineConfig({
   timeout: 90_000,
   expect: { timeout: 10_000 },
   testDir: "./tests/e2e",
-  fullyParallel: false,
+  fullyParallel: true,
   reporter: "list",
-  workers: 1,
   use: {
     baseURL: process.env.PLAYWRIGHT_BASE_URL ?? "http://127.0.0.1:5173",
     screenshot: "only-on-failure",
