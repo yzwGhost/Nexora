@@ -62,9 +62,11 @@ test("renders the preview in a dialog with original-color images, PDF.js pages, 
 
   assert.match(css, /\.preview-image[\s\S]*filter:\s*none/);
   assert.doesNotMatch(css, /filter:\s*invert/);
-  assert.match(css, /\.preview-markdown \.hljs-keyword[\s\S]*var\(--syntax-keyword\)/);
-  assert.match(css, /\.preview-markdown \.hljs-string[\s\S]*var\(--syntax-string\)/);
-  assert.match(css, /\.preview-markdown \.hljs-function[\s\S]*var\(--syntax-function\)|\.preview-markdown \.hljs-title[\s\S]*var\(--syntax-function\)/);
+  assert.match(css, /\.preview-markdown \.hljs-keyword[\s\S]*var\(--md-syntax-keyword\)/);
+  assert.match(css, /\.preview-markdown \.hljs-string[\s\S]*var\(--md-syntax-string\)/);
+  assert.match(css, /\.preview-markdown \.hljs-function[\s\S]*var\(--md-syntax-function\)|\.preview-markdown \.hljs-title[\s\S]*var\(--md-syntax-function\)/);
+  assert.match(css, /--md-paper: #FFFDFA/);
+  assert.match(css, /--md-paper: #141312/);
   assert.match(css, /\.pdf-page[\s\S]*background:/);
   assert.match(filesView, /\/files\/\$\{encodeURIComponent\(/);
   assert.doesNotMatch(filesView, /<PreviewDialog/);

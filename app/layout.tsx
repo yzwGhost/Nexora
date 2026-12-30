@@ -18,9 +18,14 @@ export const metadata: Metadata = {
   manifest: "/site.webmanifest",
 };
 
+const themeInitScript = `try { var t = localStorage.getItem("nexora-theme"); if (t === "light") { document.documentElement.classList.remove("dark"); } else { document.documentElement.classList.add("dark"); } } catch (e) {}`;
+
 export default function RootLayout({ children }: Readonly<{ children: ReactNode }>) {
   return (
-    <html lang="zh-CN" suppressHydrationWarning>
+    <html className="dark" lang="zh-CN" suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
+      </head>
       <body>
         <TooltipProvider>{children}</TooltipProvider>
       </body>

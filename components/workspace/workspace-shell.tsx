@@ -7,6 +7,7 @@ import { useEffect, useMemo, useRef, useState, useTransition, type MouseEvent as
 import { LogOut, Power, Trash2 } from "lucide-react";
 
 import { LetterGlitchBackdrop } from "@/components/letter-glitch-backdrop";
+import { ThemeToggle } from "@/components/theme-toggle";
 import { AccountDialog } from "@/components/workspace/account-dialog";
 import { WorkspaceAccountContext } from "@/components/workspace/account-context";
 import { cn } from "@/lib/utils";
@@ -81,6 +82,7 @@ export function WorkspaceShell({
 
   return (
     <div className={cn("workspace-shell relative isolate", isFlush && "is-flush", isImages && "is-images")}>
+      <ThemeToggle />
       <LetterGlitchBackdrop />
       {isLoading ? (
         <div className="fixed inset-0 z-[100] grid place-content-center justify-items-center gap-[15px] bg-background text-text-secondary" role="status" aria-live="polite">
@@ -91,15 +93,26 @@ export function WorkspaceShell({
 
       <div className="float-nav">
         <Link aria-label="Nexora 首页" className="float-nav-brand" href="/">
-          <Image
-            alt="Nexora"
-            className="block h-[26px] w-auto"
-            height={26}
-            priority
-            src="/brand/nexora-logo-dark.svg"
-            unoptimized
-            width={83}
-          />
+          <span className="inline-flex items-center">
+            <Image
+              alt="Nexora"
+              className="hidden h-[26px] w-auto dark:block"
+              height={26}
+              priority
+              src="/brand/nexora-logo-dark.svg"
+              unoptimized
+              width={83}
+            />
+            <Image
+              alt="Nexora"
+              className="block h-[26px] w-auto dark:hidden"
+              height={26}
+              priority
+              src="/brand/nexora-logo-light.svg"
+              unoptimized
+              width={83}
+            />
+          </span>
         </Link>
         <span aria-hidden="true" className="float-nav-sep" />
         <nav aria-label="主导航" className="float-nav-tabs">
@@ -132,7 +145,7 @@ export function WorkspaceShell({
           aria-controls="workspace-actions"
           aria-expanded={isActionsOpen}
           aria-label="更多操作"
-          className="grid size-12 place-items-center rounded-full border border-border-default bg-surface-elevated text-primary shadow-[0_12px_32px_rgba(0,0,0,0.45)] transition-[transform,border-color,background-color,color] duration-200 hover:scale-105 hover:border-primary/50 hover:bg-primary-subtle focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+          className="grid size-12 place-items-center rounded-full border border-border-default bg-surface-elevated text-primary shadow-[var(--shadow-float)] transition-[transform,border-color,background-color,color] duration-200 hover:scale-105 hover:border-primary/50 hover:bg-primary-subtle focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background"
           onClick={() => setIsActionsOpen((open) => !open)}
           type="button"
         >
@@ -151,7 +164,7 @@ export function WorkspaceShell({
             aria-current={pathname === "/trash" ? "page" : undefined}
             aria-label="回收站"
             className={cn(
-              "grid size-12 place-items-center rounded-full border border-border-default bg-surface-elevated text-text-secondary shadow-[0_12px_32px_rgba(0,0,0,0.45)] transition-[transform,border-color,background-color,color] duration-200 hover:scale-105 hover:border-primary/50 hover:bg-primary-subtle hover:text-primary focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background",
+              "grid size-12 place-items-center rounded-full border border-border-default bg-surface-elevated text-text-secondary shadow-[var(--shadow-float)] transition-[transform,border-color,background-color,color] duration-200 hover:scale-105 hover:border-primary/50 hover:bg-primary-subtle hover:text-primary focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background",
               pathname === "/trash" && "border-primary/50 bg-primary-subtle text-primary",
             )}
             data-trash-button
@@ -162,7 +175,7 @@ export function WorkspaceShell({
           </Link>
           <button
             aria-label="退出登录"
-            className="grid size-12 place-items-center rounded-full border border-border-default bg-surface-elevated text-text-secondary shadow-[0_12px_32px_rgba(0,0,0,0.45)] transition-[transform,border-color,background-color,color] duration-200 hover:scale-105 hover:border-error/50 hover:bg-error-background hover:text-error focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+            className="grid size-12 place-items-center rounded-full border border-border-default bg-surface-elevated text-text-secondary shadow-[var(--shadow-float)] transition-[transform,border-color,background-color,color] duration-200 hover:scale-105 hover:border-error/50 hover:bg-error-background hover:text-error focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background"
             onClick={() => void handleLogout()}
             title="退出登录"
             type="button"

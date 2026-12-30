@@ -180,7 +180,7 @@ export function OverviewView({ data }: { data: OverviewData }) {
             onClick={() => avatarInputRef.current?.click()}
             type="button"
           >
-            <span className="block aspect-square overflow-hidden rounded-full border-2 border-primary/50 bg-primary-subtle shadow-[0_12px_36px_rgba(0,0,0,0.5),0_0_0_6px_rgba(250,178,131,0.06)]">
+            <span className="block aspect-square overflow-hidden rounded-full border-2 border-primary/50 bg-primary-subtle shadow-[var(--shadow-avatar)]">
               <Avatar className="size-full">
                 {profile.avatarUrl ? <AvatarImage alt={profile.username} src={profile.avatarUrl} /> : null}
                 <AvatarFallback className="bg-primary-subtle font-mono text-5xl font-bold text-primary">{initial}</AvatarFallback>

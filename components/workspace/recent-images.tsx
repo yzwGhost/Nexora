@@ -73,7 +73,7 @@ export function RecentImages() {
           {state.images.map((image) => (
             <Link
               aria-label={image.name}
-              className="group relative block aspect-square overflow-hidden rounded-[10px] border border-white/10 bg-surface shadow-[0_4px_14px_rgba(0,0,0,0.22)] transition-[transform,border-color,box-shadow] duration-200 hover:-translate-y-0.5 hover:border-primary/50 hover:shadow-[0_8px_22px_rgba(0,0,0,0.45),0_0_0_3px_rgba(250,178,131,0.1)] focus-visible:-translate-y-0.5 focus-visible:border-primary/50"
+              className="group relative block aspect-square overflow-hidden rounded-[10px] border border-border-subtle bg-surface shadow-[var(--shadow-thumb)] transition-[transform,border-color,box-shadow] duration-200 hover:-translate-y-0.5 hover:border-primary/50 hover:shadow-[var(--shadow-thumb-hover)] focus-visible:-translate-y-0.5 focus-visible:border-primary/50"
               href={`/images?image=${encodeURIComponent(image.id)}`}
               key={image.id}
             >

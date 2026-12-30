@@ -807,7 +807,7 @@ export function ImagesView() {
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img alt={image.name} decoding="async" draggable={false} onLoad={(event) => handleImageLoad(image.id, event.currentTarget)} src={image.url} />
                 <span className="library-tile-badge">
-                  <span aria-hidden="true" className="dot" style={{ "--dot": category?.color ?? "#FAB283" } as CSSProperties} />
+                  <span aria-hidden="true" className="dot" style={{ "--dot": category?.color ?? "var(--primary)" } as CSSProperties} />
                   {category?.name ?? "未分类"}
                 </span>
                 <span aria-hidden="true" className="library-tile-expand"><Maximize2 /></span>
